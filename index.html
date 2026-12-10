@@ -12,6 +12,7 @@
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="config.js"></script>
 <style>
 :root{
@@ -324,6 +325,27 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 #errBadge,#errBadgeM{border:0;background:#C62828;color:#fff;font:600 12px var(--sans);border-radius:12px;padding:3px 9px;flex:none}
 #errBadgeM{position:fixed;right:10px;bottom:140px;z-index:41}
 
+
+#atril{position:fixed;inset:0;z-index:70;background:#2a2d31;display:flex;flex-direction:column}
+#atril[hidden]{display:none!important}
+.at-bar{display:flex;align-items:center;gap:4px;padding:6px 8px;background:var(--rail);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.at-bar select{max-width:190px}
+.at-bar .iconbtn{font-size:17px}
+.at-bar .iconbtn.on{background:var(--accent);color:#fff}
+.at-sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+#atNum{min-width:62px;text-align:center;color:var(--muted);font-size:13px}
+.at-colors{display:flex;gap:4px;margin:0 2px}
+.at-c{width:20px;height:20px;border-radius:50%;padding:0;border:2px solid transparent}
+.at-c.on{border-color:var(--text)}
+.at-stage{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;padding:8px;overflow:hidden;touch-action:none}
+.at-page{position:relative;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.45);flex:none}
+.at-page > svg,.at-page > canvas:first-child{display:block}
+.at-ink{position:absolute;left:0;top:0;cursor:crosshair}
+.at-stage[data-tool=view] .at-ink{cursor:pointer}
+.at-empty{color:#ccc;font-size:16px}
+@media (max-width:640px){ .at-bar{gap:2px} .at-bar select{max-width:120px} .at-sep{display:none} }
+[data-at2=sala][data-peers]:not([data-peers=""])::after{content:attr(data-peers);position:absolute;right:-4px;top:-4px;background:#3fbf7f;color:#fff;font:600 9px var(--sans);border-radius:6px;padding:1px 4px}
+[data-at2]{position:relative}
 </style>
 </head>
 <body>
@@ -402,6 +424,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M14 4l6 6-9.5 9.5L4 21l1.5-6.5Z"/><path d="M12 6l6 6M5.5 14.5l4 4"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 9.2 4.5 4.5 0 0 0 7 18Z"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.9 5.8 3.9 9s-1.3 6.2-3.9 9c-2.6-2.8-3.9-5.8-3.9-9S9.4 5.8 12 3Z"/></symbol>
+  <symbol id="i-atril" viewBox="0 0 24 24"><path d="M4 4h16v11H4z"/><path d="M8 7h8M8 10h8M12 15v6M8 21h8"/></symbol>
   <symbol id="i-ear" viewBox="0 0 24 24"><path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3.5 3.5 0 0 1-6.6 1.6"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"/></symbol>
 </svg>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -418,13 +441,13 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
     <select id="viewSel" class="hide-mob" title="Ver partitura o una parte" aria-label="Vista"></select>
     <span class="hide-mob" style="display:contents"><button data-tool="page"></button><button data-tool="instr"></button><button data-tool="transp"></button><button data-tool="measProps"></button><button data-tool="mixer"></button></span>
     <div class="grow"></div>
-    <button data-tool="cloud"></button><button data-tool="palette"></button><button data-tool="camera"></button><button data-tool="inspector"></button><span class="hide-mob" style="display:contents"><button data-tool="lang"></button><button data-tool="styles"></button><button data-tool="layout"></button><button data-tool="names"></button><button data-tool="colors"></button><button data-tool="darkPaper"></button><button data-tool="theme"></button></span>
+    <button data-tool="cloud"></button><button data-tool="atril"></button><button data-tool="palette"></button><button data-tool="camera"></button><button data-tool="inspector"></button><span class="hide-mob" style="display:contents"><button data-tool="lang"></button><button data-tool="styles"></button><button data-tool="layout"></button><button data-tool="names"></button><button data-tool="colors"></button><button data-tool="darkPaper"></button><button data-tool="theme"></button></span>
     <div class="menu hide-mob" id="exportMenu">
       <button class="iconbtn" id="btnExport" title="Exportar e imprimir" aria-label="Exportar"><svg class="ic"><use href="#i-download"/></svg></button>
       <div class="menu-list"><button data-tool="save"></button><button data-tool="saveVer"></button><button data-tool="versions"></button><button data-tool="camera"></button><button data-tool="xml"></button><button data-tool="mid"></button><button data-tool="pdf"></button><button data-tool="pdfParts"></button><button data-tool="rehearsal"></button></div>
     </div>
     <span class="only-mob" style="display:contents"><button data-tool="open"></button><button data-tool="more"></button></span>
-    <input type="file" id="fileOpen" accept=".noa,.musicxml,.xml,.mxl,.mscz,.mscx,application/json" hidden>
+    <input type="file" id="fileOpen" accept=".ptc,.noa,.musicxml,.xml,.mxl,.mscz,.mscx,application/json" hidden>
   </header>
 
   <aside id="aside">
@@ -490,7 +513,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 <script>
 /* ============================================================
    Particol · partitura colaborativa — motor v3
-   Modelo (.noa v3):
+   Modelo (.ptc v3):
    { format:"noa", version:3, title, composer, style, tempo, timeSig:{num,den}, keySig,
      meas:[{rep:"s"|"e"|"se", time:{num,den}, key:"G", volta:1|2, mark:"segno"|"coda",
             jump:"fine"|"tocoda"|"dc"|"dcfine"|"dccoda"|"ds"|"dsfine"|"dscoda", text:"Allegro"}],
@@ -789,7 +812,7 @@ function normalize(o){
     VOICES(p).forEach(v=>{ while(v.length<n) v.push([]); v.forEach(m=>m.forEach(x=>{ x.arts=x.arts||[]; x.dots=x.dots||0; })); }); });
   o.parts.forEach(p=>VOICES(p).forEach(v=>v.forEach(m=>m.forEach(x=>{ if(x.tup===true){ x.tup=3; x.tupn=2; } }))));
   if((o.version||0)<4){ if(o.tempoBeat===undefined) o.tempoBeat=1; (o.meas||[]).forEach(x=>{ if(x&&x.tempo&&x.tempoBeat===undefined) x.tempoBeat=1; }); }
-  delete o.brace; o.version=4; o.format='noa';
+  delete o.brace; o.version=4; o.format='ptc';
   if(!STYLES[o.style]) o.style='estandar';
   return o;
 }
@@ -805,7 +828,7 @@ function newProject(o){
   if(typeof leaveCloud==='function') leaveCloud();
   const t=TEMPLATES[o.template]; const parts=[];
   t.parts.forEach((id,i)=>parts.push(...mkParts(id, t.names&&t.names[i], o.measures)));
-  P={format:'noa', version:4, title:o.title, composer:'', style:'estandar', tempo:o.tempo, timeSig:{num:o.num,den:o.den}, keySig:o.key,
+  P={format:'ptc', version:4, title:o.title, composer:'', style:'estandar', tempo:o.tempo, timeSig:{num:o.num,den:o.den}, keySig:o.key,
     meas:Array.from({length:o.measures},()=>({})), parts};
   if(o.pickup){ P.meas[0].len=o.pickup; if(o.shortenLast && o.measures>1) P.meas[o.measures-1].len=Math.max(.25, fullCap(o.measures-1)-o.pickup); }
   sel=null; range=null; view.part=-1; history=[]; future=[]; render(); refreshViewSel();
@@ -1101,7 +1124,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.9 · 2026-10-04';
+const APP_VERSION = '0.11 · 2026-10-11';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1172,7 +1195,8 @@ function beamGroups(t, m, meas){ try{
   }catch(e){ return undefined; } }
 const font = (family,size,weight,style) => ({family,size,weight:weight||'normal',style:style||'normal'});
 
-function restKey(clef, v, multi){ const p=fromDia(CLEFS[clef].top-4+(multi?(v%2===0?2:-2):0)); return p.step+'/'+p.oct; }
+/* silencios: el de redonda cuelga de la 4.ª línea; el de blanca se apoya sobre la 3.ª; los demás, centrados */
+function restKey(clef, v, multi, dur){ const w=dur==='w', base=CLEFS[clef].top-(w?2:4), off = multi? (v%2===0? 2 : (w?-4:-2)) : 0; const p=fromDia(base+off); return p.step+'/'+p.oct; }
 const layoutK = () => (P && P.layout && P.layout.staff) || 1;
 let OTT = new Map();
 const OTT_SHIFT = {'8va':1,'8vb':-1,'15ma':2,'15mb':-2};
@@ -1182,7 +1206,7 @@ function noteLabel(q, alt){ const a=({'1':'♯','-1':'♭','2':'x','-2':'♭♭'
 function buildNote(n, clef, both, v, lyrPart, alts){
   const pit=pitchesOf(n), ord=pit.map((_,j)=>j).sort((a,b)=>dia(pit[a])-dia(pit[b]));
   const sh=OTT.get(n)||0;
-  const keys = n.rest ? [restKey(clef,v,both)] : ord.map(j=>pit[j].step+'/'+(pit[j].oct-sh));
+  const keys = n.rest ? [restKey(clef,v,both,n.dur)] : ord.map(j=>pit[j].step+'/'+(pit[j].oct-sh));
   const rhythm = BN_STAFF==='1', perc = BN_STAFF==='perc';
   let keys2 = rhythm && !n.rest ? ['b/4'] : keys;
   const HEAD={x:'X',diamond:'D',tri:'TU',square:'SQ',cx:'CX'}[n.head];
@@ -1338,8 +1362,8 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
           BN_STAFF = X.part.staff||'';
           const isRep = v===0 && X.part.mrep && X.part.mrep[m];
           const notes = isRep ? [] : meas.map((n,i)=>buildNote(n, X.part.staff==='perc'?'percussion':X.clef, both, v, lyr[X.pk], AL&&AL[i]));
-          if(isRep){ try{ notes.push(new VF.RepeatNote('1',{duration:'w',align_center:true})); }catch(e){ notes.push(new VF.StaveNote({clef:X.clef,keys:[restKey(X.clef,0,false)],duration:'wr',align_center:true})); } }
-          if(!notes.length && !isRep){ const r=new VF.StaveNote({clef:X.clef, keys:[restKey(X.clef,0,false)], duration:'wr', align_center:true}); if(o.interactive) r._ph=true; notes.push(r); }
+          if(isRep){ try{ notes.push(new VF.RepeatNote('1',{duration:'w',align_center:true})); }catch(e){ notes.push(new VF.StaveNote({clef:X.clef,keys:[restKey(X.clef,0,false,'w')],duration:'wr',align_center:true})); } }
+          if(!notes.length && !isRep){ const r=new VF.StaveNote({clef:X.clef, keys:[restKey(X.clef,0,false,'w')], duration:'wr', align_center:true}); if(o.interactive) r._ph=true; notes.push(r); }
           const oor = (o.interactive && settings.range) ? outOfRange(X.p, v, m) : null;
           let beams=[]; try{ beams=makeBeams(meas, notes, m, both); }catch(err){ console.warn(err); }
           const tuplets=[]; tupGroups(meas).forEach(g=>{ try{ tuplets.push(new VF.Tuplet(notes.slice(g.s,g.e+1),{num_notes:g.a,notes_occupied:g.n,ratioed:false})); }catch(err){} });
@@ -1688,7 +1712,7 @@ function stop(){
 function togglePlay(){ playing? stop() : play(); }
 /* ---------- exportación ---------- */
 const fname = ext => (P.title||'partitura').replace(/[\\/:*?"<>|]+/g,'_')+ext;
-function exportNoa(){ download(fname('.noa'), JSON.stringify(P,null,1), 'application/json'); toast('Proyecto guardado (.noa)'); }
+function exportNoa(){ download(fname('.ptc'), JSON.stringify(P,null,1), 'application/json'); toast('Proyecto guardado (.ptc)'); }
 function exportXML(){
   const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'), DIV=48;
   const jumpWords={fine:'Fine',tocoda:'To Coda',dc:'D.C.',dcfine:'D.C. al Fine',dccoda:'D.C. al Coda',ds:'D.S.',dsfine:'D.S. al Fine',dscoda:'D.S. al Coda'};
@@ -1900,7 +1924,7 @@ function importXML(txt){
   const total=Math.max(...parts.map(p=>p.measures.length));
   parts.forEach(p=>VOICES(p).forEach(a=>{ while(a.length<total) a.push([]); }));
   while(meas.length<total) meas.push({});
-  P=normalize({format:'noa',version:4,title,subtitle,composer,lyricist,arranger,style:'estandar',tempo,tempoBeat,timeSig:time,keySig,meas,parts});
+  P=normalize({format:'ptc',version:4,title,subtitle,composer,lyricist,arranger,style:'estandar',tempo,tempoBeat,timeSig:time,keySig,meas,parts});
   if(pickup){ const l=Math.max(0,...P.parts.flatMap(p=>VOICES(p).map(a=>used(a[0]||[])))); if(l>0 && l<fullCap(0)) P.meas[0].len=l; }
   // alteraciones visibles coherentes con lo que debe sonar
   P.parts.forEach((part,p)=>VOICES(part).forEach((arr,v)=>arr.forEach((ms,m)=>{
@@ -1911,7 +1935,7 @@ function importXML(txt){
   toast(`MusicXML importado: ${P.parts.length} pentagrama(s), ${total} compases`);
 }
 function clefAt0(l, m){ for(let i=m-1;i>=0;i--) if(l.clefs[i]) return l.clefs[i]; return l.clef; }
-/* ---------- abrir archivos: .noa, MusicXML (.musicxml/.xml/.mxl) y MuseScore (.mscz/.mscx) ---------- */
+/* ---------- abrir archivos: .ptc, MusicXML (.musicxml/.xml/.mxl) y MuseScore (.mscz/.mscx) ---------- */
 function openFile(file){
   if(typeof leaveCloud==='function') leaveCloud();
   const ext=(file.name.split('.').pop()||'').toLowerCase(), r=new FileReader();
@@ -1931,7 +1955,7 @@ function openFile(file){
     try{
       if(/<museScore/.test(txt)) return importMSCX(txt, file.name);
       if(/<score-partwise|<score-timewise/.test(txt)) return importXML(txt);
-      const o=JSON.parse(txt); if(o.format!=='noa') throw 0; loadProject(o,'Proyecto abierto');
+      const o=JSON.parse(txt); if(o.format!=='noa'&&o.format!=='ptc') throw 0; loadProject(o,'Proyecto abierto');
     }catch(e){ console.error(e); toast('No se pudo leer '+file.name); } };
   r.readAsText(file);
 }
@@ -2056,7 +2080,7 @@ function importMSCX(txt, fname){
   const total=Math.max(...parts.map(p=>p.measures.length));
   parts.forEach(p=>VOICES(p).forEach(a=>{ while(a.length<total) a.push([]); }));
   while(meas.length<total) meas.push({});
-  P=normalize({format:'noa',version:4,title,subtitle,composer,lyricist,arranger,style:'estandar',tempo:tempo||100,tempoBeat:tempo?tempoBeatMS:undefined,timeSig:time,keySig,meas,parts});
+  P=normalize({format:'ptc',version:4,title,subtitle,composer,lyricist,arranger,style:'estandar',tempo:tempo||100,tempoBeat:tempo?tempoBeatMS:undefined,timeSig:time,keySig,meas,parts});
   P.meas.forEach((x,m)=>{ if(x.len && Math.abs(x.len-fullCap(m))<1e-6) delete x.len; });
   P.parts.forEach((part,p)=>VOICES(part).forEach((arr,v)=>arr.forEach((ms,m)=>{
     const want=new Map(), cur=measAlts(ms,keyAt(m),carryFor(p,v,m));
@@ -2209,15 +2233,15 @@ const escH = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
 function versionsList(){ try{ return JSON.parse(localStorage.getItem('particol.versions')||'[]'); }catch(e){ return []; } }
 function saveVersion(){ if(!P) return; const name=prompt('Nombre de la versión:', (P.title||'Partitura')+' · '+new Date().toLocaleString()); if(name===null) return;
   const list=versionsList(); list.unshift({name:name.trim()||'Sin nombre', date:Date.now(), title:P.title, data:JSON.stringify(P)}); while(list.length>30) list.pop();
-  for(;;){ try{ localStorage.setItem('particol.versions', JSON.stringify(list)); toast('Versión guardada'); return; }catch(e){ if(list.length<=1){ toast('No hay espacio en el navegador: descarga el .noa'); return; } list.pop(); } } }
+  for(;;){ try{ localStorage.setItem('particol.versions', JSON.stringify(list)); toast('Versión guardada'); return; }catch(e){ if(list.length<=1){ toast('No hay espacio en el navegador: descarga el .ptc'); return; } list.pop(); } } }
 function openVersions(){
   const list=versionsList();
-  const box=dlg('Versiones guardadas', list.length? `<p class="hint">Se guardan en este navegador (no en la nube). Para llevarlas a otro equipo, descarga el .noa.</p><div class="verlist">${list.map((v,i)=>`<div class="verrow" data-i="${i}"><div class="vinfo"><b>${escH(v.name)}</b><span class="hint">${escH(v.title)} · ${new Date(v.date).toLocaleString()}</span></div>
-      <button class="btn" data-a="load">Abrir</button><button class="iconbtn" data-a="dl" title="Descargar .noa"><svg class="ic"><use href="#i-download"/></svg></button><button class="iconbtn" data-a="rm" title="Borrar"><svg class="ic"><use href="#i-trash"/></svg></button></div>`).join('')}</div>`
+  const box=dlg('Versiones guardadas', list.length? `<p class="hint">Se guardan en este navegador (no en la nube). Para llevarlas a otro equipo, descarga el .ptc.</p><div class="verlist">${list.map((v,i)=>`<div class="verrow" data-i="${i}"><div class="vinfo"><b>${escH(v.name)}</b><span class="hint">${escH(v.title)} · ${new Date(v.date).toLocaleString()}</span></div>
+      <button class="btn" data-a="load">Abrir</button><button class="iconbtn" data-a="dl" title="Descargar .ptc"><svg class="ic"><use href="#i-download"/></svg></button><button class="iconbtn" data-a="rm" title="Borrar"><svg class="ic"><use href="#i-trash"/></svg></button></div>`).join('')}</div>`
     : '<p class="hint">Aún no hay versiones. Usa «Guardar versión» para crear un punto al que volver.</p>', null);
   box.addEventListener('click', e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const i=+b.closest('.verrow').dataset.i, L=versionsList(), v=L[i]; if(!v) return;
     if(b.dataset.a==='load'){ if(!confirm('Se abrirá esta versión en lugar de la partitura actual. ¿Seguir?')) return; closeDlg(); loadProject(JSON.parse(v.data), 'Versión abierta: '+v.name); }
-    if(b.dataset.a==='dl') download(v.name.replace(/[\\/:*?"<>|]+/g,'_')+'.noa', v.data, 'application/json');
+    if(b.dataset.a==='dl') download(v.name.replace(/[\\/:*?"<>|]+/g,'_')+'.ptc', v.data, 'application/json');
     if(b.dataset.a==='rm'){ L.splice(i,1); localStorage.setItem('particol.versions', JSON.stringify(L)); closeDlg(); openVersions(); } });
 }
 function gotoMeasure(){ const t=prompt('Ir al compás número:'); if(t===null) return; const num=parseInt(t,10); if(isNaN(num)) return;
@@ -2585,8 +2609,8 @@ Ajustar al ancho|Axustar ao ancho|Ajustar a l'amplada|Zabalerara egokitu
 Tema claro / oscuro|Tema claro / escuro|Tema clar / fosc|Gai argia / iluna
 Más opciones|Máis opcións|Més opcions|Aukera gehiago
 Nuevo proyecto|Novo proxecto|Projecte nou|Proiektu berria
-Abrir .noa o MusicXML|Abrir .noa ou MusicXML|Obrir .noa o MusicXML|Ireki .noa edo MusicXML
-Guardar proyecto (.noa)|Gardar proxecto (.noa)|Desar projecte (.noa)|Gorde proiektua (.noa)
+Abrir .ptc o MusicXML|Abrir .ptc ou MusicXML|Obrir .ptc o MusicXML|Ireki .ptc edo MusicXML
+Guardar proyecto (.ptc)|Gardar proxecto (.ptc)|Desar projecte (.ptc)|Gorde proiektua (.ptc)
 Exportar MusicXML|Exportar MusicXML|Exportar MusicXML|Esportatu MusicXML
 Exportar MIDI|Exportar MIDI|Exportar MIDI|Esportatu MIDI
 PDF / imprimir partitura (A4)|PDF / imprimir partitura (A4)|PDF / imprimir partitura (A4)|PDF / inprimatu partitura (A4)
@@ -2770,7 +2794,7 @@ No hay nada copiado|Non hai nada copiado|No hi ha res copiat|Ez dago ezer kopiat
 Pegado|Pegado|Enganxat|Itsatsita
 No hay notas que transportar|Non hai notas que transportar|No hi ha notes per transportar|Ez dago transposatzeko notarik
 Transportado|Transportado|Transportat|Transposatuta
-Proyecto guardado (.noa)|Proxecto gardado (.noa)|Projecte desat (.noa)|Proiektua gordeta (.noa)
+Proyecto guardado (.ptc)|Proxecto gardado (.ptc)|Projecte desat (.ptc)|Proiektua gordeta (.ptc)
 MusicXML exportado|MusicXML exportado|MusicXML exportat|MusicXML esportatuta
 MIDI exportado|MIDI exportado|MIDI exportat|MIDI esportatuta
 Cargando sonidos…|Cargando sons…|Carregant sons…|Soinuak kargatzen…
@@ -2778,7 +2802,7 @@ Sin conexión a los sonidos: uso el sintetizador|Sen conexión cos sons: uso o s
 Partitura de solo lectura|Partitura de só lectura|Partitura només de lectura|Irakurtzeko soilik den partitura
 Versión guardada|Versión gardada|Versió desada|Bertsioa gordeta
 Versión restaurada|Versión restaurada|Versió restaurada|Bertsioa leheneratuta
-No hay espacio en el navegador: descarga el .noa|Non hai espazo no navegador: descarga o .noa|No hi ha espai al navegador: descarrega el .noa|Nabigatzailean ez dago lekurik: deskargatu .noa
+No hay espacio en el navegador: descarga el .ptc|Non hai espazo no navegador: descarga o .ptc|No hi ha espai al navegador: descarrega el .ptc|Nabigatzailean ez dago lekurik: deskargatu .ptc
 Micrófono apagado|Micrófono apagado|Micròfon apagat|Mikrofonoa itzalita
 No hay acceso al micrófono|Non hai acceso ao micrófono|No hi ha accés al micròfon|Ez dago mikrofonorako sarbiderik
 Marca al menos una voz|Marca polo menos unha voz|Marca almenys una veu|Markatu gutxienez ahots bat
@@ -2794,7 +2818,7 @@ Fondo transparente y tinta negra, sin elementos ocultos, sin selección ni textu
 Copiar imagen|Copiar imaxe|Copiar imatge|Kopiatu irudia
 Descargar PNG|Descargar PNG|Descarregar PNG|Deskargatu PNG
 Descargar SVG|Descargar SVG|Descarregar SVG|Deskargatu SVG
-Descargar .noa|Descargar .noa|Descarregar .noa|Deskargatu .noa
+Descargar .ptc|Descargar .ptc|Descarregar .ptc|Deskargatu .ptc
 Inspector|Inspector|Inspector|Ikuskatzailea
 Cerrar inspector|Pechar inspector|Tancar l'inspector|Itxi ikuskatzailea
 Nota|Nota|Nota|Nota
@@ -2912,7 +2936,7 @@ un compás de metrónomo antes de empezar|un compás de metrónomo antes de empe
 Crear audio|Crear audio|Crear àudio|Sortu audioa
 Tutti|Tutti|Tutti|Tutti
 Versiones guardadas|Versións gardadas|Versions desades|Gordetako bertsioak
-Se guardan en este navegador (no en la nube). Para llevarlas a otro equipo, descarga el .noa.|Gárdanse neste navegador (non na nube). Para levalas a outro equipo, descarga o .noa.|Es desen en aquest navegador (no al núvol). Per endur-te-les a un altre ordinador, descarrega el .noa.|Nabigatzaile honetan gordetzen dira (ez hodeian). Beste ordenagailu batera eramateko, deskargatu .noa.
+Se guardan en este navegador (no en la nube). Para llevarlas a otro equipo, descarga el .ptc.|Gárdanse neste navegador (non na nube). Para levalas a outro equipo, descarga o .ptc.|Es desen en aquest navegador (no al núvol). Per endur-te-les a un altre ordinador, descarrega el .ptc.|Nabigatzaile honetan gordetzen dira (ez hodeian). Beste ordenagailu batera eramateko, deskargatu .ptc.
 Abrir|Abrir|Obrir|Ireki
 Aún no hay versiones. Usa «Guardar versión» para crear un punto al que volver.|Aínda non hai versións. Usa «Gardar versión» para crear un punto ao que volver.|Encara no hi ha versions. Fes servir «Desar versió» per crear un punt on tornar.|Oraindik ez dago bertsiorik. Erabili «Gorde bertsioa» itzultzeko puntu bat sortzeko.
 Nombre de la versión:|Nome da versión:|Nom de la versió:|Bertsioaren izena:
@@ -3026,6 +3050,66 @@ No hay acordes que expandir en la selección|Non hai acordes que expandir na sel
 Nada que unir|Nada que unir|Res per unir|Ez dago ezer bateratzeko
 Todo|Todo|Tot|Dena
 compás completo|compás completo|compàs complet|konpasa beteta
+Biblioteca del atril|Biblioteca do atril|Biblioteca del faristol|Faristolaren liburutegia
+Biblioteca y listas de repertorio|Biblioteca e listas de repertorio|Biblioteca i llistes de repertori|Liburutegia eta errepertorio-zerrendak
+Se guarda en este dispositivo (no en la nube). Útil para tener el repertorio en la tableta del atril.|Gárdase neste dispositivo (non na nube). Útil para ter o repertorio na tableta do atril.|Es desa en aquest dispositiu (no al núvol). Útil per tenir el repertori a la tauleta del faristol.|Gailu honetan gordetzen da (ez hodeian). Erabilgarria errepertorioa faristoleko tabletan izateko.
+Añadir PDF…|Engadir PDF…|Afegir PDF…|Gehitu PDFa…
+Añadir la partitura abierta|Engadir a partitura aberta|Afegir la partitura oberta|Gehitu irekitako partitura
+Obras|Obras|Obres|Lanak
+Aún no hay obras.|Aínda non hai obras.|Encara no hi ha obres.|Oraindik ez dago lanik.
+Quitar de la biblioteca|Quitar da biblioteca|Treure de la biblioteca|Kendu liburutegitik
+Listas de repertorio|Listas de repertorio|Llistes de repertori|Errepertorio-zerrendak
+Empezar|Comezar|Començar|Hasi
+Editar|Editar|Editar|Editatu
+Borrar la lista|Borrar a lista|Esborrar la llista|Ezabatu zerrenda
+Nueva lista|Nova lista|Llista nova|Zerrenda berria
+Lista de repertorio|Lista de repertorio|Llista de repertori|Errepertorio-zerrenda
+Pon el número de orden a las obras que entran en la lista; deja vacías las que no.|Pon o número de orde ás obras que entran na lista; deixa baleiras as que non.|Posa el número d'ordre a les obres que entren a la llista; deixa buides les que no.|Jarri ordena-zenbakia zerrendan sartzen diren lanei; utzi hutsik besteak.
+Guardar|Gardar|Desar|Gorde
+Lista sin nombre|Lista sen nome|Llista sense nom|Izenik gabeko zerrenda
+Lista guardada|Lista gardada|Llista desada|Zerrenda gordeta
+La lista está vacía|A lista está baleira|La llista és buida|Zerrenda hutsik dago
+Añadida a la biblioteca|Engadida á biblioteca|Afegida a la biblioteca|Liburutegira gehituta
+¿Quitar esta obra de la biblioteca?|Quitar esta obra da biblioteca?|Treure aquesta obra de la biblioteca?|Kendu lan hau liburutegitik?
+¿Borrar esta lista?|Borrar esta lista?|Esborrar aquesta llista?|Ezabatu zerrenda hau?
+Atril compartido|Atril compartido|Faristol compartit|Faristol partekatua
+Atril compartido: dirigir o seguir|Atril compartido: dirixir ou seguir|Faristol compartit: dirigir o seguir|Faristol partekatua: zuzendu edo jarraitu
+El atril compartido necesita la versión publicada con la nube conectada.|O atril compartido precisa a versión publicada coa nube conectada.|El faristol compartit necessita la versió publicada amb el núvol connectat.|Faristol partekatuak hodeiari konektatutako bertsio argitaratua behar du.
+Quien dirige pasa página y las tabletas que siguen la sala van a la misma página. Cada dispositivo debe tener abierta la misma obra (el mismo PDF o la misma partitura).|Quen dirixe pasa páxina e as tabletas que seguen a sala van á mesma páxina. Cada dispositivo debe ter aberta a mesma obra (o mesmo PDF ou a mesma partitura).|Qui dirigeix passa pàgina i les tauletes que segueixen la sala van a la mateixa pàgina. Cada dispositiu ha de tenir oberta la mateixa obra (el mateix PDF o la mateixa partitura).|Zuzentzen duenak orria pasatzen du eta gela jarraitzen duten tabletak orri berera doaz. Gailu bakoitzak lan bera izan behar du irekita (PDF bera edo partitura bera).
+Dirigir: crear sala|Dirixir: crear sala|Dirigir: crear sala|Zuzendu: sortu gela
+Seguir una sala|Seguir unha sala|Seguir una sala|Jarraitu gela bati
+Seguir|Seguir|Seguir|Jarraitu
+Escribe el código de 4 cifras|Escribe o código de 4 cifras|Escriu el codi de 4 xifres|Idatzi 4 zifrako kodea
+Diriges la sala|Dirixes a sala|Dirigeixes la sala|Gela zuzentzen ari zara
+Sigues la sala|Segues a sala|Segueixes la sala|Gela jarraitzen ari zara
+dispositivo(s) conectado(s)|dispositivo(s) conectado(s)|dispositiu(s) connectat(s)|gailu konektatuta
+Salir de la sala|Saír da sala|Sortir de la sala|Irten gelatik
+Sala creada|Sala creada|Sala creada|Gela sortuta
+Siguiendo la sala|Seguindo a sala|Seguint la sala|Gela jarraitzen
+Quien dirige está en|Quen dirixe está en|Qui dirigeix és a|Zuzendaria hemen dago:
+Atril: leer, pasar página y anotar (partitura o PDF)|Atril: ler, pasar páxina e anotar (partitura ou PDF)|Faristol: llegir, passar pàgina i anotar (partitura o PDF)|Faristola: irakurri, orria pasatu eta oharrak idatzi (partitura edo PDF)
+Cerrar el atril|Pechar o atril|Tancar el faristol|Itxi faristola
+Qué leer|Que ler|Què llegir|Zer irakurri
+Partitura abierta|Partitura aberta|Partitura oberta|Partitura irekia
+Abrir PDF…|Abrir PDF…|Obrir PDF…|Ireki PDFa…
+Partitura general o parte|Partitura xeral ou parte|Partitura general o particel·la|Partitura orokorra edo zatia
+Partitura general|Partitura xeral|Partitura general|Partitura orokorra
+Página anterior|Páxina anterior|Pàgina anterior|Aurreko orria
+Página siguiente|Páxina seguinte|Pàgina següent|Hurrengo orria
+Leer (tocar los bordes pasa página)|Ler (tocar os bordos pasa páxina)|Llegir (tocar les vores passa pàgina)|Irakurri (ertzak ukitzean orria pasatzen da)
+Lápiz|Lapis|Llapis|Arkatza
+Resaltador|Resaltador|Retolador|Nabarmentzailea
+Borrar trazo|Borrar trazo|Esborrar traç|Ezabatu marra
+Deshacer trazo|Desfacer trazo|Desfer traç|Desegin marra
+Borrar las anotaciones de esta página|Borrar as anotacións desta páxina|Esborrar les anotacions d'aquesta pàgina|Ezabatu orri honetako oharrak
+¿Borrar las anotaciones de esta página?|Borrar as anotacións desta páxina?|Esborrar les anotacions d'aquesta pàgina?|Orri honetako oharrak ezabatu?
+Una o dos páginas|Unha ou dúas páxinas|Una o dues pàgines|Orri bat edo bi
+Pantalla completa|Pantalla completa|Pantalla completa|Pantaila osoa
+Abre o crea una partitura, o abre un PDF|Abre ou crea unha partitura, ou abre un PDF|Obre o crea una partitura, o obre un PDF|Ireki edo sortu partitura bat, edo ireki PDF bat
+Para leer PDF hace falta conexión (lector de PDF)|Para ler PDF fai falta conexión (lector de PDF)|Per llegir PDF cal connexió (lector de PDF)|PDFak irakurtzeko konexioa behar da (PDF irakurgailua)
+No se pudo abrir el PDF|Non se puido abrir o PDF|No s'ha pogut obrir el PDF|Ezin izan da PDFa ireki
+No hay espacio para guardar las anotaciones|Non hai espazo para gardar as anotacións|No hi ha espai per desar les anotacions|Ez dago oharrak gordetzeko lekurik
+Cerrar|Pechar|Tancar|Itxi
 Informe de errores|Informe de erros|Informe d'errors|Erroreen txostena
 Si algo ha fallado, copia este informe y mándamelo junto con lo que estabas haciendo.|Se algo fallou, copia este informe e mándamo xunto co que estabas a facer.|Si alguna cosa ha fallat, copia aquest informe i envia-me'l juntament amb el que estaves fent.|Zerbaitek huts egin badu, kopiatu txosten hau eta bidali egiten ari zinenarekin batera.
 Copiar informe|Copiar informe|Copiar informe|Kopiatu txostena
@@ -3206,6 +3290,7 @@ tl('styles',{i:'i-pen',t:'Estilo de escritura (grabado o manuscrito)',cat:'Vista
 tl('cloud',{i:'i-cloud',t:'Nube: entrar, tus partituras, compartir',cat:'Archivo',modal:1,run:()=>openCloudDlg()});
 tl('lang',{i:'i-globe',t:'Idioma',cat:'Vista',modal:1,run:()=>openLangDlg()});
 tl('errors',{i:'i-help',t:'Informe de errores',cat:'Archivo',modal:1,palOnly:1,run:()=>openErrors()});
+tl('atril',{i:'i-atril',t:'Atril: leer, pasar página y anotar (partitura o PDF)',cat:'Vista',modal:1,run:()=>openAtril()});
 tl('instr',{i:'i-instr',t:'Instrumentos y pentagramas',k:'Ctrl+I',cat:'Partitura',modal:1,run:()=>openInstruments()});
 tl('transp',{i:'i-transpose',t:'Transportar',cat:'Partitura',modal:1,run:()=>openTranspose()});
 tl('page',{i:'i-page',t:'Vista de páginas / continua',cat:'Vista',run:togglePageView,on:()=>view.page});
@@ -3216,8 +3301,8 @@ tl('zfit',{i:'i-fit',t:'Ajustar al ancho',cat:'Vista',run:zoomFit,on:()=>zoomAut
 tl('theme',{i:'i-sun',t:'Tema claro / oscuro',cat:'Vista',run:()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light')});
 tl('more',{i:'i-more',t:'Más opciones',cat:'Vista',run:()=>sheet(true)});
 tl('new',{i:'i-file-plus',t:'Nuevo proyecto',cat:'Archivo',modal:1,run:()=>{ $('newModal').hidden=false; }});
-tl('open',{i:'i-folder-open',t:'Abrir .noa o MusicXML',cat:'Archivo',modal:1,run:()=>$('fileOpen').click()});
-tl('save',{i:'i-save',t:'Guardar proyecto (.noa)',k:'Ctrl+S',cat:'Archivo',run:exportNoa});
+tl('open',{i:'i-folder-open',t:'Abrir .ptc o MusicXML',cat:'Archivo',modal:1,run:()=>$('fileOpen').click()});
+tl('save',{i:'i-save',t:'Guardar proyecto (.ptc)',k:'Ctrl+S',cat:'Archivo',run:exportNoa});
 tl('xml',{i:'i-xml',t:'Exportar MusicXML',cat:'Archivo',run:exportXML});
 tl('mid',{i:'i-midi',t:'Exportar MIDI',cat:'Archivo',run:exportMIDI});
 tl('pdf',{i:'i-pdf',t:'PDF / imprimir partitura (A4)',k:'Ctrl+P',cat:'Archivo',modal:1,run:()=>printScore(false)});
@@ -3237,7 +3322,7 @@ const GROUPS=[
 const DOCK=[['w','h','q','8','16','dot','rest','sharp','flat','natural','chord','tie','tup','v1','v2','v3','v4'],['play','up','down','left','right','del','undo','redo','lyric','piano','mic','more']];
 const SHEET=[['Escritura',['v1','v2','v3','v4','explode','implode','ott8va','ott8vb','grace','32','tup2','tup4','tup5','tup6','dsharp','dflat','copy','cut','paste','selAll']],['Articulación y ornamentos',['stacc','stacciss','accent','marcato','tenuto','fermata','trill','mordent','turn','arp','trem','fing']],
   ['Expresión',['ppp','pp','p','mp','mf','f','ff','fff','sf','sfz','fp','cresc','dim','slur','text','harm','verse']],['Barras',['bAuto','bNone','bStart','bJoin','regroup','autoGroup']],['Compás',['addM','insM','delM','measProps','mrep','repS','repE']],
-  ['Partitura y sonido',['instr','transp','page','mixer','loop','metro','metroSub','countIn','mic','samples','preview','palette']],['Vista',['zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','new','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
+  ['Partitura y sonido',['instr','transp','page','mixer','loop','metro','metroSub','countIn','mic','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','new','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
 function btnHTML(id){ const d=T[id]; if(!d) return '';
   const inner = d.g ? `<span class="glyph" data-glyph="${d.g}"></span>` : d.i ? `<svg class="ic"><use href="#${d.i}"/></svg>` : `<span class="tx">${d.txt}</span>`;
   const kb = d.k && d.k.length<=2 ? `<kbd>${d.k}</kbd>` : '';
@@ -3490,7 +3575,7 @@ function initUI(){
   KEYS.forEach(k=>$('nKey').insertAdjacentHTML('beforeend',opt(k[0],k[1])));
   document.addEventListener('click', e=>{ const b=e.target.closest('[data-tool]'); if(!b) return; const d=T[b.dataset.tool]; if(!d) return;
     if(b.closest('#sheet') && d.modal) sheet(false); if(b.closest('#exportMenu')) $('exportMenu').classList.remove('open');
-    if(!P && !['lang','cloud','new','open','theme','palette','more','piano','samples','preview','metro','loop','darkPaper','rangeChk','names','colors','versions'].includes(b.dataset.tool)) return; d.run(); });
+    if(!P && !['atril','lang','cloud','new','open','theme','palette','more','piano','samples','preview','metro','loop','darkPaper','rangeChk','names','colors','versions'].includes(b.dataset.tool)) return; d.run(); });
   $('nCancel').onclick=()=>{ if(P) $('newModal').hidden=true; };
   $('nCreate').onclick=()=>{ newProject({title:$('nTitle').value.trim()||'Sin título', template:$('nTemplate').value, num:+$('nNum').value||4, den:+$('nDen').value, key:$('nKey').value, measures:Math.max(1,+$('nMeasures').value||8), tempo:+$('nTempo').value||100, pickup:+$('nPick').value||0, shortenLast:$('nShort').checked}); $('newModal').hidden=true; };
   $('fileOpen').onchange=e=>{ if(e.target.files[0]) openFile(e.target.files[0]); e.target.value=''; $('newModal').hidden=true; };
@@ -3517,7 +3602,7 @@ function initUI(){
   try{ setTheme(localStorage.getItem('noa.theme')||'dark'); const zz=parseFloat(localStorage.getItem('noa.zoom')); if(zz){ Z=zz; zoomAuto=false; } }catch(e){}
   initPanel(); initMIDI(); initCapture(); initInspector(); initCloud(); initI18n();
   let saved=null; try{ saved=JSON.parse(localStorage.getItem('noa.autosave')); }catch(e){}
-  if(saved && saved.format==='noa'){ $('newModal').hidden=true; try{ loadProject(saved); }catch(e){ console.error(e); $('newModal').hidden=false; } }
+  if(saved && (saved.format==='noa'||saved.format==='ptc')){ $('newModal').hidden=true; try{ loadProject(saved); }catch(e){ console.error(e); $('newModal').hidden=false; } }
   refreshTools();
 }
 function onKey(ev){
@@ -3555,6 +3640,233 @@ function onKey(ev){
   else if(k==='Escape'){ sel=null; range=null; lyricMode=false; tool.chord=false; sheet(false); render(); }
   else if(k===' '){ ev.preventDefault(); togglePlay(); }
 }
+/* ---------- atril: leer partituras (.ptc o PDF), pasar página y anotar ----------
+   Las anotaciones se guardan en este navegador por documento; los PDF nunca se suben a la nube. */
+const AT={open:false, src:'score', part:-1, pages:[], i:0, two:null, shownTwo:false, tool:'view', color:'#C62828', key:'', ann:{}, pdf:null, pdfName:'', drawing:null, wake:null, undo:[]};
+function openAtril(){
+  if(!$('atril')){ buildAtril(); }
+  AT.open=true; $('atril').hidden=false; document.body.classList.add('atril-on');
+  try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(w=>AT.wake=w).catch(()=>{}); }catch(e){}
+  if(AT.src==='score'){ if(!P){ toast('Abre o crea una partitura, o abre un PDF'); } else atLoadScore(); } else atShow();
+}
+function closeAtril(){ AT.open=false; $('atril').hidden=true; document.body.classList.remove('atril-on'); if(AT.wake){ try{ AT.wake.release(); }catch(e){} AT.wake=null; }
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
+function buildAtril(){
+  const d=document.createElement('div'); d.id='atril'; d.hidden=true;
+  d.innerHTML=`<div class="at-bar">
+      <button class="iconbtn" data-at="close" title="Cerrar el atril" aria-label="Cerrar el atril">✕</button>
+      <select id="atSrc" title="Qué leer"><option value="score">Partitura abierta</option><option value="pdf">Abrir PDF…</option></select>
+      <select id="atPart" title="Partitura general o parte"></select>
+      <span class="at-sep"></span>
+      <button class="iconbtn" data-at="prev" title="Página anterior">‹</button><span id="atNum">–</span><button class="iconbtn" data-at="next" title="Página siguiente">›</button>
+      <span class="at-sep"></span>
+      <button class="iconbtn at-t" data-tool2="view" title="Leer (tocar los bordes pasa página)">👁</button>
+      <button class="iconbtn at-t" data-tool2="pen" title="Lápiz">✎</button>
+      <button class="iconbtn at-t" data-tool2="hl" title="Resaltador">▮</button>
+      <button class="iconbtn at-t" data-tool2="erase" title="Borrar trazo">⌫</button>
+      <span class="at-colors">${['#C62828','#1E5BC6','#2E7D4F','#111111'].map(c=>`<button class="at-c" data-col="${c}" style="background:${c}" title="Color"></button>`).join('')}</span>
+      <button class="iconbtn" data-at="undo" title="Deshacer trazo">↶</button>
+      <button class="iconbtn" data-at="clear" title="Borrar las anotaciones de esta página">🗑</button>
+      <span class="at-sep"></span>
+      <button class="iconbtn" data-at="two" title="Una o dos páginas">⧉</button>
+      <button class="iconbtn" data-at="full" title="Pantalla completa">⛶</button>
+    </div>
+    <div class="at-stage" id="atStage"></div>
+    <input type="file" id="atFile" accept="application/pdf,.pdf" hidden>`;
+  document.body.appendChild(d);
+  d.querySelector('.at-bar').addEventListener('click', e=>{ const b=e.target.closest('[data-at],[data-tool2],[data-col]'); if(!b) return;
+    if(b.dataset.tool2){ AT.tool=b.dataset.tool2; atSyncBar(); return; }
+    if(b.dataset.col){ AT.color=b.dataset.col; if(AT.tool==='view'||AT.tool==='erase') AT.tool='pen'; atSyncBar(); return; }
+    const a=b.dataset.at;
+    if(a==='close') closeAtril(); if(a==='prev') atGo(-1); if(a==='next') atGo(1);
+    if(a==='two'){ AT.two=!AT.shownTwo; atShow(); }
+    if(a==='full'){ if(document.fullscreenElement) document.exitFullscreen(); else d.requestFullscreen&&d.requestFullscreen().catch(()=>{}); }
+    if(a==='undo'){ const u=AT.undo.pop(); if(u){ const L=atAnn(u.pg); const k=L.indexOf(u.s); if(k>=0) L.splice(k,1); atSave(); atShow(); } }
+    if(a==='clear'){ if(!confirm('¿Borrar las anotaciones de esta página?')) return; AT.ann[AT.i]=[]; if(AT.shownTwo) AT.ann[AT.i+1]=[]; atSave(); atShow(); } });
+  $('atSrc').onchange=e=>{ if(e.target.value==='pdf'){ $('atFile').click(); e.target.value=AT.src; } else { AT.src='score'; AT.libItem=null; AT.queue=null; atLoadScore(); } };
+  $('atPart').onchange=e=>{ AT.part=+e.target.value; atLoadScore(); };
+  $('atFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) atLoadPdf(f); };
+  document.addEventListener('keydown', e=>{ if(!AT.open) return; if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+    if(['ArrowRight','PageDown',' ','ArrowDown','Enter'].includes(e.key)){ e.preventDefault(); e.stopImmediatePropagation(); atGo(1); }
+    else if(['ArrowLeft','PageUp','ArrowUp','Backspace'].includes(e.key)){ e.preventDefault(); e.stopImmediatePropagation(); atGo(-1); }
+    else if(e.key==='Escape'){ e.stopImmediatePropagation(); closeAtril(); } }, true);
+  window.addEventListener('resize', ()=>{ if(AT.open) atShow(); });
+  atSyncBar();
+}
+function atSyncBar(){ document.querySelectorAll('#atril [data-tool2]').forEach(b=>b.classList.toggle('on', b.dataset.tool2===AT.tool));
+  document.querySelectorAll('#atril [data-col]').forEach(b=>b.classList.toggle('on', b.dataset.col===AT.color));
+  const st=$('atStage'); if(st) st.dataset.tool=AT.tool; $('atPart').hidden = AT.src!=='score'; }
+/* ---- fuentes ---- */
+function atLoadScore(){
+  AT.src='score'; AT.pdf=null; const sel=$('atPart'), G=groups();
+  sel.innerHTML=`<option value="-1">Partitura general</option>`+G.map((g,i)=>`<option value="${i}">Parte: ${escH(P.parts[g[0]].name||('Pentagrama '+(g[0]+1)))}</option>`).join('');
+  if(AT.part>=G.length) AT.part=-1; sel.value=String(AT.part);
+  const host=$('printArea'); host.innerHTML=''; applyStyle(true);
+  const parts = AT.part>=0 ? G[AT.part] : P.parts.map((_,i)=>i);
+  const out=layout({host, parts, PW:1040, mob:false, print:true, multirest:AT.part>=0, header:{title:P.title, composer:P.composer, part:AT.part>=0?(P.parts[parts[0]].name||''):''}});
+  AT.pages=out.map(o=>({type:'svg', svg:o.svg}));
+  host.innerHTML=''; applyStyle();
+  AT.key='ptc:'+(CLOUD.id||P.title||'sin-titulo')+':'+(AT.part>=0?'p'+AT.part:'g');
+  atLoadAnn(); AT.i=Math.min(AT.i, Math.max(0,AT.pages.length-1)); atSyncBar(); atShow();
+}
+async function atLoadPdf(file){
+  AT.libItem=null;
+  if(!window.pdfjsLib){ toast('Para leer PDF hace falta conexión (lector de PDF)'); return; }
+  try{ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const buf=await file.arrayBuffer(); AT.pdf=await pdfjsLib.getDocument({data:buf}).promise; AT.pdfName=file.name;
+    AT.src='pdf'; AT.pages=Array.from({length:AT.pdf.numPages},(_,k)=>({type:'pdf', n:k+1})); AT.i=0;
+    AT.key='pdf:'+file.name+':'+file.size; atLoadAnn(); atSyncBar(); atShow(); toast(file.name);
+  }catch(e){ console.error(e); toast('No se pudo abrir el PDF'); }
+}
+/* ---- anotaciones ---- */
+function atLoadAnn(){ try{ AT.ann=JSON.parse(localStorage.getItem('particol.ann.'+AT.key)||'{}'); }catch(e){ AT.ann={}; } AT.undo=[]; }
+function atSave(){ try{ localStorage.setItem('particol.ann.'+AT.key, JSON.stringify(AT.ann)); }catch(e){ toast('No hay espacio para guardar las anotaciones'); } }
+const atAnn = pg => (AT.ann[pg] = AT.ann[pg] || []);
+function atDrawStrokes(cv, pg){ const c=cv.getContext('2d'), W=cv.width, H=cv.height; c.clearRect(0,0,W,H);
+  atAnn(pg).forEach(s=>{ if(s.p.length<1) return; c.save(); c.lineCap='round'; c.lineJoin='round';
+    if(s.t==='hl'){ c.globalAlpha=.28; c.strokeStyle=s.c==='#111111'?'#FFD400':s.c; c.lineWidth=W*.022; } else { c.strokeStyle=s.c; c.lineWidth=W*.0028; }
+    c.beginPath(); c.moveTo(s.p[0][0]*W, s.p[0][1]*H); s.p.forEach(([x,y])=>c.lineTo(x*W,y*H)); if(s.p.length===1) c.lineTo(s.p[0][0]*W+.5, s.p[0][1]*H); c.stroke(); c.restore(); }); }
+function atBindCanvas(cv, pg){
+  const pt=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height]; };
+  cv.addEventListener('pointerdown', e=>{
+    if(AT.tool==='view'){ const [x]=pt(e); if(x<.3) atGo(-1); else if(x>.7) atGo(1); return; }
+    e.preventDefault(); cv.setPointerCapture(e.pointerId); const p=pt(e);
+    if(AT.tool==='erase'){ atErase(pg,p,cv); AT.drawing={erase:true}; return; }
+    const s={t:AT.tool==='hl'?'hl':'pen', c:AT.color, p:[p]}; atAnn(pg).push(s); AT.drawing={s,pg}; AT.undo.push({pg,s}); atDrawStrokes(cv,pg); });
+  cv.addEventListener('pointermove', e=>{ if(!AT.drawing) return; const p=pt(e);
+    if(AT.drawing.erase){ atErase(pg,p,cv); return; }
+    const L=AT.drawing.s.p, q=L[L.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>.002){ L.push([+p[0].toFixed(4),+p[1].toFixed(4)]); atDrawStrokes(cv,pg); } });
+  const end=()=>{ if(AT.drawing){ AT.drawing=null; atSave(); } }; cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+}
+function atErase(pg, p, cv){ const L=atAnn(pg), before=L.length;
+  for(let k=L.length-1;k>=0;k--) if(L[k].p.some(([x,y])=>Math.hypot(x-p[0],y-p[1])<.02)) L.splice(k,1);
+  if(L.length!==before){ atDrawStrokes(cv,pg); atSave(); } }
+/* ---- mostrar y pasar página ---- */
+function atGo(d){ const step=AT.shownTwo?2:1, n=AT.pages.length; if(!n) return; const ni=Math.max(0,Math.min(n-1, AT.i+d*step)); if(ni===AT.i) return; AT.i=ni; atShow(); }
+async function atShow(){
+  const st=$('atStage'); if(!st) return; st.innerHTML=''; const n=AT.pages.length;
+  if(!n){ st.innerHTML=`<p class="at-empty">${escH(tr('Abre o crea una partitura, o abre un PDF'))}</p>`; $('atNum').textContent='–'; return; }
+  const autoTwo = st.clientWidth > st.clientHeight*1.15 && st.clientWidth>900 && n>1, two = AT.two===null ? autoTwo : AT.two; AT.shownTwo=two;
+  const show=[AT.i]; if(two && AT.i+1<n) show.push(AT.i+1);
+  $('atNum').textContent = show.map(k=>k+1).join('–')+' / '+n;
+  const H=st.clientHeight-16, Wmax=(st.clientWidth-24)/show.length;
+  for(const k of show){
+    const pg=AT.pages[k], wrap=document.createElement('div'); wrap.className='at-page'; st.appendChild(wrap);
+    let w, h;
+    if(pg.type==='svg'){ const ratio=1471/1040; h=Math.min(H, Wmax*ratio); w=h/ratio;
+      const s=pg.svg.cloneNode(true); s.removeAttribute('style'); s.setAttribute('width',w); s.setAttribute('height',h); wrap.appendChild(s); }
+    else { const page=await AT.pdf.getPage(pg.n); const v0=page.getViewport({scale:1}), sc=Math.min(H/v0.height, Wmax/v0.width), dpr=window.devicePixelRatio||1, vp=page.getViewport({scale:sc*dpr});
+      const cv=document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height; w=vp.width/dpr; h=vp.height/dpr; cv.style.width=w+'px'; cv.style.height=h+'px'; wrap.appendChild(cv);
+      await page.render({canvasContext:cv.getContext('2d'), viewport:vp}).promise; }
+    wrap.style.width=w+'px'; wrap.style.height=h+'px';
+    const ov=document.createElement('canvas'), dpr=window.devicePixelRatio||1; ov.className='at-ink'; ov.width=w*dpr; ov.height=h*dpr; ov.style.width=w+'px'; ov.style.height=h+'px'; wrap.appendChild(ov);
+    atDrawStrokes(ov,k); atBindCanvas(ov,k);
+  }
+}
+
+/* ---------- atril: biblioteca local, listas de repertorio y atril compartido ----------
+   La biblioteca (PDF y partituras) vive en el propio dispositivo (IndexedDB), nunca en Supabase.
+   El atril compartido solo envía «documento + página» por Realtime: no ocupa base de datos. */
+const IDB={db:null,
+  open(){ return this.db? Promise.resolve(this.db) : new Promise((res,rej)=>{ const r=indexedDB.open('particol-atril',1);
+    r.onupgradeneeded=()=>{ const d=r.result; d.createObjectStore('items',{keyPath:'id'}); d.createObjectStore('lists',{keyPath:'id'}); };
+    r.onsuccess=()=>{ this.db=r.result; res(this.db); }; r.onerror=()=>rej(r.error); }); },
+  async run(st, mode, fn){ const d=await this.open(); return new Promise((res,rej)=>{ const t=d.transaction(st,mode), q=fn(t.objectStore(st)); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>rej(t.error); }); },
+  all(st){ return this.run(st,'readonly',s=>s.getAll()).then(r=>r||[]); }, get(st,k){ return this.run(st,'readonly',s=>s.get(k)); },
+  put(st,v){ return this.run(st,'readwrite',s=>s.put(v)); }, del(st,k){ return this.run(st,'readwrite',s=>s.delete(k)); } };
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+AT.queue=null;   // {name, ids:[], idx}
+
+/* ---- abrir un elemento de la biblioteca en el atril ---- */
+async function atOpenItem(item, atEnd){
+  if(item.type==='pdf'){ await atLoadPdf(new File([item.blob], item.name+'.pdf', {type:'application/pdf'})); }
+  else { AT.libItem=item; AT.part=-1; atLoadScore(); }
+  AT.i = atEnd ? Math.max(0, AT.pages.length-(AT.shownTwo?2:1)) : 0; AT.title=item.name; atSyncBar(); atShow();
+}
+async function atPlayList(list, idx){
+  const items=[]; for(const id of list.ids){ const it=await IDB.get('items',id); if(it) items.push(it); }
+  if(!items.length){ toast('La lista está vacía'); return; }
+  AT.queue={name:list.name, items, idx:idx||0}; if(!AT.open) openAtril(); await atOpenItem(items[AT.queue.idx]); toast(list.name+' · 1/'+items.length);
+}
+/* partituras de la biblioteca: se dibujan sin tocar la partitura abierta en el editor */
+const _atLoadScoreBase = atLoadScore;
+atLoadScore = function(){
+  if(!AT.libItem) return _atLoadScoreBase();
+  const keep=P; try{ P=normalize(deep(AT.libItem.data)); _atLoadScoreBase(); AT.key='lib:'+AT.libItem.id+':'+(AT.part>=0?'p'+AT.part:'g'); atLoadAnn(); } finally { P=keep; }
+  atShow();
+};
+const salaKey = () => AT.pdf ? AT.key : 'ptc:'+((AT.libItem&&AT.libItem.data.title)||(P&&P.title)||'')+':'+AT.part;
+/* paso de página que encadena las obras de la lista */
+const _atGoBase = atGo;
+atGo = function(d){
+  const step=AT.shownTwo?2:1, n=AT.pages.length, q=AT.queue;
+  if(q && d>0 && AT.i+step>=n && q.idx<q.items.length-1){ q.idx++; atOpenItem(q.items[q.idx]); toast(q.items[q.idx].name+' · '+(q.idx+1)+'/'+q.items.length); return; }
+  if(q && d<0 && AT.i===0 && q.idx>0){ q.idx--; atOpenItem(q.items[q.idx], true); return; }
+  _atGoBase(d);
+};
+/* ---- biblioteca y listas ---- */
+async function openLibrary(){
+  const items=(await IDB.all('items')).sort((a,b)=>b.added-a.added), lists=(await IDB.all('lists')).sort((a,b)=>a.name.localeCompare(b.name));
+  const box=dlg('Biblioteca del atril', `
+    <p class="hint">Se guarda en este dispositivo (no en la nube). Útil para tener el repertorio en la tableta del atril.</p>
+    <div class="pair"><button class="btn" data-l="addpdf">Añadir PDF…</button>${P?'<button class="btn" data-l="addscore">Añadir la partitura abierta</button>':''}<input type="file" id="libFile" accept="application/pdf,.pdf" multiple hidden></div>
+    <div class="ins-sec"><b>Obras</b>${items.length? items.map(it=>`<div class="verrow" data-id="${it.id}"><div class="vinfo"><b>${it.type==='pdf'?'📄':'🎼'} ${escH(it.name)}</b></div><button class="btn" data-l="open">Abrir</button><button class="iconbtn" data-l="del" title="Quitar de la biblioteca"><svg class="ic"><use href="#i-trash"/></svg></button></div>`).join('') : '<span class="hint">Aún no hay obras.</span>'}</div>
+    <div class="ins-sec"><b>Listas de repertorio</b>${lists.map(l=>`<div class="verrow" data-list="${l.id}"><div class="vinfo"><b>${escH(l.name)}</b><span class="hint">${l.ids.length} obra(s)</span></div><button class="btn primary" data-l="play">Empezar</button><button class="btn" data-l="edit">Editar</button><button class="iconbtn" data-l="ldel" title="Borrar la lista"><svg class="ic"><use href="#i-trash"/></svg></button></div>`).join('')}
+      <div class="pair"><button class="btn" data-l="newlist">Nueva lista</button></div></div>`, null);
+  box.querySelector('#libFile').onchange=async e=>{ for(const f of e.target.files) await IDB.put('items',{id:uid(), type:'pdf', name:f.name.replace(/\.pdf$/i,''), blob:f, added:Date.now()}); openLibrary(); };
+  box.addEventListener('click', async e=>{ const b=e.target.closest('[data-l]'); if(!b) return; const l=b.dataset.l, id=(b.closest('[data-id]')||{}).dataset?.id, lid=(b.closest('[data-list]')||{}).dataset?.list;
+    if(l==='addpdf') box.querySelector('#libFile').click();
+    if(l==='addscore'){ await IDB.put('items',{id:uid(), type:'ptc', name:P.title||'Sin título', data:deep(P), added:Date.now()}); toast('Añadida a la biblioteca'); openLibrary(); }
+    if(l==='open'){ AT.queue=null; closeDlg(); if(!AT.open) openAtril(); atOpenItem(await IDB.get('items',id)); }
+    if(l==='del'){ if(!confirm('¿Quitar esta obra de la biblioteca?')) return; await IDB.del('items',id); openLibrary(); }
+    if(l==='play'){ closeDlg(); atPlayList(await IDB.get('lists',lid)); }
+    if(l==='ldel'){ if(!confirm('¿Borrar esta lista?')) return; await IDB.del('lists',lid); openLibrary(); }
+    if(l==='newlist'||l==='edit') editList(lid? await IDB.get('lists',lid) : {id:uid(), name:'', ids:[]}, items); });
+}
+function editList(list, items){
+  const pos=id=>{ const k=list.ids.indexOf(id); return k<0? '' : k+1; };
+  dlg('Lista de repertorio', `<div class="frow"><label>Nombre</label><input type="text" id="lsName" value="${escH(list.name)}" placeholder="Concierto de Navidad"></div>
+    <p class="hint">Pon el número de orden a las obras que entran en la lista; deja vacías las que no.</p>
+    ${items.map(it=>`<div class="frow"><label>${it.type==='pdf'?'📄':'🎼'} ${escH(it.name)}</label><input type="number" min="1" data-it="${it.id}" value="${pos(it.id)}" style="width:70px"></div>`).join('')}`,
+  async b=>{ const name=b.querySelector('#lsName').value.trim()||tr('Lista sin nombre');
+    const ord=[...b.querySelectorAll('[data-it]')].filter(i=>+i.value>0).sort((x,y)=>(+x.value)-(+y.value)).map(i=>i.dataset.it);
+    await IDB.put('lists',{id:list.id, name, ids:ord}); toast('Lista guardada'); setTimeout(openLibrary,50); }, 'Guardar');
+}
+
+/* ---- atril compartido: quien dirige pasa página y los demás la siguen ---- */
+const SALA={role:null, code:null, chan:null, n:0, last:null};
+function openSala(){
+  if(!cloudOn() || !SB){ dlg('Atril compartido','<p class="hint">El atril compartido necesita la versión publicada con la nube conectada.</p>',null); return; }
+  if(SALA.chan){ dlg('Atril compartido', `<p>${SALA.role==='lead'?tr('Diriges la sala'):tr('Sigues la sala')} <b style="font-size:22px">${SALA.code}</b></p><p class="hint">${SALA.n} ${tr('dispositivo(s) conectado(s)')}</p><div class="pair"><button class="btn" id="salaOut">Salir de la sala</button></div>`, null);
+    $('salaOut').onclick=()=>{ salaLeave(); closeDlg(); }; return; }
+  const box=dlg('Atril compartido', `<p class="hint">Quien dirige pasa página y las tabletas que siguen la sala van a la misma página. Cada dispositivo debe tener abierta la misma obra (el mismo PDF o la misma partitura).</p>
+    <div class="pair"><button class="btn primary" id="salaLead">Dirigir: crear sala</button></div>
+    <div class="frow" style="margin-top:12px"><label>Seguir una sala</label><div class="pair"><input type="text" id="salaCode" inputmode="numeric" maxlength="4" placeholder="1234" style="width:90px"><button class="btn" id="salaJoin">Seguir</button></div></div>`, null);
+  box.querySelector('#salaLead').onclick=()=>{ salaJoin(String(Math.floor(1000+Math.random()*9000)),'lead'); closeDlg(); };
+  box.querySelector('#salaJoin').onclick=()=>{ const c=box.querySelector('#salaCode').value.trim(); if(!/^\d{4}$/.test(c)){ toast('Escribe el código de 4 cifras'); return; } salaJoin(c,'follow'); closeDlg(); };
+}
+function salaJoin(code, role){
+  salaLeave(); SALA.code=code; SALA.role=role;
+  const ch=SB.channel('pc-atril:'+code, {config:{broadcast:{self:false}, presence:{key:CLOUD.me}}});
+  ch.on('broadcast',{event:'pg'},({payload})=>{ if(SALA.role!=='follow'||!payload) return; SALA.last=payload;
+    if(payload.key===salaKey()){ AT.i=payload.i; atShowBase(); } else toast(tr('Quien dirige está en')+' «'+payload.title+'»'); });
+  ch.on('presence',{event:'sync'},()=>{ SALA.n=Object.keys(ch.presenceState()).length; salaBadge(); });
+  ch.subscribe(st=>{ if(st==='SUBSCRIBED'){ ch.track({role}).catch(()=>{}); if(role==='lead') salaSend(); } });
+  SALA.chan=ch; salaBadge(); toast(role==='lead'? tr('Sala creada')+': '+code : tr('Siguiendo la sala')+' '+code);
+}
+function salaLeave(){ if(SALA.chan&&SB){ try{ SB.removeChannel(SALA.chan); }catch(e){} } SALA.chan=null; SALA.role=null; SALA.code=null; salaBadge(); }
+function salaSend(){ if(SALA.role!=='lead'||!SALA.chan) return; SALA.chan.send({type:'broadcast', event:'pg', payload:{key:salaKey(), i:AT.i, title:AT.title||(P&&P.title)||''}}); }
+function salaBadge(){ const b=document.querySelector('#atril [data-at2=sala]'); if(b){ b.classList.toggle('on',!!SALA.chan); b.dataset.peers = SALA.chan? SALA.code : ''; } }
+const atShowBase = atShow;
+atShow = async function(){ await atShowBase(); salaSend(); };
+/* botones nuevos en la barra del atril */
+const _buildAtrilBase = buildAtril;
+buildAtril = function(){
+  _buildAtrilBase(); const bar=document.querySelector('#atril .at-bar'), first=bar.querySelector('[data-at=close]');
+  first.insertAdjacentHTML('afterend', `<button class="iconbtn" data-at2="lib" title="Biblioteca y listas de repertorio">📚</button><button class="iconbtn" data-at2="sala" title="Atril compartido: dirigir o seguir">📡</button>`);
+  bar.addEventListener('click', e=>{ const b=e.target.closest('[data-at2]'); if(!b) return; if(b.dataset.at2==='lib') openLibrary(); else openSala(); });
+};
+
 initUI();
 
 </script>
