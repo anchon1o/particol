@@ -624,7 +624,7 @@ let sel = null;               // {p,v,m,n}
 let range = null;             // {p0,p1,m0,m1}
 let tool = {dur:'q', dot:false, rest:false, acc:null, tup:false, voice:0, chord:false, verse:1};
 let history = [], future = [];
-let boxes = [], notePos = {}, pageEls = [];
+let boxes = [], notePos = {}, pageEls = [], LZ = null;   // LZ: sistemas pendentes de debuxar (obras longas)
 let view = {part:-1, page:false};
 let Z = 1, zoomAuto = true, clip = null;
 let settings = {samples:true, preview:true, metro:false, loop:false, range:true, darkPaper:false, noteNames:'off', noteColors:false, autoGroup:false, metroSub:false, countIn:false};
@@ -1141,7 +1141,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.12 · 2026-12-11';
+const APP_VERSION = '0.13 · 2026-12-11';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1312,7 +1312,11 @@ function layout(o){
     pg.sys.push({s,i,y:pg.y}); pg.y+=sysH+SG; });
   pagesPlan.push(pg);
   /* dibujo */
-  const state={tie:{}, seq:{}}, out=[];
+  const state={tie:{}, seq:{}, idx:{}}, out=[];
+  const sysOf={}; systems.forEach((sy,i)=>sy.units.forEach(u=>{ for(let m=u.m0;m<=u.m1;m++) sysOf[m]=i; }));
+  parts.forEach(p=>VOICES(P.parts[p]).forEach((arr,v)=>arr.forEach((meas,m)=>(meas||[]).forEach((n,i)=>seqEntry(state,p+':'+v,m,i,n,sysOf[m],p)))));
+  const lazy = !!(o.interactive && o.lazy), Gx={TOP:TOP2,offs,parts,lyr,mob};
+  if(lazy) LZ={o, state, parts, lyr, G:Gx, sysOf, sys:[], drawn:new Set(), sysH, K};
   pagesPlan.forEach((plan,pi)=>{
     const paper=document.createElement('div'); paper.className='paper'+(o.print?' ppage':'')+(($('pages').dataset.cls)?' '+$('pages').dataset.cls:'')+(($('pages').dataset.fx)?' fx-'+$('pages').dataset.fx:'');
     if(o.print){ const st=STYLES[P.style]||STYLES.estandar; paper.style.setProperty('--paper',st.paper); paper.style.setProperty('--ink',st.ink); }
@@ -1324,12 +1328,12 @@ function layout(o){
     const svgEl=sc.querySelector('svg'); svgEl.setAttribute('viewBox',`0 0 ${W} ${H}`); svgEl.classList.add('mus');
     if(o.print){ if(pi===0 && o.header) drawHeader(ctx, W, o.header, padX/K, padT/K);
       if(pagesPlan.length>1 || o.header&&o.header.part){ ctx.save(); ctx.setFont('Georgia',11); const t=String(pi+1); ctx.fillText(t, W/2-ctx.measureText(t).width/2, PH-28/K); ctx.restore(); } }
-    plan.sys.forEach(({s,i,y})=>drawSystem(s, i, ctx, oy0+y, ox, pi, o, state, {TOP:TOP2,offs,parts,lyr,mob}));
+    plan.sys.forEach(({s,i,y})=>{ if(lazy) LZ.sys[i]={s,i,y:oy0+y,ox,pi,ctx,W}; else drawSystem(s, i, ctx, oy0+y, ox, pi, o, state, Gx); });
     let ov=null; if(o.interactive){ ov=document.createElementNS('http://www.w3.org/2000/svg','svg'); ov.setAttribute('class','ov'); ov.setAttribute('width',W*K); ov.setAttribute('height',H*K); ov.setAttribute('viewBox',`0 0 ${W} ${H}`);
       ov.innerHTML='<g class="rg"></g><g class="cur"></g><g class="gh"></g>'; sc.appendChild(ov); }
     out.push({paper, sc, svg:svgEl, ov, ctx, rg:ov&&ov.querySelector('.rg'), cur:ov&&ov.querySelector('.cur'), gh:ov&&ov.querySelector('.gh')});
   });
-  drawSpans(state, parts, lyr);
+  if(!lazy) drawSpans(state, parts, lyr);
   return out;
 }
 function partRange(p){ const part=P.parts[p], ins=INSTR_BY[part.inst]; return ins&&ins.r ? ins.r : null; }
@@ -1415,13 +1419,18 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
             notes.forEach((sn,i)=>{ const el=sn.getSVGElement&&sn.getSVGElement(); if(!el) return; if(sn._ph) el.classList.add('ph'); if(oor&&oor[i]) el.classList.add('oor');
               const nn=meas[i]; if(nn && !isRep){ if(nn.hidden) el.classList.add('hid'); if(nn.color){ el.dataset.own='1'; el.querySelectorAll('*').forEach(e=>{ if(e.getAttribute('fill')!=='none') e.style.setProperty('fill',nn.color,'important'); if(e.getAttribute('stroke')!=='none') e.style.setProperty('stroke',nn.color,'important'); }); } }
               if(settings.noteColors && sn._pit && meas[i] && !meas[i].rest) el.querySelectorAll('.vf-notehead').forEach((h,j)=>{ if(sn._pit[j]) h.classList.add('nc-'+sn._pit[j].step); }); });
-            const kk=X.p+':'+v; state.seq[kk]=state.seq[kk]||[];
-            meas.forEach((n,i)=>{ const sn=notes[i], prev=state.tie[kk];
-              if(prev && prev.n.tie && !n.rest){ const fi=[],li=[]; prev.sn._pit.forEach((a,ai)=>sn._pit.forEach((b,bi)=>{ if(a.step===b.step&&a.oct===b.oct){ fi.push(ai); li.push(bi); } }));
-                if(fi.length) try{ if(prev.sys===si) new VF.StaveTie({first_note:prev.sn,last_note:sn,first_indices:fi,last_indices:li}).setContext(ctx).draw();
-                  else { new VF.StaveTie({first_note:prev.sn,last_note:null,first_indices:fi,last_indices:fi}).setContext(prev.ctx).draw(); new VF.StaveTie({first_note:null,last_note:sn,first_indices:li,last_indices:li}).setContext(ctx).draw(); } }catch(err){} }
-              state.tie[kk] = n.rest? null : {n,sn,ctx,sys:si};
-              state.seq[kk].push({n,sn,ctx,sys:si,m,i,p:X.p});
+            const kk=X.p+':'+v;
+            meas.forEach((n,i)=>{ const sn=notes[i]; if(!sn) return;
+              const me_=seqEntry(state,kk,m,i,n,si,X.p); me_.sn=sn; me_.ctx=ctx;
+              /* ligadura de unión: as metades que cruzan de sistema debúxanse en cada sistema, sen depender da orde de debuxo */
+              if(!isRep && !n.rest && sn._pit){
+                const pp=stepPos(X.p,v,m,i,-1), pv=noteAt(pp);
+                if(pv && pv.tie && !pv.rest){ const pe=state.idx[kk+':'+pp.m+':'+pp.n];
+                  if(pe && pe.sys===si && pe.sn && pe.sn._pit){ const fi=[],li=[]; pe.sn._pit.forEach((a,ai)=>sn._pit.forEach((b,bi)=>{ if(a.step===b.step&&a.oct===b.oct){ fi.push(ai); li.push(bi); } }));
+                    if(fi.length) try{ new VF.StaveTie({first_note:pe.sn,last_note:sn,first_indices:fi,last_indices:li}).setContext(ctx).draw(); }catch(err){} }
+                  else if(!pe || pe.sys!==si){ const li=tieIdx(sn._pit, pv); if(li.length) try{ new VF.StaveTie({first_note:null,last_note:sn,first_indices:li,last_indices:li}).setContext(ctx).draw(); }catch(err){} } }
+                if(n.tie){ const np=stepPos(X.p,v,m,i,1), nx=noteAt(np);
+                  if(nx && !nx.rest){ const ne=state.idx[kk+':'+np.m+':'+np.n]; if(!ne || ne.sys!==si){ const fi=tieIdx(sn._pit, nx); if(fi.length) try{ new VF.StaveTie({first_note:sn,last_note:null,first_indices:fi,last_indices:fi}).setContext(ctx).draw(); }catch(err){} } } } }
               if(o.interactive){ const el=sn.getSVGElement && sn.getSVGElement(); const key=X.p+':'+v+':'+m+':'+i;
                 notePos[key]={page:pi, x:sn.getAbsoluteX(), y:X.st.getYForLine(4), top:X.st.getYForLine(0)};
                 if(el){ if(sel && sel.p===X.p && sel.v===v && sel.m===m && sel.n===i){ el.classList.add('sel'); el.classList.add('vc'+v); }
@@ -1430,7 +1439,7 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
                     if(ev.shiftKey){ extendTo(X.p,m); return; }
                     sel={p:X.p,v,m,n:i}; range=null; tool.voice=v; previewSel(); render(); }); } }
             });
-            if(!isRep) meas.forEach((n,i)=>drawLyrics(ctx, X, notes[i], n, state, kk2(X.p,v), i));
+            X._m=m; if(!isRep) meas.forEach((n,i)=>drawLyrics(ctx, X, notes[i], n, state, kk2(X.p,v), i));
             if(o.interactive){ X.full[v] = used(meas) >= capAt(m)-1e-9;
               if(meas.length){ const ln=notes[notes.length-1]; X.nx[v]=Math.min(x+w-14, ln.getAbsoluteX()+ln.getWidth()+18); } else X.nx[v]=X.st.getNoteStartX()+16; }
           });
@@ -1451,27 +1460,33 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
     { const g=grpAt(m), tShown=(m===0||mx.time), show=tShown && !!t.grp;
       if(show && capAt(m)>=fullCap(m)-1e-9){ ctx.save(); ctx.setFont('IBM Plex Sans, Arial',11,'bold'); const lbl=grpTxt(g), tx = tShown? Math.max(x+4, S[0].st.getNoteStartX()-ctx.measureText(lbl).width-10) : x+6;
         ctx.fillText(lbl, tx, S[0].topLine-(tShown?6:10)); ctx.restore(); } }
-    if(firstU && m>0){ ctx.save(); ctx.setFont('Georgia',10,'normal','italic'); ctx.fillText(String(numOf(m)), x+2, S[0].topLine-(mx.volta||mx.reh?26:12)); ctx.restore(); }
+    if(firstU && m>0){ ctx.save(); ctx.setFont('Georgia',10,'normal','italic'); ctx.fillText(String(numOf(m)), x+2, S[0].topLine-(mx.volta||mx.reh?26:(S.length>1?19:12))); /* con varios pentagramas, por riba do gancho da chave */ ctx.restore(); }
     if(o.interactive) S.forEach(X=>boxes.push({p:X.p, m:u.m0, m1:u.m1, multi:u.multi, x, w, top:X.topLine, bottom:X.topLine+40, stave:X.st, clef:X.clef, nx:X.nx, full:X.full, page:pi}));
     x+=w;
   });
 }
 let BN_STAFF='';
+/* índices das notas dun acorde debuxado que coinciden en altura con outra nota da partitura (para as metades de ligadura) */
+function tieIdx(pit, other){ const op=pitchesOf(other)||[]; const out=[]; pit.forEach((a,ai)=>{ if(op.some(b=>b.step===a.step&&b.oct===a.oct)) out.push(ai); }); return out; }
+/* entrada dunha nota na lista de seguimento (ligaduras de expresión, reguladores, letra…) */
+function seqEntry(state,kk,m,i,n,si,p){ const k=kk+':'+m+':'+i; let e=state.idx[k];
+  if(!e){ e={n,sn:null,ctx:null,sys:si,m,i,p}; state.idx[k]=e; (state.seq[kk]=state.seq[kk]||[]).push(e); } return e; }
 const kk2=(p,v)=>p+':'+v;
 const lyrShow = l => (l||'').replace(/[-_]$/,'').replace(/~/g,'‿');
 /* letra: centrada bajo la nota; guiones y líneas de melisma se dibujan después */
 function lyrY(X, k){ return X.st.getYForLine(4) + 30 + (settings.noteNames&&settings.noteNames!=='off'?14:0) + (k-1)*22; }
 function drawLyrics(ctx, X, sn, n, state, kk, i){
   if(!sn || n.rest) return; const c=lyrCount(n); if(!c) return;
-  const e=(state.seq[kk]||[]).find(z=>z.n===n); if(!e) return; e.ly={};
+  const e=state.idx[kk+':'+X._m+':'+i] || (state.seq[kk]||[]).find(z=>z.n===n); if(!e) return; e.ly={};
   const cx = sn.getAbsoluteX() + (sn.getGlyphWidth? sn.getGlyphWidth()/2 : 6);
   ctx.save(); ctx.setFont('Georgia',13);
   for(let k=1;k<=c;k++){ const raw=lyrGet(n,k); if(!raw) continue; const t=lyrShow(raw), w=ctx.measureText(t).width, y=lyrY(X,k);
     ctx.fillText(t, cx-w/2, y); e.ly[k]={x0:cx-w/2, x1:cx+w/2, y, hy:raw.endsWith('-'), mel:raw.endsWith('_')}; }
   ctx.restore();
 }
-function drawSpans(state, parts, lyr){
-  Object.values(state.seq).forEach(list=>list.forEach((e,idx)=>{ if(!e.ly) return; Object.entries(e.ly).forEach(([k,L])=>{
+function drawSpans(state, parts, lyr, only){
+  const has = si => !only || only.has(si);
+  Object.values(state.seq).forEach(list=>list.forEach((e,idx)=>{ if(!e.ly || !e.sn || !has(e.sys)) return; Object.entries(e.ly).forEach(([k,L])=>{
     if(L.hy){ let j=idx+1; while(j<list.length && !(list[j].ly&&list[j].ly[k])) j++; const nx=list[j];
       e.ctx.save(); e.ctx.setFont('Georgia',13);
       if(nx && nx.sys===e.sys){ const gap=nx.ly[k].x0-L.x1; if(gap>6) e.ctx.fillText('-', L.x1+gap/2-3, L.y); }
@@ -1482,8 +1497,10 @@ function drawSpans(state, parts, lyr){
   }); }));
   Object.values(state.seq).forEach(list=>list.forEach((e,idx)=>{
     if(e.n.slur){ let j=idx+1; while(j<list.length && !list[j].n.slurEnd) j++; if(j>=list.length) j=idx+1; const l=list[j]; if(!l) return;
-      try{ if(e.sys===l.sys && e.ctx===l.ctx) new VF.Curve(e.sn,l.sn,{cps:[{x:0,y:12},{x:0,y:12}]}).setContext(e.ctx).draw();
-        else { new VF.Curve(e.sn,undefined,{cps:[{x:0,y:12},{x:0,y:12}]}).setContext(e.ctx).draw(); new VF.Curve(undefined,l.sn,{cps:[{x:0,y:12},{x:0,y:12}]}).setContext(l.ctx).draw(); } }catch(err){} }
+      const C={cps:[{x:0,y:12},{x:0,y:12}]};
+      try{ if(e.sys===l.sys){ if(has(e.sys) && e.sn && l.sn) new VF.Curve(e.sn,l.sn,C).setContext(e.ctx).draw(); }
+        else { if(has(e.sys) && e.sn) new VF.Curve(e.sn,undefined,C).setContext(e.ctx).draw(); if(has(l.sys) && l.sn) new VF.Curve(undefined,l.sn,C).setContext(l.ctx).draw(); } }catch(err){} }
+    if(!e.sn || !has(e.sys)) return;
     if(e.n.ott){ let j=idx; while(j<list.length && !list[j].n.ottEnd) j++; if(j>=list.length) j=idx; let l=list[j];
       if(l.sys!==e.sys){ let k=idx; while(k+1<list.length && list[k+1].sys===e.sys) k++; l=list[k]; }
       const lo=e.n.ott.endsWith('b'); try{ new VF.TextBracket({start:e.sn, stop:l.sn, text:e.n.ott.startsWith('15')?'15':'8', superscript:{'8va':'va','8vb':'vb','15ma':'ma','15mb':'mb'}[e.n.ott], position:lo?VF.TextBracket.Position.BOTTOM:VF.TextBracket.Position.TOP}).setContext(e.ctx).draw(); }catch(err){} }
@@ -1502,10 +1519,47 @@ function render(){
   boxes=[]; notePos={};
   $('metaHold').appendChild($('meta'));
   const host=$('pages'); host.innerHTML='';
-  pageEls = layout({host, parts:shownParts(), PW:PAPER_W(), mob:isMobile(), page:view.page, interactive:true, multirest:view.part>=0});
+  LZ=null; pageEls = layout({host, parts:shownParts(), PW:PAPER_W(), mob:isMobile(), page:view.page, interactive:true, multirest:view.part>=0, lazy:true});
   pageEls.forEach((pe,pi)=>bindPage(pe,pi));
-  drawRange(); fitView(); status(); save(); positionLyricEditor(); if(typeof inspOn!=='undefined' && inspOn) refreshInspector(); if(typeof cloudTick==='function') cloudTick();
+  fitView(); lazyFill(true); drawRange(); followSel(); status(); save(); positionLyricEditor(); if(typeof inspOn!=='undefined' && inspOn) refreshInspector(); if(typeof cloudTick==='function') cloudTick();
 }
+/* ---------- obras longas: debuxar só os sistemas que se ven ----------
+   A páxina reserva o alto de todos os sistemas; debúxanse os visibles (máis unha pantalla de marxe) e os que teñen
+   a selección. Ao desprazarse, debúxanse os que entran. Imprimir, PDF e atril debuxan sempre todo. */
+function lazyDraw(list){ if(!LZ) return 0; const done=new Set();
+  list.forEach(si=>{ const e=LZ.sys[si]; if(!e || LZ.drawn.has(si)) return; LZ.drawn.add(si); done.add(si);
+    try{ drawSystem(e.s, e.i, e.ctx, e.y, e.ox, e.pi, LZ.o, LZ.state, LZ.G); }catch(err){ console.warn(err); } });
+  if(done.size) try{ drawSpans(LZ.state, LZ.parts, LZ.lyr, done); }catch(err){ console.warn(err); }
+  return done.size; }
+function lazyWanted(k){ const out=[]; if(!LZ) return out; const main=$('main'); if(!main) return LZ.sys.map((_,i)=>i);
+  const mr=main.getBoundingClientRect(), mg=Math.max(150, mr.height*(k==null?.35:k));
+  LZ.sys.forEach((e,i)=>{ if(!e || LZ.drawn.has(i)) return; const pe=pageEls[e.pi]; if(!pe) return; const r=pe.svg.getBoundingClientRect(), f=r.width/e.W;
+    const top=r.top+e.y*f, bot=top+LZ.sysH*f; if(bot>mr.top-mg && top<mr.bottom+mg) out.push(i); });
+  return out; }
+function lazyFill(first){ if(!LZ) return; const need=lazyWanted();
+  if(first){ const ms=[]; if(sel) ms.push(sel.m); if(range){ for(let m=range.m0;m<=range.m1;m++) ms.push(m); } if(typeof playM!=='undefined' && playM!=null) ms.push(playM);
+    ms.forEach(m=>{ const si=LZ.sysOf[m]; if(si!=null && !need.includes(si)) need.push(si); }); }
+  if(lazyDraw(need) && !first){ drawRange(); if(lyricMode) positionLyricEditor(); }
+  lazyIdle(); }
+/* nos ratos libres, ir debuxando un a un os sistemas próximos (ata 2,5 pantallas) para que o desprazamento sexa suave */
+function lazyIdle(){ if(!LZ || LZ.idle) return; const tok=LZ; LZ.idle=true;
+  const ric=window.requestIdleCallback || (f=>setTimeout(()=>f({timeRemaining:()=>8}),60));
+  const step=dl=>{ if(LZ!==tok){ return; } const w=lazyWanted(2.5); if(!w.length){ tok.idle=false; return; }
+    let n=0; do{ lazyDraw([w[n++]]); }while(n<w.length && dl.timeRemaining()>12);
+    drawRange(); ric(step,{timeout:400}); };
+  ric(step,{timeout:400}); }
+/* a vista segue a nota seleccionada cando cambia e queda fóra da pantalla (como MuseScore) */
+let _lastSelKey='';
+function followSel(){ const k=sel? sel.p+':'+sel.v+':'+sel.m+':'+sel.n : ''; if(k===_lastSelKey) return; _lastSelKey=k; if(!sel) return;
+  const pos=notePos[k], main=$('main'); if(!pos||!main) return; const pe=pageEls[pos.page]; if(!pe) return;
+  const r=pe.svg.getBoundingClientRect(), f=r.width/(+pe.svg.getAttribute('viewBox').split(' ')[2]), mr=main.getBoundingClientRect();
+  const top=r.top+(pos.top-30)*f, bot=r.top+(pos.y+40)*f, left=r.left+(pos.x-40)*f, right=r.left+(pos.x+60)*f;
+  let dy=0, dx=0; if(top<mr.top) dy=top-mr.top-20; else if(bot>mr.bottom-90) dy=bot-mr.bottom+110;
+  if(left<mr.left) dx=left-mr.left-10; else if(right>mr.right) dx=right-mr.right+10;
+  if(dy||dx) main.scrollBy({top:dy,left:dx}); }
+function ensureMeasure(m){ if(LZ && LZ.sysOf[m]!=null && lazyDraw([LZ.sysOf[m]])) drawRange(); }
+let _lzRaf=0; document.addEventListener('scroll', ev=>{ if(!LZ || _lzRaf || !ev.target || ev.target.id!=='main') return; _lzRaf=requestAnimationFrame(()=>{ _lzRaf=0; lazyFill(false); }); }, true);
+addEventListener('resize', ()=>{ if(LZ) lazyFill(false); });
 function refreshMeta(){ [['inTitle','Título'],['inSubtitle','Subtítulo'],['inLyricist','Letra de…'],['inComposer','Compositor/a'],['inArranger','Arreglo']].forEach(([id,t])=>{ const e=$(id); if(e) e.placeholder=tr(t); }); [['inTitle','title'],['inComposer','composer'],['inSubtitle','subtitle'],['inLyricist','lyricist'],['inArranger','arranger']].forEach(([id,f])=>{ const e=$(id); if(e && document.activeElement!==e) e.value=P[f]||''; });
   $('inTempo').value=P.tempo; const tm=$('inTempoM'); if(tm) tm.value=P.tempo;
   const bn=beatNote(P.tempoBeat||pulseLen(0)), key=bn[0]+(bn[1]?'.':'');
@@ -1568,7 +1622,7 @@ function drawRange(){
 function drawCursor(m){
   pageEls.forEach(pe=>{ if(pe.cur) pe.cur.innerHTML=''; });
   if(m===null||m===undefined) return;
-  const bs=boxes.filter(b=>m>=b.m && m<=b.m1); if(!bs.length) return;
+  ensureMeasure(m); const bs=boxes.filter(b=>m>=b.m && m<=b.m1); if(!bs.length) return;
   const pe=pageEls[bs[0].page]; if(!pe||!pe.cur) return;
   const top=Math.min(...bs.map(b=>b.top))-16, bot=Math.max(...bs.map(b=>b.bottom))+16, b=bs[0];
   pe.cur.innerHTML=`<rect x="${b.x}" y="${top}" width="${b.w}" height="${bot-top}" rx="3" fill="#2457A6" fill-opacity=".13"/><rect x="${b.x}" y="${top}" width="2.5" height="${bot-top}" fill="#2457A6"/>`;
@@ -2296,7 +2350,7 @@ function gotoMeasure(){ const t=prompt('Ir al compás número:'); if(t===null) r
   const pick=P.meas[0]&&P.meas[0].len&&P.meas[0].len<fullCap(0); const m=Math.max(0,Math.min(nM()-1, num-1+(pick?1:0))), p=curPart();
   if(P.parts[p].measures[m].length){ sel={p,v:0,m,n:0}; range=null; } else { sel=null; range={p0:p,p1:p,m0:m,m1:m,_ap:p,_am:m}; }
   render(); scrollToMeasure(m); }
-function scrollToMeasure(m){ const bs=boxes.filter(b=>m>=b.m&&m<=b.m1); if(!bs.length) return; const pe=pageEls[bs[0].page];
+function scrollToMeasure(m){ ensureMeasure(m); const bs=boxes.filter(b=>m>=b.m&&m<=b.m1); if(!bs.length) return; const pe=pageEls[bs[0].page];
   const y=$('paperWrap').offsetTop+(pe.paper.offsetTop+pe.sc.offsetTop+bs[0].top*layoutK())*Z; $('main').scrollTo({top:Math.max(0,y-90),behavior:'smooth'}); }
 function openLayoutDlg(){ const L=P.layout||{};
   dlg('Maquetación', `

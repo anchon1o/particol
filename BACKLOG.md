@@ -4,7 +4,7 @@ Lenda: ⬜ pendente · 🟠 a medias · ✔️ feito · 🧪 feito, sen probar p
 
 ## 🗺️ Plan (orde de traballo)
 1. ✔️ Revisión xeral (0.12): diálogos no móbil, nomes de instrumento, barra final, silencios de recheo, letra, aviso sen motor, descargas.
-2. ⬜ Rendemento en obras longas: debuxar só os sistemas visibles (obra de proba de 200 compases).
+2. ✔️ Rendemento en obras longas (0.13): só se debuxan os sistemas visibles; o resto ao desprazarse e nos ratos libres.
 3. ⬜ Cantar con ritmo: detectar inicio e duración de cada nota co metrónomo de fondo e escribir figuras cuantizadas; reproducir o cantado. Recomendar sílaba «da».
 4. ⬜ Modo ensaio de coro: resaltar a voz propia, seguir a reprodución e avaliar afinación nota a nota co micrófono.
 5. ⬜ Comentarios ancorados a compases (táboa `pc_comments`, SQL idempotente en supabase/).
@@ -23,9 +23,12 @@ Lenda: ⬜ pendente · 🟠 a medias · ✔️ feito · 🧪 feito, sen probar p
 | 2026-10-10 | 0.9.1 | Silencio de redonda colgado da 4.ª liña |
 | 2026-10-11 | 0.10 | Formato .ptc; atril con PDF, anotacións e paso de páxina |
 | 2026-10-11 | 0.11 | Biblioteca local, listas de repertorio, atril compartido |
+| 2026-12-11 | 0.13 🧪 | Obras longas: coro e piano de 200 compases pasa de 0,6 s a 0,07 s por clic no ordenador e de ~4 s a ~0,3 s nun móbil lento; só se debuxa o que se ve (debuxo idéntico ao anterior, comprobado trazo a trazo); a vista segue a nota seleccionada ao moverse coas frechas; número de compás por riba da chave do coro |
 | 2026-12-11 | 0.12 🧪 | Revisión xeral: o diálogo «Nova partitura» xa cabe no móbil (antes non se vía «Crear»); nomes de instrumento medidos coa letra real (xa non se cortan); barra final do primeiro sistema visible; silencios grises que completan os compases a medio escribir (en negro ao imprimir); a letra xa non perde sílabas ao escribir rápido e Escape/tocar fóra gardan a sílaba (como MuseScore); aviso claro se a rede bloquea o motor de partituras; descargas máis compatibles con Safari e Firefox |
 
 ## 📱 Para probar no móbil
+- Obra longa (p. ex. 150–200 compases de coro): escribir e desprazarse rápido; os sistemas deben aparecer sen ocos nin saltos.
+- Moverse coas frechas ata saír da pantalla: a vista debe seguir a nota.
 - Nova partitura no móbil: ver o botón «Crear» e crear un coro SATB (nomes completos á esquerda).
 - Escribir media parte dun compás: deben aparecer silencios grises no oco; tocar neles escribe a nota alí.
 - Letra: escribir «A-ve Ma-ri-a» rápido co teclado do móbil e saír tocando fóra; non se debe perder nada.

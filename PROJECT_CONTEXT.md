@@ -22,8 +22,13 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - Os compases a medio escribir amósanse completados con silencios (grises no editor, `_ph`, negros ao imprimir); non se gardan nin soan. Cada silencio empeza nunha parte do seu tamaño; en 6/8, 9/8… negra con puntillo; en 3/4 sen silencio de branca.
 - Letra como MuseScore: espazo ou guión avanza; Escape e tocar fóra gardan a sílaba e saen.
 
+## Debuxo
+- No editor só se debuxan os sistemas visibles (máis ~⅓ de pantalla) e os que teñen a selección (`LZ`, `lazyFill`, `lazyDraw`); o resto, ao desprazarse e en `requestIdleCallback`. Imprimir, PDF, captura e atril debuxan todo.
+- As ligaduras de unión e as metades que cruzan de sistema calcúlanse desde a partitura (`stepPos`/`noteAt`), non da orde de debuxo; `state.seq` ten todas as notas na orde da partitura (`seqEntry`, `state.idx`). Calquera cambio no debuxo debe dar a mesma «pegada» de trazos debuxando en orde aleatoria.
+- Ao engadir comentarios nunha liña de código que continúa, usar /* */ e non //.
+
 ## Probas
 - Os CDN poden estar bloqueados no contorno de probas: instalar as mesmas versións con npm e servilas con `page.route`; servir a app por http (non file://) e lanzar node con `LANG=C.UTF-8` (sen iso as descargas con acentos chámanse «download»).
 
-## Estado (0.12)
+## Estado (0.13)
 Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime).
