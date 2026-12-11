@@ -166,9 +166,11 @@ footer label{color:var(--muted);font-size:13px;display:flex;align-items:center;g
 #midiDot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
 #midiDot.on{background:#3fbf7f;box-shadow:0 0 0 3px rgba(63,191,127,.25)}
 
-.modal-bg{position:fixed;inset:0;background:rgba(10,12,15,.6);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:50;padding:12px}
-.modal{background:var(--rail-2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:24px 26px;width:500px;max-width:100%;max-height:92vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
-.modal.wide{width:720px}
+.modal-bg{position:fixed;inset:0;background:rgba(10,12,15,.6);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:50;padding:12px;grid-template-columns:minmax(0,1fr)}
+.modal{background:var(--rail-2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:24px 26px;width:min(500px,100%);max-width:100%;max-height:92vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.modal.wide{width:min(720px,100%)}
+.modal .frow>*,.modal .row>*{min-width:0}
+.modal input,.modal select,.modal textarea{max-width:100%}
 .modal h2{font-family:var(--serif);margin:0 0 12px;font-size:25px;font-weight:600}
 .modal p{margin:0 0 16px;color:var(--muted)}
 .modal .row,.frow{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:10px;margin-bottom:10px}
@@ -511,6 +513,21 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 <div id="measure" aria-hidden="true" style="width:400px;height:400px"></div>
 <div class="toast" id="toast"></div>
 <script>
+/* se o motor de partituras non chegou (sen rede, ou rede que bloquea o CDN), avisar en vez de quedar en branco */
+if(typeof Vex==='undefined'){
+  const M={
+    gl:['Non se puido cargar o motor de partituras','Comproba a conexión a internet. Se estás na rede dun centro, pode que bloquee cdn.jsdelivr.net: proba cos datos do móbil.','Tentar de novo'],
+    es:['No se pudo cargar el motor de partituras','Comprueba la conexión a internet. Si estás en la red de un centro, puede que bloquee cdn.jsdelivr.net: prueba con los datos del móvil.','Reintentar'],
+    ca:["No s'ha pogut carregar el motor de partitures","Comprova la connexió a internet. Si ets a la xarxa d'un centre, pot ser que bloquegi cdn.jsdelivr.net: prova amb les dades del mòbil.",'Torna-ho a provar'],
+    eu:['Ezin izan da partituren motorra kargatu','Egiaztatu interneteko konexioa. Ikastetxe bateko sarean bazaude, baliteke cdn.jsdelivr.net blokeatzea: probatu mugikorreko datuekin.','Saiatu berriro']};
+  let lg='gl'; try{ lg=(JSON.parse(localStorage.getItem('particol.settings')||'{}').lang)||'gl'; }catch(e){}
+  const t=M[lg]||M.gl, d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#1d2026;color:#eee;font:16px system-ui,sans-serif;padding:24px;text-align:center';
+  d.innerHTML=`<div style="max-width:420px"><div style="font-size:42px">🎼</div><h2 style="margin:10px 0">${t[0]}</h2><p style="color:#b9bec7;line-height:1.5">${t[1]}</p><button style="margin-top:14px;padding:10px 18px;border:0;border-radius:10px;background:#4F8EE8;color:#fff;font-size:16px" onclick="location.reload()">${t[2]}</button></div>`;
+  window.__sinVex=true; (document.body?Promise.resolve():new Promise(r=>addEventListener('DOMContentLoaded',r))).then(()=>document.body.appendChild(d));
+}
+</script>
+<script>
 /* ============================================================
    Particol · partitura colaborativa — motor v3
    Modelo (.ptc v3):
@@ -796,7 +813,7 @@ function keepSound(p, v, m, fn, changed){
   rewriteAccs(meas, keyAt(m), carryFor(p,v,m), intended);
 }
 
-function download(name, data, type){ const b=new Blob([data],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1500); }
+function download(name, data, type){ const b=data instanceof Blob? data : new Blob([data],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.rel='noopener'; a.style.display='none'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); }
 function snapshot(){ if(typeof cloudReadOnly==='function' && cloudReadOnly()){ toast('Partitura de solo lectura'); throw new Error('solo lectura'); }
   history.push(JSON.stringify(P)); future=[]; if(history.length>100) history.shift(); }
 function undo(){ if(!history.length) return; future.push(JSON.stringify(P)); P=JSON.parse(history.pop()); sel=null; range=null; render(); toast('Deshecho'); }
@@ -1124,7 +1141,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.11 · 2026-10-11';
+const APP_VERSION = '0.12 · 2026-12-11';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1238,6 +1255,15 @@ function buildNote(n, clef, both, v, lyrPart, alts){
 }
 
 /* layout(o): o = {host, parts, PW, mob, page, print, interactive, multirest, header:{title,composer,part}} */
+/* ancho real de un nombre de pentagrama, coa mesma letra que usa VexFlow á esquerda do pentagrama */
+let _nameCv=null;
+function nameW(t){ t=t||''; if(!t) return 0;
+  try{ _nameCv=_nameCv||document.createElement('canvas'); const c=_nameCv.getContext('2d');
+    let f={family:'"Times New Roman", serif', size:'16pt', weight:'normal', style:'normal'};
+    try{ const st=new Vex.Flow.StaveText('x', Vex.Flow.Modifier.Position.LEFT); if(st.textFont) f=Object.assign(f, st.textFont); }catch(e){}
+    const sz = typeof f.size==='number' ? f.size+'pt' : f.size;
+    c.font=`${f.style||'normal'} ${f.weight||'normal'} ${sz} ${f.family}`; return Math.ceil(c.measureText(t).width); }
+  catch(e){ return t.length*10; } }
 function layout(o){
   const mob=o.mob, PWp=o.PW, parts=o.parts, K=layoutK(), MPS=(!mob && P.layout && P.layout.mps)||0;
   OTT=ottMap();
@@ -1255,12 +1281,12 @@ function layout(o){
   }
   /* sangrías para nombres */
   const multi = parts.length>1;
-  const nm1 = multi ? Math.max(0,...parts.map(p=>(P.parts[p].name||'').length)) : 0;
-  const nmN = multi ? Math.max(0,...parts.map(p=>(P.parts[p].short||'').length)) : 0;
-  const ind1 = nm1? nm1*7.2+30 : (mob?4:10), indN = nmN? nmN*7+26 : (mob?4:10);
+  const nm1 = multi ? Math.max(0,...parts.map(p=>nameW(P.parts[p].name))) : 0;
+  const nmN = multi ? Math.max(0,...parts.map(p=>nameW(P.parts[p].short))) : 0;
+  const ind1 = nm1? nm1+34 : (mob?4:10), indN = nmN? nmN+34 : (mob?4:10);
   /* sistemas */
   const systems=[]; let cur={units:[],nat:[],ext:[]};
-  const avail = i => CW - (i===0?ind1:indN);
+  const avail = i => CW - 2 - (i===0?ind1:indN);   // 2 unidades libres para que a barra final non quede cortada no bordo
   const sum = a => a.reduce((x,y)=>x+y,0);
   units.forEach(u=>{
     const first=!cur.units.length, ext = first? startW(u.m0) : modW(u.m0,parts);
@@ -1319,6 +1345,18 @@ function drawHeader(ctx, W, h, padX, padT){
   if(h.part){ ctx.setFont('Georgia',14,'bold'); ctx.fillText(h.part, padX, padT+76); }
   ctx.restore();
 }
+/* silencios que completan un compás a medio escribir (só visuais: non se gardan nin soan).
+   Cada silencio empeza nunha parte do seu tamaño; en compases compostos úsase a negra con puntillo. */
+function padRests(used, cap, m){ const out=[], E=1e-6; let pos=used; const t=timeAt(m), comp=t.den===8 && t.num%3===0;
+  const opts=[[4,'w',0],[2,'h',0],[1.5,'q',1],[1,'q',0],[.75,'8',1],[.5,'8',0],[.25,'16',0],[.125,'32',0],[.0625,'64',0]];
+  let guard=0;
+  while(cap-pos>E && guard++<64){ const rem=cap-pos; const hit=opts.find(([b,,dot])=>{ if(b>rem+E) return false;
+      if(dot && !(comp && b===1.5)) return false; if(comp && b===1 ) return false;   // en 6/8, 9/8… nada de negras simples
+      const al=Math.abs(pos/b-Math.round(pos/b))<E; if(!al) return false;
+      if(b===2 && t.num===3 && t.den===4) return false;                              // en 3/4 non hai silencio de branca
+      if(b===4 && (pos>E || Math.abs(cap-4)>E)) return false; return true; });
+    if(!hit){ out.push(['64',0]); pos+=.0625; continue; } out.push([hit[1],hit[2]]); pos+=hit[0]; }
+  return out; }
 function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
   const {TOP, offs, parts, lyr, mob} = G;
   let x = ox + sys.indent;
@@ -1364,6 +1402,8 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
           const notes = isRep ? [] : meas.map((n,i)=>buildNote(n, X.part.staff==='perc'?'percussion':X.clef, both, v, lyr[X.pk], AL&&AL[i]));
           if(isRep){ try{ notes.push(new VF.RepeatNote('1',{duration:'w',align_center:true})); }catch(e){ notes.push(new VF.StaveNote({clef:X.clef,keys:[restKey(X.clef,0,false,'w')],duration:'wr',align_center:true})); } }
           if(!notes.length && !isRep){ const r=new VF.StaveNote({clef:X.clef, keys:[restKey(X.clef,0,false,'w')], duration:'wr', align_center:true}); if(o.interactive) r._ph=true; notes.push(r); }
+          if(notes.length && !isRep && meas.length){ const used=meas.reduce((u,n)=>u+beats(n),0);
+            padRests(used, capAt(m), m).forEach(([d,dot])=>{ const r=new VF.StaveNote({clef:X.clef, keys:[restKey(X.clef,v,both,d)], duration:d+'r'}); if(dot) try{ VF.Dot.buildAndAttach([r],{all:true}); }catch(e){ try{ r.addDotToAll(); }catch(_){} } if(o.interactive) r._ph=true; notes.push(r); }); }
           const oor = (o.interactive && settings.range) ? outOfRange(X.p, v, m) : null;
           let beams=[]; try{ beams=makeBeams(meas, notes, m, both); }catch(err){ console.warn(err); }
           const tuplets=[]; tupGroups(meas).forEach(g=>{ try{ tuplets.push(new VF.Tuplet(notes.slice(g.s,g.e+1),{num_notes:g.a,notes_occupied:g.n,ratioed:false})); }catch(err){} });
@@ -1554,17 +1594,25 @@ function positionLyricEditor(){
   const pos=notePos[sel.p+':'+sel.v+':'+sel.m+':'+sel.n]; if(!pos) return; const pe=pageEls[pos.page];
   const inp=document.createElement('input'); inp.className='lyr-in'; inp.autocapitalize='off'; inp.autocomplete='off'; inp.spellcheck=false;
   inp.value=(lyrGet(n,tool.verse)||'').replace(/[-_]$/,''); inp.style.left=((pos.x-10)*layoutK())+'px'; inp.style.top=((pos.y+30+(tool.verse-1)*24)*layoutK())+'px'; inp.placeholder='estrofa '+tool.verse; pe.sc.appendChild(inp);
-  setTimeout(()=>{ inp.focus(); inp.select(); },0);
+  try{ inp.focus({preventScroll:true}); inp.select(); }catch(e){}           // foco no momento: o que se teclea non se perde
+  setTimeout(()=>{ if(document.activeElement!==inp && inp.isConnected){ inp.focus({preventScroll:true}); } },0);
   const go=(txt,hy,dir)=>{ commitLyric(txt,hy); nextLyric(dir); };
   inp.addEventListener('keydown', ev=>{ ev.stopPropagation();
     if(ev.key==='Tab'){ ev.preventDefault(); go(inp.value,false,ev.shiftKey?-1:1); }
     else if(ev.key==='Enter'){ ev.preventDefault(); commitLyric(inp.value,false); lyricMode=false; render(); }
-    else if(ev.key==='Escape'){ ev.preventDefault(); lyricMode=false; render(); }
+    else if(ev.key==='Escape'){ ev.preventDefault(); commitLyric(inp.value,false); lyricMode=false; render(); }   // como MuseScore: Escape garda a sílaba e sae
     else if(ev.key==='Backspace' && !inp.value){ ev.preventDefault(); commitLyric('',false); nextLyric(-1); } });
+  inp.addEventListener('blur', ()=>{ setTimeout(()=>{ if(!lyricMode || !inp.isConnected) return; const a=document.activeElement;
+      if(a && a.classList && a.classList.contains('lyr-in')) return; commitLyric(inp.value,false); lyricMode=false; render(); },150); });   // tocar fóra garda e sae
   inp.addEventListener('input', ()=>{ const v=inp.value;
     if(v.endsWith(' ')){ go(v.trim(),false,1); } else if(v.endsWith('-')){ go(v.slice(0,-1),true,1); }
     else if(v.endsWith('_')){ const t=v.slice(0,-1).trim(); if(t) commitLyric(t,false,true); nextLyric(1,true); } });
 }
+/* se unha tecla chega mentres o cadro de letra se está a refacer, mándase ao cadro e non se escribe como nota */
+document.addEventListener('keydown', ev=>{ if(!lyricMode || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const inp=document.querySelector('.lyr-in'); if(!inp || ev.target===inp) return;
+  if(ev.key.length===1){ ev.preventDefault(); ev.stopImmediatePropagation(); inp.focus({preventScroll:true}); inp.value+=ev.key; inp.dispatchEvent(new Event('input')); }
+  else if(['Tab','Enter','Escape','Backspace'].includes(ev.key)){ ev.preventDefault(); ev.stopImmediatePropagation(); inp.focus({preventScroll:true}); inp.dispatchEvent(new KeyboardEvent('keydown',{key:ev.key,shiftKey:ev.shiftKey})); } }, true);
 function commitLyric(text, hy, mel){ const n=selNote(); if(!n) return; const t=(text||'').trim(); const val=t? t+(hy?'-':mel?'_':'') : undefined;
   if((lyrGet(n,tool.verse)||undefined)===val) return; snapshot(); lyrSet(n,tool.verse,val); }
 function nextLyric(dir, any){ let s=sel, found=null;

@@ -3,7 +3,7 @@
 Lenda: ⬜ pendente · 🟠 a medias · ✔️ feito · 🧪 feito, sen probar polo usuario · 🙋 decide Antonio
 
 ## 🗺️ Plan (orde de traballo)
-1. ⬜ Revisión xeral: abrir a app con Playwright (390×844 e 1280×800), crear unha partitura SATB, escribir notas, letra, reproducir, abrir o atril; corrixir os erros de JavaScript e o que se vexa mal.
+1. ✔️ Revisión xeral (0.12): diálogos no móbil, nomes de instrumento, barra final, silencios de recheo, letra, aviso sen motor, descargas.
 2. ⬜ Rendemento en obras longas: debuxar só os sistemas visibles (obra de proba de 200 compases).
 3. ⬜ Cantar con ritmo: detectar inicio e duración de cada nota co metrónomo de fondo e escribir figuras cuantizadas; reproducir o cantado. Recomendar sílaba «da».
 4. ⬜ Modo ensaio de coro: resaltar a voz propia, seguir a reprodución e avaliar afinación nota a nota co micrófono.
@@ -23,8 +23,12 @@ Lenda: ⬜ pendente · 🟠 a medias · ✔️ feito · 🧪 feito, sen probar p
 | 2026-10-10 | 0.9.1 | Silencio de redonda colgado da 4.ª liña |
 | 2026-10-11 | 0.10 | Formato .ptc; atril con PDF, anotacións e paso de páxina |
 | 2026-10-11 | 0.11 | Biblioteca local, listas de repertorio, atril compartido |
+| 2026-12-11 | 0.12 🧪 | Revisión xeral: o diálogo «Nova partitura» xa cabe no móbil (antes non se vía «Crear»); nomes de instrumento medidos coa letra real (xa non se cortan); barra final do primeiro sistema visible; silencios grises que completan os compases a medio escribir (en negro ao imprimir); a letra xa non perde sílabas ao escribir rápido e Escape/tocar fóra gardan a sílaba (como MuseScore); aviso claro se a rede bloquea o motor de partituras; descargas máis compatibles con Safari e Firefox |
 
 ## 📱 Para probar no móbil
+- Nova partitura no móbil: ver o botón «Crear» e crear un coro SATB (nomes completos á esquerda).
+- Escribir media parte dun compás: deben aparecer silencios grises no oco; tocar neles escribe a nota alí.
+- Letra: escribir «A-ve Ma-ri-a» rápido co teclado do móbil e saír tocando fóra; non se debe perder nada.
 - Atril: abrir un PDF, anotar co dedo, pasar páxina tocando os bordos.
 - Atril compartido con dúas tabletas (código de 4 cifras).
 - Micrófono: modo Escribir e Afinador.

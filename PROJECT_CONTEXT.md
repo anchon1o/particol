@@ -18,5 +18,12 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - En Supabase só texto lixeiro: nada de audio nin PDF. Os PDF do atril quedan no dispositivo (IndexedDB).
 - Cambios pequenos e probables; o usuario proba no móbil e manda o «informe de erros» (aviso vermello ⚠).
 
-## Estado (0.11)
+## Decisións de notación e edición
+- Os compases a medio escribir amósanse completados con silencios (grises no editor, `_ph`, negros ao imprimir); non se gardan nin soan. Cada silencio empeza nunha parte do seu tamaño; en 6/8, 9/8… negra con puntillo; en 3/4 sen silencio de branca.
+- Letra como MuseScore: espazo ou guión avanza; Escape e tocar fóra gardan a sílaba e saen.
+
+## Probas
+- Os CDN poden estar bloqueados no contorno de probas: instalar as mesmas versións con npm e servilas con `page.route`; servir a app por http (non file://) e lanzar node con `LANG=C.UTF-8` (sen iso as descargas con acentos chámanse «download»).
+
+## Estado (0.12)
 Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime).
