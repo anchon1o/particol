@@ -1,0 +1,41 @@
+/* Mide o recoñecemento contra as partituras de proba.   node bench.js [cartafol] [filtro]
+   Por cada imaxe: compases, armadura, compás, clave e acerto nota a nota (distancia de edición). */
+const fs=require('fs'), path=require('path'); const OMR=require('../../omr.js');
+const {PNG}=require('pngjs'); const jpeg=require('jpeg-js');
+const DIR=process.argv[2]||path.join(__dirname,'fixtures'), FILT=process.argv[3]||'';
+function load(f){ const buf=fs.readFileSync(f); let w,h,d; if(f.endsWith('.png')){ const p=PNG.sync.read(buf); w=p.width; h=p.height; d=p.data; } else { const j=jpeg.decode(buf,{useTArray:true}); w=j.width; h=j.height; d=j.data; }
+  const g=new Uint8Array(w*h); for(let i=0;i<w*h;i++) g[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)|0; return {w,h,data:g}; }
+const tok=n=>n.r||n.rest? 'r'+n.d+(n.dt?'.':'') : (n.s||n.step)+(n.o??n.oct)+(n.a||'')+':'+n.d+(n.dt?'.':'');
+const tokP=n=>n.rest? 'r'+n.dur+(n.dots?'.':'') : n.step+n.oct+(n.acc||'')+':'+n.dur+(n.dots?'.':'');
+function edit(a,b){ const D=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]); for(let j=1;j<=b.length;j++) D[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return D[a.length][b.length]; }
+const KEYF={C:0,G:1,D:2,A:3,E:4,B:5,'F#':6,F:-1,Bb:-2,Eb:-3,Ab:-4,Db:-5};
+const files=fs.readdirSync(DIR).filter(f=>/\.(png|jpg)$/.test(f) && f.includes(FILT)).sort();
+const ERR={}; const err=k=>ERR[k]=(ERR[k]||0)+1;
+function align(a,b){ // alineación por programación dinámica; devolve pares [i,j] (j=-1 falta, i=-1 sobra)
+  const n=a.length, m=b.length, D=Array.from({length:n+1},()=>new Array(m+1).fill(0)); for(let i=0;i<=n;i++) D[i][0]=i; for(let j=0;j<=m;j++) D[0][j]=j;
+  const cost=(x,y)=>{ if(!!x.r!==!!y.rest) return 1; if(x.r) return x.d===y.dur?0:.5; return (x.s===y.step&&x.o===y.oct?0:.5)+(x.d===y.dur?0:.4); };
+  for(let i=1;i<=n;i++) for(let j=1;j<=m;j++) D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+cost(a[i-1],b[j-1]));
+  const out=[]; let i=n,j=m; while(i>0||j>0){ if(i>0&&j>0&&Math.abs(D[i][j]-(D[i-1][j-1]+cost(a[i-1],b[j-1])))<1e-9){ out.push([i-1,j-1]); i--; j--; } else if(i>0&&Math.abs(D[i][j]-(D[i-1][j]+1))<1e-9){ out.push([i-1,-1]); i--; } else { out.push([-1,j-1]); j--; } }
+  return out.reverse(); }
+const tot={}; const add=(k,ok,n)=>{ tot[k]=tot[k]||[0,0]; tot[k][0]+=ok; tot[k][1]+=n; };
+for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.split('-')[0]+'.json'))); const kind=f.split('-')[1].split('.')[0];
+  const t0=Date.now(); let A, T; try{ A=OMR.analyze(load(path.join(DIR,f))); T=OMR.transcribe([A]); }catch(e){ console.log(f,'ERRO',e.stack.split('\n').slice(0,3).join(' | ')); continue; }
+  const ms=Date.now()-t0, P=T.parts[0]||[];
+  let ed=0, len=0, pitchOk=0, pitchN=0, durOk=0;
+  const nm=Math.min(P.length, truth.measures.length);
+  for(let m=0;m<truth.measures.length;m++){ const a=truth.measures[m].map(tok), b=(P[m]||[]).map(tokP); ed+=edit(a,b); len+=a.length;
+    truth.measures[m].forEach((n,i)=>{ const q=(P[m]||[])[i]; if(!q) return; if(!n.r){ pitchN++; if(!q.rest && q.step===n.s && q.oct===n.o) pitchOk++; } if(q.dur===n.d && (q.dots||0)===n.dt && !!q.rest===!!n.r) durOk++; }); }
+  for(let m=0;m<truth.measures.length;m++){ const a=truth.measures[m], b=P[m]||[]; align(a,b).forEach(([i,j])=>{ if(j<0){ err(a[i].r?'falta silencio '+a[i].d:'falta nota '+a[i].d); if(process.env.WHERE && !a[i].r) console.log('   falta',f,'c.'+(m+1),'nota',i+1,a[i].s+a[i].o,a[i].d); return; } if(i<0){ err(b[j].rest?'sobra silencio '+b[j].dur:'sobra nota '+b[j].dur); if(process.env.WHERE) console.log('   sobra',f,'c.'+(m+1),'pos',j+1,b[j].rest?'r'+b[j].dur:b[j].step+b[j].oct); return; }
+    const x=a[i], y=b[j]; if(!!x.r!==!!y.rest){ err(x.r?'silencio lido como nota':'nota lida como silencio'); return; }
+    if(x.r){ if(x.d!==y.dur){ err('silencio '+x.d+' lido '+y.dur); if(process.env.WHERE) console.log('   silencio',f,'c.'+(m+1),'pos',j+1,x.d,'→',y.dur); } if((x.dt||0)!==(y.dots||0)) err('puntillo de silencio'); return; }
+    if(x.s!==y.step||x.o!==y.oct){ const dd=(y.oct*7+'cdefgab'.indexOf(y.step))-(x.o*7+'cdefgab'.indexOf(x.s)); err('altura '+(dd>0?'+':'')+dd); }
+    if((x.a||'')!==(y.acc||'')) err('alteración '+(x.a||'·')+'→'+(y.acc||'·'));
+    if(x.d!==y.dur) err('figura '+x.d+'→'+y.dur); if((x.dt||0)!==(y.dots||0)){ err('puntillo '+(x.dt||0)+'→'+(y.dots||0)); if(process.env.WHERE) console.log('   puntillo',f,'c.'+(m+1),'nota',j+1,y.step+y.oct,y.dur); } }); }
+  const acc=Math.max(0,1-ed/len), keyOk=T.fifths===KEYF[truth.key], timeOk=T.time[0]===truth.time[0]&&T.time[1]===truth.time[1], clefOk=T.clefs[0]===truth.clef, mOk=P.length===truth.measures.length;
+  add(kind+' notas',len-ed>0?len-ed:0,len); add(kind+' compases',mOk?1:0,1); add(kind+' armadura',keyOk?1:0,1); add(kind+' compás',timeOk?1:0,1); add(kind+' clave',clefOk?1:0,1);
+  console.log(`${f.padEnd(16)} ${String(ms).padStart(5)} ms · pent ${A.staves.length} · comp ${P.length}/${truth.measures.length}${mOk?'':'✗'} · arm ${T.fifths}/${KEYF[truth.key]}${keyOk?'':'✗'} · ${T.time.join('/')}${timeOk?'':'✗('+truth.time.join('/')+')'} · ${T.clefs[0]}${clefOk?'':'✗'} · notas ${(acc*100).toFixed(0)}% · alturas ${pitchN?(pitchOk/pitchN*100).toFixed(0):'-'}% · ritmo ${len?(durOk/len*100).toFixed(0):'-'}% · d=${A.d.toFixed(1)} giro ${A.angle.toFixed(2)}°`);
+  if(process.env.DEBUG){ for(let m=0;m<Math.min(4,truth.measures.length);m++) console.log('   ', m+1, 'ben:', truth.measures[m].map(tok).join(' '), ' | lido:', (P[m]||[]).map(tokP).join(' ')); }
+}
+console.log('\nERROS MÁIS FRECUENTES'); Object.entries(ERR).sort((a,b)=>b[1]-a[1]).slice(0,+(process.env.TOP||16)).forEach(([k,v])=>console.log('  ',String(v).padStart(4),k));
+console.log('\nRESUMO'); Object.entries(tot).sort().forEach(([k,[a,n]])=>console.log(' ', k.padEnd(18), (a/n*100).toFixed(1)+'%', `(${a}/${n})`));

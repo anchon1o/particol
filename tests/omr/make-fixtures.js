@@ -1,0 +1,58 @@
+/* Xera partituras ao chou coa propia app, debúxaas como no PDF e garda tres versións de cada páxina
+   (limpa, escaneada e foto de móbil) xunto coa solución en JSON.   node make-fixtures.js [cantas] [saída] */
+const { chromium } = require('playwright'); const fs=require('fs'); const path=require('path'); const {openApp}=require('./lib');
+const N=+(process.argv[2]||8), OUT=process.argv[3]||path.join(__dirname,'fixtures');
+const CASES=[ // [modelo, clave, armadura, compás]
+  ['solo','treble','C',[4,4]], ['solo','treble','G',[3,4]], ['solo','bass','F',[4,4]], ['solo','treble','D',[2,4]],
+  ['solo','treble','Bb',[6,8]], ['solo','treble','A',[4,4]], ['solo','bass','Eb',[3,4]], ['solo','treble','E',[4,4]],
+  ['solo','alto','C',[4,4]], ['solo','treble','Ab',[2,2]] ];
+const GEN = function(seed, tpl, clef, key, num, den){
+  let s=seed*9301+49297; const R=()=>{ s=(s*9301+49297)%233280; return s/233280; }; const pick=a=>a[Math.floor(R()*a.length)];
+  newProject({title:'Proba '+seed, template:tpl, num, den, key, measures:12, tempo:90});
+  P.parts.forEach(pt=>{ pt.clef=clef; pt.short=''; });
+  const RANGE={treble:[30,40], bass:[18,28], alto:[24,34]}[clef];                 // índices diatónicos (oitava*7+grao)
+  const STEPS='cdefgab'; const D={w:4,h:2,q:1,'8':.5,'16':.25};
+  P.parts.forEach(pt=>{ const V=VOICES(pt)[0]; let dia=Math.round((RANGE[0]+RANGE[1])/2);
+    for(let m=0;m<P.meas.length;m++){ const cap=capAt(m), L=[]; let pos=0;
+      while(cap-pos>1e-9){ const rem=cap-pos;
+        let opts=[['w',0],['h',1],['h',0],['q',1],['q',0],['q',0],['8',0],['8',0],['8',1],['16',0]].filter(([d,dt])=>D[d]*(dt?1.5:1)<=rem+1e-9 && Math.abs((pos/(D[d]*(dt?1.5:1)))%1)<1e-9 || (D[d]*(dt?1.5:1)<=rem+1e-9 && D[d]<=.5));
+        if(den===8) opts=opts.filter(([d])=>d!=='w');
+        let [d,dt]=opts.length? pick(opts) : ['16',0]; if(D[d]*(dt?1.5:1)>rem+1e-9){ d='16'; dt=0; }
+        const rest = R()<.1;
+        dia=Math.max(RANGE[0],Math.min(RANGE[1], dia+pick([-2,-1,-1,0,1,1,2,3,-3])));
+        const n={acc:null,dur:d,dots:dt,rest,tup:false,tie:false,arts:[],step:STEPS[((dia%7)+7)%7],oct:Math.floor(dia/7)};
+        if(!rest && R()<.09) n.acc=pick(['#','b','n']);
+        L.push(n); pos+=D[d]*(dt?1.5:1); }
+      V[m]=L; } });
+  render();
+  const truth={key, time:[num,den], clef, measures:VOICES(P.parts[0])[0].map(L=>L.map(n=>({r:n.rest?1:0, s:n.step, o:n.oct, a:n.acc||'', d:n.dur, dt:n.dots||0})))};
+  // debuxar como no PDF
+  const host=document.createElement('div'); host.id='fxHost'; host.style.cssText='position:fixed;left:0;top:0;z-index:9999;background:#fff'; document.body.appendChild(host);
+  applyStyle(true); const out=layout({host, parts:P.parts.map((_,i)=>i), PW:1040, mob:false, print:true, header:{title:P.title, composer:''}});
+  out.forEach(o=>{ o.svg.style.background='#fff'; o.svg.style.display='block'; host.appendChild(o.svg); });
+  if(seed%2) host.querySelectorAll('[stroke="#999999"],[stroke="#999"]').forEach(e=>e.setAttribute('stroke','#1a1a1a'));   // edición impresa: liñas negras (pares: grises, como os PDF de Particol)
+  return {truth, pages:out.length};
+};
+(async () => {
+  fs.mkdirSync(OUT,{recursive:true}); const b=await chromium.launch();
+  for(let i=0;i<N;i++){ const [tpl,clef,key,[num,den]]=CASES[i%CASES.length];
+    const {p,errs}=await openApp(b,{width:1100,height:1600},{deviceScaleFactor:2});
+    await p.evaluate(()=>{ const m=document.querySelector('.modal-bg:not([hidden]) [data-dlg=cancel]'); if(m) m.click(); });
+    const r=await p.evaluate(`(${GEN})(${i+1},'${tpl}','${clef}','${key}',${num},${den})`);
+    const svgs=await p.$$('#fxHost svg'); const svg=svgs[0];
+    const clean=await svg.screenshot({type:'png'}); const id=String(i+1).padStart(2,'0');
+    fs.writeFileSync(path.join(OUT,`f${id}-limpa.png`), clean);
+    // degradacións no propio navegador: escáner (xiro pequeno, ruído) e foto (xiro, desenfoque, luz desigual, JPEG)
+    for(const [nome,cfg] of [['escaner',{rot:.8,blur:.4,noise:18,light:.12,q:.85,scale:.85}],['foto',{rot:-2.3,blur:.8,noise:20,light:.3,q:.72,scale:.8}],['fotodura',{rot:-2.3,blur:1.1,noise:26,light:.35,q:.6,scale:.62}]]){
+      const b64=clean.toString('base64');
+      const out=await p.evaluate(async([b64,c])=>{ const im=new Image(); im.src='data:image/png;base64,'+b64; await im.decode();
+        const W=Math.round(im.width*c.scale), H=Math.round(im.height*c.scale), cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+        x.fillStyle='#f4f1ea'; x.fillRect(0,0,W,H); x.save(); x.translate(W/2,H/2); x.rotate(c.rot*Math.PI/180); x.filter=`blur(${c.blur}px)`; x.drawImage(im,-W/2*0.97,-H/2*0.97,W*0.97,H*0.97); x.restore();
+        const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,`rgba(0,0,0,0)`); g.addColorStop(1,`rgba(60,50,30,${c.light})`); x.fillStyle=g; x.fillRect(0,0,W,H);
+        const d=x.getImageData(0,0,W,H); for(let i=0;i<d.data.length;i+=4){ const n=(Math.random()-.5)*c.noise; d.data[i]+=n; d.data[i+1]+=n; d.data[i+2]+=n; } x.putImageData(d,0,0);
+        return cv.toDataURL('image/jpeg',c.q).split(',')[1]; }, [b64,cfg]);
+      fs.writeFileSync(path.join(OUT,`f${id}-${nome}.jpg`), Buffer.from(out,'base64')); }
+    fs.writeFileSync(path.join(OUT,`f${id}.json`), JSON.stringify(r.truth));
+    console.log(id, tpl, clef, key, num+'/'+den, 'páxinas:', r.pages, errs.length?errs:'');
+    await p.close(); }
+  await b.close(); })();

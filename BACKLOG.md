@@ -3,6 +3,11 @@
 Lenda: ⬜ pendente · 🟠 a medias · ✔️ feito · 🧪 feito, sen probar polo usuario · 🙋 decide Antonio
 
 ## 🗺️ Plan (orde de traballo)
+0. ✔️ Escanear partituras v1 (0.14): foto, escaneado ou PDF → partitura editable, estrutura confirmada pola persoa, marcas de dúbida e panel co orixinal. Banco de probas en tests/omr.
+0b. ⬜ OMR · fotos: liñas de pentagrama grises ou débiles, pouca resolución, luz desigual e lixeira perspectiva (curvatura). Obxectivo: «foto» ≥ 80 % de notas sen empeorar limpa/escaner. Ideas: detectar liñas por franxas verticais e seguilas, binarización Sauvola, suavizado só se hai ruído.
+0c. ⬜ OMR · varios pentagramas por sistema (coro SATB, piano con chave) e acordes: estender make-fixtures con modelos satb e piano; medir.
+0d. ⬜ OMR · ligaduras, tresillos, compás C/¢, cambios de clave/armadura a metade, repeticións e casillas.
+0e. 🙋 OMR · aprender das correccións da persoa (que se lle poida «explicar» un símbolo que non entende).
 1. ✔️ Revisión xeral (0.12): diálogos no móbil, nomes de instrumento, barra final, silencios de recheo, letra, aviso sen motor, descargas.
 2. ✔️ Rendemento en obras longas (0.13): só se debuxan os sistemas visibles; o resto ao desprazarse e nos ratos libres.
 3. ⬜ Cantar con ritmo: detectar inicio e duración de cada nota co metrónomo de fondo e escribir figuras cuantizadas; reproducir o cantado. Recomendar sílaba «da».
@@ -23,10 +28,13 @@ Lenda: ⬜ pendente · 🟠 a medias · ✔️ feito · 🧪 feito, sen probar p
 | 2026-10-10 | 0.9.1 | Silencio de redonda colgado da 4.ª liña |
 | 2026-10-11 | 0.10 | Formato .ptc; atril con PDF, anotacións e paso de páxina |
 | 2026-10-11 | 0.11 | Biblioteca local, listas de repertorio, atril compartido |
+| 2026-12-11 | 0.14 🧪 | Escanear partituras: foto, escaneado ou PDF → partitura editable no propio dispositivo; a persoa confirma pentagramas, claves, armadura e compás; notas dubidosas en laranxa, compases que non cadran sombreados; panel de revisión co anaco do orixinal, «Correcto», erro anterior/seguinte. Limpa 96,5 % de notas, escáner 89 % |
 | 2026-12-11 | 0.13 🧪 | Obras longas: coro e piano de 200 compases pasa de 0,6 s a 0,07 s por clic no ordenador e de ~4 s a ~0,3 s nun móbil lento; só se debuxa o que se ve (debuxo idéntico ao anterior, comprobado trazo a trazo); a vista segue a nota seleccionada ao moverse coas frechas; número de compás por riba da chave do coro |
 | 2026-12-11 | 0.12 🧪 | Revisión xeral: o diálogo «Nova partitura» xa cabe no móbil (antes non se vía «Crear»); nomes de instrumento medidos coa letra real (xa non se cortan); barra final do primeiro sistema visible; silencios grises que completan os compases a medio escribir (en negro ao imprimir); a letra xa non perde sílabas ao escribir rápido e Escape/tocar fóra gardan a sílaba (como MuseScore); aviso claro se a rede bloquea o motor de partituras; descargas máis compatibles con Safari e Firefox |
 
 ## 📱 Para probar no móbil
+- Escanear: «Nova partitura» → «Escanear partitura» → facer foto a unha partitura impresa (páxina enteira, recta, boa luz); confirmar estrutura e revisar co panel.
+- Escanear un PDF dunha partitura (ex. un PDF exportado de MuseScore).
 - Obra longa (p. ex. 150–200 compases de coro): escribir e desprazarse rápido; os sistemas deben aparecer sen ocos nin saltos.
 - Moverse coas frechas ata saír da pantalla: a vista debe seguir a nota.
 - Nova partitura no móbil: ver o botón «Crear» e crear un coro SATB (nomes completos á esquerda).

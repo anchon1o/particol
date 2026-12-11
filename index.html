@@ -348,6 +348,23 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 @media (max-width:640px){ .at-bar{gap:2px} .at-bar select{max-width:120px} .at-sep{display:none} }
 [data-at2=sala][data-peers]:not([data-peers=""])::after{content:attr(data-peers);position:absolute;right:-4px;top:-4px;background:#3fbf7f;color:#fff;font:600 9px var(--sans);border-radius:6px;padding:1px 4px}
 [data-at2]{position:relative}
+
+/* escaneado */
+#pages .score svg.mus .omr [fill]:not([fill="none"]),#pages .score svg.mus .omr [stroke]:not([stroke="none"]){fill:#E07A00!important;stroke:#E07A00!important}
+#pages .score svg.mus .omr.sel [fill]:not([fill="none"]){fill:#2457A6!important;stroke:#2457A6!important}
+.scan-pick{justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.scan-pick .ic{width:18px;height:18px;vertical-align:-4px}
+.scan-tips{margin:8px 0 0;padding-left:18px;line-height:1.5}
+.scan-thumb{display:block;max-width:100%;max-height:160px;margin:4px auto 10px;border-radius:8px;background:#fff}
+#scanPanel{position:fixed;right:16px;bottom:64px;width:min(420px,calc(100vw - 32px));background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 12px 12px;z-index:42}
+#scanPanel .sr-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}#scanPanel .sr-h .hint{flex:1}
+#scanPanel .sr-img{background:#fff;border-radius:8px;padding:4px;max-height:34vh;overflow:auto;border:2px solid transparent}
+#scanPanel .sr-img.bad{border-color:#E5533D}
+#scanPanel .sr-img img{display:block;width:100%;height:auto}
+#scanPanel .sr-act{justify-content:center;margin:8px 0 4px}
+#scanPanel .sr-tip{margin:4px 0}
+#scanPanel .sr-all{width:100%;margin-top:4px}
+@media (max-width:640px){ #scanPanel{left:10px;right:10px;width:auto;bottom:130px} #scanPanel .sr-img{max-height:22vh} #scanPanel .sr-tip{display:none} }
 </style>
 </head>
 <body>
@@ -427,6 +444,8 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 9.2 4.5 4.5 0 0 0 7 18Z"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.9 5.8 3.9 9s-1.3 6.2-3.9 9c-2.6-2.8-3.9-5.8-3.9-9S9.4 5.8 12 3Z"/></symbol>
   <symbol id="i-atril" viewBox="0 0 24 24"><path d="M4 4h16v11H4z"/><path d="M8 7h8M8 10h8M12 15v6M8 21h8"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9h8M8 12h8M8 15h8"/><circle cx="10.5" cy="15" r="1.3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
   <symbol id="i-ear" viewBox="0 0 24 24"><path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3.5 3.5 0 0 1-6.6 1.6"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"/></symbol>
 </svg>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -438,7 +457,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 <div id="app">
   <header>
     <div class="brand"><span id="logo" class="logo-slot" aria-hidden="true"></span><span>Particol</span><small>partitura colaborativa</small></div>
-    <span class="hide-mob" style="display:contents"><button data-tool="new"></button><button data-tool="open"></button></span>
+    <span class="hide-mob" style="display:contents"><button data-tool="new"></button><button data-tool="scan"></button><button data-tool="open"></button></span>
     <div class="sep hide-mob"></div>
     <select id="viewSel" class="hide-mob" title="Ver partitura o una parte" aria-label="Vista"></select>
     <span class="hide-mob" style="display:contents"><button data-tool="page"></button><button data-tool="instr"></button><button data-tool="transp"></button><button data-tool="measProps"></button><button data-tool="mixer"></button></span>
@@ -504,7 +523,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
     <div class="row"><label>Compases</label><input type="number" id="nMeasures" value="16" min="1" max="500"></div>
     <div class="row"><label>Tempo (pulso)</label><input type="number" id="nTempo" value="100" min="10" max="400" title="En la figura de pulso: negra en 4/4, negra con puntillo en 6/8, blanca en 3/2…"></div>
     <p class="hint" style="text-align:center;margin:0 0 4px">También abre MusicXML (.musicxml, .mxl) y MuseScore 3 y 4 (.mscz, .mscx).</p>
-    <div class="actions"><button class="btn" data-tool="open">Abrir archivo…</button><div style="flex:1"></div><button class="btn" id="nCancel">Cancelar</button><button class="btn primary" id="nCreate">Crear</button></div>
+    <div class="actions"><button class="btn" data-tool="open">Abrir archivo…</button><button class="btn" data-tool="scan">Escanear partitura</button><div style="flex:1"></div><button class="btn" id="nCancel">Cancelar</button><button class="btn primary" id="nCreate">Crear</button></div>
   </div>
 </div>
 <div class="modal-bg" id="dlg" hidden><div class="modal wide" id="dlgBox"></div></div>
@@ -1141,7 +1160,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.13 · 2026-12-11';
+const APP_VERSION = '0.14 · 2026-12-11';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1417,7 +1436,7 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
           X.post.push(()=>{
             beams.forEach(b=>b.setContext(ctx).draw()); tuplets.forEach(tp=>tp.setContext(ctx).draw());
             notes.forEach((sn,i)=>{ const el=sn.getSVGElement&&sn.getSVGElement(); if(!el) return; if(sn._ph) el.classList.add('ph'); if(oor&&oor[i]) el.classList.add('oor');
-              const nn=meas[i]; if(nn && !isRep){ if(nn.hidden) el.classList.add('hid'); if(nn.color){ el.dataset.own='1'; el.querySelectorAll('*').forEach(e=>{ if(e.getAttribute('fill')!=='none') e.style.setProperty('fill',nn.color,'important'); if(e.getAttribute('stroke')!=='none') e.style.setProperty('stroke',nn.color,'important'); }); } }
+              const nn=meas[i]; if(nn && !isRep){ if(nn.hidden) el.classList.add('hid'); if(nn.omr) el.classList.add('omr'); if(nn.color){ el.dataset.own='1'; el.querySelectorAll('*').forEach(e=>{ if(e.getAttribute('fill')!=='none') e.style.setProperty('fill',nn.color,'important'); if(e.getAttribute('stroke')!=='none') e.style.setProperty('stroke',nn.color,'important'); }); } }
               if(settings.noteColors && sn._pit && meas[i] && !meas[i].rest) el.querySelectorAll('.vf-notehead').forEach((h,j)=>{ if(sn._pit[j]) h.classList.add('nc-'+sn._pit[j].step); }); });
             const kk=X.p+':'+v;
             meas.forEach((n,i)=>{ const sn=notes[i]; if(!sn) return;
@@ -1521,7 +1540,7 @@ function render(){
   const host=$('pages'); host.innerHTML='';
   LZ=null; pageEls = layout({host, parts:shownParts(), PW:PAPER_W(), mob:isMobile(), page:view.page, interactive:true, multirest:view.part>=0, lazy:true});
   pageEls.forEach((pe,pi)=>bindPage(pe,pi));
-  fitView(); lazyFill(true); drawRange(); followSel(); status(); save(); positionLyricEditor(); if(typeof inspOn!=='undefined' && inspOn) refreshInspector(); if(typeof cloudTick==='function') cloudTick();
+  fitView(); lazyFill(true); drawRange(); followSel(); if($('scanPanel')) updateScanPanel(); status(); save(); positionLyricEditor(); if(typeof inspOn!=='undefined' && inspOn) refreshInspector(); if(typeof cloudTick==='function') cloudTick();
 }
 /* ---------- obras longas: debuxar só os sistemas que se ven ----------
    A páxina reserva o alto de todos os sistemas; debúxanse os visibles (máis unha pantalla de marxe) e os que teñen
@@ -1615,6 +1634,7 @@ function showGhost(h, shift){
 }
 function drawRange(){
   pageEls.forEach(pe=>{ if(pe.rg) pe.rg.innerHTML=''; });
+  if(typeof drawScanMarks==='function') drawScanMarks();
   if(!range) return;
   boxes.filter(b=>b.p>=range.p0 && b.p<=range.p1 && b.m1>=range.m0 && b.m<=range.m1).forEach(b=>{ const pe=pageEls[b.page]; if(!pe||!pe.rg) return;
     pe.rg.insertAdjacentHTML('beforeend',`<rect x="${b.x}" y="${b.top-12}" width="${b.w}" height="${b.bottom-b.top+24}" fill="#2457A6" fill-opacity=".10" stroke="#2457A6" stroke-opacity=".35"/>`); });
@@ -3152,6 +3172,45 @@ No hay acordes que expandir en la selección|Non hai acordes que expandir na sel
 Nada que unir|Nada que unir|Res per unir|Ez dago ezer bateratzeko
 Todo|Todo|Tot|Dena
 compás completo|compás completo|compàs complet|konpasa beteta
+1 compás por revisar|1 compás por revisar|1 compàs per revisar|Konpas 1 berrikusteko
+Todos los compases cuadran: revisa las notas en naranja|Todos os compases cadran: revisa as notas en laranxa|Tots els compassos quadren: revisa les notes en taronja|Konpas guztiak bat datoz: berrikusi nota laranjak
+Una foto, un escaneado o un PDF de una partitura impresa. Particol lee la estructura y las notas; lo que no entiende queda marcado para revisarlo comparando con el original.|Unha foto, un escaneado ou un PDF dunha partitura impresa. Particol le a estrutura e as notas; o que non entende queda marcado para revisalo comparando co orixinal.|Una foto, un escaneig o un PDF d'una partitura impresa. Particol llegeix l'estructura i les notes; el que no entén queda marcat per revisar-ho comparant amb l'original.|Partitura inprimatu baten argazkia, eskaneatua edo PDFa. Particolek egitura eta notak irakurtzen ditu; ulertzen ez duena markatuta geratzen da jatorrizkoarekin alderatuz berrikusteko.
+Corrige en el editor como siempre: en naranja, las notas dudosas; sombreados, los compases que no cuadran con el compás.|Corrixe no editor como sempre: en laranxa, as notas dubidosas; sombreados, os compases que non cadran co compás.|Corregeix a l'editor com sempre: en taronja, les notes dubtoses; ombrejats, els compassos que no quadren amb el compàs.|Zuzendu editorean beti bezala: laranjaz, zalantzazko notak; itzalduta, konpasarekin bat ez datozen konpasak.
+Confirma lo que ves en el original: a partir de esto Particol cuadra cada compás y marca lo que no encaja.|Confirma o que ves no orixinal: a partir disto Particol cadra cada compás e marca o que non encaixa.|Confirma el que veus a l'original: a partir d'això Particol quadra cada compàs i marca el que no encaixa.|Berretsi jatorrizkoan ikusten duzuna: hortik abiatuta Particolek konpas bakoitza doitzen du eta bat ez datorrena markatzen du.
+La imagen original solo está disponible en la sesión en que se escaneó.|A imaxe orixinal só está dispoñible na sesión en que se escaneou.|La imatge original només està disponible a la sessió en què es va escanejar.|Jatorrizko irudia eskaneatu zen saioan bakarrik dago eskuragarri.
+¿Dar por revisada toda la partitura? Se quitan todas las marcas.|¿Dar por revisada toda a partitura? Quítanse todas as marcas.|Donar per revisada tota la partitura? Es treuen totes les marques.|Partitura osoa berrikusitzat eman? Marka guztiak kentzen dira.
+En la foto: la página entera, recta, con buena luz y sin sombras.|Na foto: a páxina enteira, recta, con boa luz e sen sombras.|A la foto: la pàgina sencera, recta, amb bona llum i sense ombres.|Argazkian: orri osoa, zuzen, argi onarekin eta itzalik gabe.
+Funciona mejor con partituras impresas que con manuscritas.|Funciona mellor con partituras impresas que con manuscritas.|Funciona millor amb partitures impreses que amb manuscrites.|Hobeto dabil partitura inprimatuekin eskuz idatzitakoekin baino.
+Prueba con una foto más recta y con más luz, o con un PDF.|Proba cunha foto máis recta e con máis luz, ou cun PDF.|Prova amb una foto més recta i amb més llum, o amb un PDF.|Probatu argazki zuzenago eta argitsuago batekin, edo PDF batekin.
+Partitura reconocida: revisa las marcas|Partitura recoñecida: revisa as marcas|Partitura reconeguda: revisa les marques|Partitura ezagututa: berrikusi markak
+Esta partitura no viene de un escaneado.|Esta partitura non vén dun escaneado.|Aquesta partitura no ve d'un escaneig.|Partitura hau ez dator eskaneatu batetik.
+La imagen no sale de este dispositivo.|A imaxe non sae deste dispositivo.|La imatge no surt d'aquest dispositiu.|Irudia ez da gailu honetatik ateratzen.
+No quedan compases por revisar|Non quedan compases por revisar|No queden compassos per revisar|Ez da berrikusteko konpasik geratzen
+Mejor un PDF o un escaneado.|Mellor un PDF ou un escaneado.|Millor un PDF o un escaneig.|Hobe PDF bat edo eskaneatu bat.
+No se pudo leer la partitura|Non se puido ler a partitura|No s'ha pogut llegir la partitura|Ezin izan da partitura irakurri
+Compás por revisar anterior|Compás por revisar anterior|Compàs per revisar anterior|Berrikusteko aurreko konpasa
+Siguiente compás por revisar|Seguinte compás por revisar|Següent compàs per revisar|Berrikusteko hurrengo konpasa
+Preparando el reconocedor…|Preparando o recoñecedor…|Preparant el reconeixedor…|Ezagutzailea prestatzen…
+No encontré pentagramas.|Non atopei pentagramas.|No he trobat pentagrames.|Ez dut pentagramarik aurkitu.
+Pentagramas por sistema|Pentagramas por sistema|Pentagrames per sistema|Pentagramak sistemako
+Dar todo por revisado|Dar todo por revisado|Donar-ho tot per revisat|Dena berrikusitzat eman
+compases por revisar|compases por revisar|compassos per revisar|berrikusteko konpas
+Este compás está bien|Este compás está ben|Aquest compàs està bé|Konpas hau ondo dago
+Partitura escaneada|Partitura escaneada|Partitura escanejada|Partitura eskaneatua
+Escanear partitura|Escanear partitura|Escanejar partitura|Partitura eskaneatu
+Revisa la estructura|Revisa a estrutura|Revisa l'estructura|Berrikusi egitura
+Crear partitura|Crear partitura|Crear partitura|Sortu partitura
+Abriendo página|Abrindo páxina|Obrint pàgina|Orria irekitzen
+Imagen o PDF…|Imaxe ou PDF…|Imatge o PDF…|Irudia edo PDFa…
+Leyendo página|Lendo páxina|Llegint pàgina|Orria irakurtzen
+por revisar|por revisar|per revisar|berrikusteko
+Hacer foto|Facer foto|Fer foto|Argazkia atera
+Revisión|Revisión|Revisió|Berrikuspena
+Correcto|Correcto|Correcte|Zuzena
+páginas|páxinas|pàgines|orri
+página|páxina|pàgina|orri
+Escanear partitura: foto, escaneado o PDF|Escanear partitura: foto, escaneado ou PDF|Escanejar partitura: foto, escaneig o PDF|Partitura eskaneatu: argazkia, eskaneatua edo PDFa
+Revisión del escaneado|Revisión do escaneado|Revisió de l'escaneig|Eskaneatuaren berrikuspena
 Biblioteca del atril|Biblioteca do atril|Biblioteca del faristol|Faristolaren liburutegia
 Biblioteca y listas de repertorio|Biblioteca e listas de repertorio|Biblioteca i llistes de repertori|Liburutegia eta errepertorio-zerrendak
 Se guarda en este dispositivo (no en la nube). Útil para tener el repertorio en la tableta del atril.|Gárdase neste dispositivo (non na nube). Útil para ter o repertorio na tableta do atril.|Es desa en aquest dispositiu (no al núvol). Útil per tenir el repertori a la tauleta del faristol.|Gailu honetan gordetzen da (ez hodeian). Erabilgarria errepertorioa faristoleko tabletan izateko.
@@ -3403,6 +3462,8 @@ tl('zfit',{i:'i-fit',t:'Ajustar al ancho',cat:'Vista',run:zoomFit,on:()=>zoomAut
 tl('theme',{i:'i-sun',t:'Tema claro / oscuro',cat:'Vista',run:()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light')});
 tl('more',{i:'i-more',t:'Más opciones',cat:'Vista',run:()=>sheet(true)});
 tl('new',{i:'i-file-plus',t:'Nuevo proyecto',cat:'Archivo',modal:1,run:()=>{ $('newModal').hidden=false; }});
+tl('scan',{i:'i-scan',t:'Escanear partitura: foto, escaneado o PDF',cat:'Archivo',modal:1,run:()=>openScan()});
+tl('scanRev',{i:'i-check',t:'Revisión del escaneado',cat:'Archivo',modal:1,palOnly:1,run:()=>openScanReview()});
 tl('open',{i:'i-folder-open',t:'Abrir .ptc o MusicXML',cat:'Archivo',modal:1,run:()=>$('fileOpen').click()});
 tl('save',{i:'i-save',t:'Guardar proyecto (.ptc)',k:'Ctrl+S',cat:'Archivo',run:exportNoa});
 tl('xml',{i:'i-xml',t:'Exportar MusicXML',cat:'Archivo',run:exportXML});
@@ -3424,7 +3485,7 @@ const GROUPS=[
 const DOCK=[['w','h','q','8','16','dot','rest','sharp','flat','natural','chord','tie','tup','v1','v2','v3','v4'],['play','up','down','left','right','del','undo','redo','lyric','piano','mic','more']];
 const SHEET=[['Escritura',['v1','v2','v3','v4','explode','implode','ott8va','ott8vb','grace','32','tup2','tup4','tup5','tup6','dsharp','dflat','copy','cut','paste','selAll']],['Articulación y ornamentos',['stacc','stacciss','accent','marcato','tenuto','fermata','trill','mordent','turn','arp','trem','fing']],
   ['Expresión',['ppp','pp','p','mp','mf','f','ff','fff','sf','sfz','fp','cresc','dim','slur','text','harm','verse']],['Barras',['bAuto','bNone','bStart','bJoin','regroup','autoGroup']],['Compás',['addM','insM','delM','measProps','mrep','repS','repE']],
-  ['Partitura y sonido',['instr','transp','page','mixer','loop','metro','metroSub','countIn','mic','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','new','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
+  ['Partitura y sonido',['instr','transp','page','mixer','loop','metro','metroSub','countIn','mic','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','new','scan','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
 function btnHTML(id){ const d=T[id]; if(!d) return '';
   const inner = d.g ? `<span class="glyph" data-glyph="${d.g}"></span>` : d.i ? `<svg class="ic"><use href="#${d.i}"/></svg>` : `<span class="tx">${d.txt}</span>`;
   const kb = d.k && d.k.length<=2 ? `<kbd>${d.k}</kbd>` : '';
@@ -3677,7 +3738,7 @@ function initUI(){
   KEYS.forEach(k=>$('nKey').insertAdjacentHTML('beforeend',opt(k[0],k[1])));
   document.addEventListener('click', e=>{ const b=e.target.closest('[data-tool]'); if(!b) return; const d=T[b.dataset.tool]; if(!d) return;
     if(b.closest('#sheet') && d.modal) sheet(false); if(b.closest('#exportMenu')) $('exportMenu').classList.remove('open');
-    if(!P && !['atril','lang','cloud','new','open','theme','palette','more','piano','samples','preview','metro','loop','darkPaper','rangeChk','names','colors','versions'].includes(b.dataset.tool)) return; d.run(); });
+    if(!P && !['scan','scanRev','atril','lang','cloud','new','open','theme','palette','more','piano','samples','preview','metro','loop','darkPaper','rangeChk','names','colors','versions'].includes(b.dataset.tool)) return; d.run(); });
   $('nCancel').onclick=()=>{ if(P) $('newModal').hidden=true; };
   $('nCreate').onclick=()=>{ newProject({title:$('nTitle').value.trim()||'Sin título', template:$('nTemplate').value, num:+$('nNum').value||4, den:+$('nDen').value, key:$('nKey').value, measures:Math.max(1,+$('nMeasures').value||8), tempo:+$('nTempo').value||100, pickup:+$('nPick').value||0, shortenLast:$('nShort').checked}); $('newModal').hidden=true; };
   $('fileOpen').onchange=e=>{ if(e.target.files[0]) openFile(e.target.files[0]); e.target.value=''; $('newModal').hidden=true; };
@@ -3968,6 +4029,128 @@ buildAtril = function(){
   first.insertAdjacentHTML('afterend', `<button class="iconbtn" data-at2="lib" title="Biblioteca y listas de repertorio">📚</button><button class="iconbtn" data-at2="sala" title="Atril compartido: dirigir o seguir">📡</button>`);
   bar.addEventListener('click', e=>{ const b=e.target.closest('[data-at2]'); if(!b) return; if(b.dataset.at2==='lib') openLibrary(); else openSala(); });
 };
+
+/* ---------- escanear partituras: foto, escaneado ou PDF → partitura editable ----------
+   O recoñecemento (omr.js) corre neste dispositivo: a imaxe non se sube a ningures.
+   1) imaxe(s) → 2) a persoa confirma a estrutura (pentagramas, claves, armadura, compás) → 3) partitura
+   con marcas: notas dubidosas en laranxa e compases que non cadran sombreados; panel co orixinal ao lado. */
+const SCAN={imgs:[], boxes:[], busy:false};
+const SCAN_CLEFS=[['treble','Sol'],['bass','Fa'],['alto','Do en 3ª'],['tenor','Do en 4ª']];
+function loadOMR(){ if(window.OMR) return Promise.resolve(window.OMR);
+  return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='omr.js?v='+encodeURIComponent(APP_VERSION); s.onload=()=>window.OMR?ok(window.OMR):ko(new Error('omr')); s.onerror=()=>ko(new Error('omr')); document.head.appendChild(s); }); }
+function openScan(){
+  const box=dlg('Escanear partitura', `<p class="hint">Una foto, un escaneado o un PDF de una partitura impresa. Particol lee la estructura y las notas; lo que no entiende queda marcado para revisarlo comparando con el original.</p>
+    <div class="pair scan-pick"><button class="btn primary" id="scCam"><svg class="ic"><use href="#i-camera"/></svg> Hacer foto</button><button class="btn" id="scFile"><svg class="ic"><use href="#i-folder-open"/></svg> Imagen o PDF…</button></div>
+    <ul class="hint scan-tips"><li>Mejor un PDF o un escaneado.</li><li>En la foto: la página entera, recta, con buena luz y sin sombras.</li><li>Funciona mejor con partituras impresas que con manuscritas.</li><li>La imagen no sale de este dispositivo.</li></ul>
+    <div id="scProg" class="hint" hidden></div>
+    <input type="file" id="scIn" accept="image/*,application/pdf,.pdf" multiple hidden><input type="file" id="scCamIn" accept="image/*" capture="environment" hidden>`, null);
+  const nm=$('newModal'); if(nm) nm.hidden=true;   /* se se chegou desde «Nova partitura» */
+  box.querySelector('[data-dlg=cancel]').onclick=()=>{ closeDlg(); if(!P && nm) nm.hidden=false; };
+  box.querySelector('#scCam').onclick=()=>box.querySelector('#scCamIn').click();
+  box.querySelector('#scFile').onclick=()=>box.querySelector('#scIn').click();
+  const go=e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length) scanFiles(fs, box); };
+  box.querySelector('#scIn').onchange=go; box.querySelector('#scCamIn').onchange=go;
+}
+const scanTick=()=>new Promise(r=>setTimeout(r,30));
+function canvasGray(cv){ const x=cv.getContext('2d'), d=x.getImageData(0,0,cv.width,cv.height).data, g=new Uint8Array(cv.width*cv.height);
+  for(let i=0;i<g.length;i++) g[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)|0; return {w:cv.width,h:cv.height,data:g}; }
+async function fileCanvases(f, prog){
+  const MAXS=2800;
+  if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){
+    if(!window.pdfjsLib) throw new Error(tr('Para leer PDF hace falta conexión (lector de PDF)'));
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise, out=[], n=Math.min(doc.numPages,16);
+    for(let i=1;i<=n;i++){ prog(tr('Abriendo página')+' '+i+' / '+n); const pg=await doc.getPage(i), v0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:Math.min(4,2200/v0.width)});
+      const cv=document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height; const c=cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,cv.width,cv.height);
+      await pg.render({canvasContext:c, viewport:vp}).promise; out.push(cv); }
+    return out; }
+  const url=URL.createObjectURL(f); try{ const im=new Image(); im.src=url; await im.decode();
+    const k=Math.min(1, MAXS/Math.max(im.naturalWidth,im.naturalHeight)), cv=document.createElement('canvas'); cv.width=Math.round(im.naturalWidth*k); cv.height=Math.round(im.naturalHeight*k);
+    const c=cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,cv.width,cv.height); c.drawImage(im,0,0,cv.width,cv.height); return [cv]; } finally { URL.revokeObjectURL(url); } }
+async function scanFiles(files, box){
+  if(SCAN.busy) return; SCAN.busy=true; const pr=box.querySelector('#scProg'), prog=t=>{ pr.hidden=false; pr.textContent=t; };
+  try{
+    prog(tr('Preparando el reconocedor…')); const OMR=await loadOMR();
+    const cvs=[]; for(const f of files) cvs.push(...await fileCanvases(f, prog));
+    const pages=[];
+    for(let i=0;i<cvs.length;i++){ prog(tr('Leyendo página')+' '+(i+1)+' / '+cvs.length+'…'); await scanTick();
+      const A=OMR.analyze(canvasGray(cvs[i])); pages.push(A); }
+    if(!pages.some(A=>A.staves.length)){ prog(''); pr.innerHTML=`<b>${escH(tr('No encontré pentagramas.'))}</b> ${escH(tr('Prueba con una foto más recta y con más luz, o con un PDF.'))}`; return; }
+    // a lectura necesita a imaxe sen liñas (s): calculada en analyze; gardamos tamén a imaxe en grises para o panel
+    const guess=OMR.transcribe(pages);
+    closeDlg(); scanConfirm(OMR, pages, guess);
+  }catch(e){ console.error(e); pr.hidden=false; pr.textContent=tr('No se pudo leer la partitura')+(e&&e.message?': '+e.message:''); }
+  finally{ SCAN.busy=false; } }
+function systemThumb(A){ // imaxe do primeiro sistema para a confirmación
+  const sys=A.systems[0]; if(!sys) return ''; const S0=A.staves[sys[0]], S1=A.staves[sys[sys.length-1]], sp=S0.sp;
+  const x0=Math.max(0,Math.round(S0.x0-sp)), x1=Math.min(A.w,Math.round(S0.x0+sp*26)), y0=Math.max(0,Math.round(S0.top-sp*4)), y1=Math.min(A.h,Math.round(S1.bot+sp*4));
+  const cv=document.createElement('canvas'); cv.width=x1-x0; cv.height=y1-y0; const c=cv.getContext('2d'), im=c.createImageData(cv.width,cv.height);
+  for(let y=0;y<cv.height;y++) for(let x=0;x<cv.width;x++){ const v=A.g.data[(y+y0)*A.w+x+x0], i=(y*cv.width+x)*4; im.data[i]=im.data[i+1]=im.data[i+2]=v; im.data[i+3]=255; }
+  c.putImageData(im,0,0); return cv.toDataURL('image/jpeg',.8); }
+function scanConfirm(OMR, pages, g){
+  const nm=g.parts[0]? g.parts[0].length : 0, thumb=systemThumb(pages.find(A=>A.systems.length));
+  const staffRows=n=>Array.from({length:n},(_,k)=>`<div class="frow"><label>${tr('Pentagrama')} ${k+1}</label><select data-clef="${k}">${SCAN_CLEFS.map(([v,l])=>opt(v,tr(l),(g.clefs[k]||'treble')===v)).join('')}</select></div>`).join('');
+  const box=dlg('Revisa la estructura', `<p class="hint">${escH(tr('Confirma lo que ves en el original: a partir de esto Particol cuadra cada compás y marca lo que no encaja.'))}</p>
+    ${thumb?`<img class="scan-thumb" src="${thumb}" alt="">`:''}
+    <div class="frow"><label>Pentagramas por sistema</label><input type="number" id="scN" min="1" max="12" value="${g.nStaves}" style="width:70px"></div>
+    <div id="scClefs">${staffRows(g.nStaves)}</div>
+    <div class="frow"><label>Tonalidad</label><select id="scKey">${KEYS.map(k=>opt(k[2],k[1],k[2]===g.fifths)).join('')}</select></div>
+    <div class="frow"><label>Compás</label><div class="pair"><input type="number" id="scNum" min="1" max="32" value="${g.time[0]}" style="width:64px"> / <select id="scDen">${[1,2,4,8,16].map(d=>opt(d,d,d===g.time[1])).join('')}</select></div></div>
+    <p class="hint">${pages.length} ${tr(pages.length===1?'página':'páginas')} · ${nm} ${tr('compases')}</p>`,
+  b=>{ const n=Math.max(1,Math.min(12,+b.querySelector('#scN').value||1)), clefs=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-clef="${k}"]`); return s? s.value : 'treble'; });
+       const conf={staves:n, clefs, key:+b.querySelector('#scKey').value, time:[+b.querySelector('#scNum').value||4, +b.querySelector('#scDen').value||4]};
+       try{ scanBuild(OMR.transcribe(pages, conf), pages); }catch(e){ console.error(e); toast(tr('No se pudo leer la partitura')); } }, 'Crear partitura');
+  box.querySelector('#scN').oninput=e=>{ const n=Math.max(1,Math.min(12,+e.target.value||1)); box.querySelector('#scClefs').innerHTML=staffRows(n); };
+}
+function scanBuild(T, pages){
+  const n=T.parts.length, nm=Math.max(...T.parts.map(p=>p.length)); if(!nm){ toast(tr('No se pudo leer la partitura')); return; }
+  const [num,den]=T.time, cap=num*4/den, B={w:4,h:2,q:1,'8':.5,'16':.25,'32':.125};
+  let parts;
+  if(n===2 && T.clefs[0]==='treble' && T.clefs[1]==='bass'){ parts=mkParts('piano',null,nm); }
+  else parts=T.clefs.map((c,k)=>{ const p=mkParts('piano', null, nm)[0]; p.clef=c; p.brace=false; p.name=tr('Pentagrama')+' '+(k+1); p.short=''; return p; });   /* son de piano: sen aviso de tesitura que se confunda coas marcas */
+  parts.forEach((p,k)=>{ p.clef=T.clefs[k]||p.clef; for(let m=0;m<nm;m++) p.measures[m]=((T.parts[k]||[])[m]||[]).map(e=>{
+      const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:false, arts:[]};
+      if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; }
+      if(e.omr) x.omr=1; return x; }); });
+  const meas=Array.from({length:nm},()=>({})); new Set(T.flags).forEach(m=>{ if(meas[m]) meas[m].omr=1; });
+  // anacrusa: primeiro compás máis curto en todos os pentagramas
+  const used=m=>Math.max(...parts.map(p=>p.measures[m].reduce((a,x)=>a+B[x.dur]*(x.dots?1.5:1),0)));
+  const u0=used(0); if(nm>1 && u0>0 && u0<cap-1e-6){ meas[0].len=u0; delete meas[0].omr; }
+  const P2={format:'ptc', version:4, title:tr('Partitura escaneada'), composer:'', style:'estandar', tempo:90, timeSig:{num,den}, keySig:KEY_OF_FIFTHS[T.fifths]||'C', meas, parts};
+  SCAN.imgs=pages.map(A=>A.g); SCAN.boxes=T.boxes;
+  P2.scan={boxes:T.boxes.map(b=>({m:b.m,k:b.k,page:b.page,x0:Math.round(b.x0),x1:Math.round(b.x1),y0:Math.round(b.y0),y1:Math.round(b.y1),sp:+b.sp.toFixed(1)})), pages:pages.length};
+  loadProject(P2, tr('Partitura reconocida: revisa las marcas'));
+  const nf=meas.filter(x=>x.omr).length; sel={p:0,v:0,m:Math.max(0,meas.findIndex(x=>x.omr)),n:0}; if(!parts[0].measures[sel.m].length) sel.n=0;
+  render(); openScanReview(); if(nf) toast(nf===1? tr('1 compás por revisar') : nf+' '+tr('compases por revisar')); else toast(tr('Todos los compases cuadran: revisa las notas en naranja'));
+}
+/* ---- marcas e panel de revisión ---- */
+function scanFlags(){ return P && P.meas ? P.meas.map((x,i)=>x&&x.omr?i:-1).filter(i=>i>=0) : []; }
+function drawScanMarks(){ if(!P || !P.meas || !P.meas.some(x=>x&&x.omr)) return;
+  boxes.forEach(b=>{ if(!P.meas.slice(b.m,b.m1+1).some(x=>x&&x.omr)) return; const pe=pageEls[b.page]; if(!pe||!pe.rg) return;
+    pe.rg.insertAdjacentHTML('beforeend',`<rect class="omrband" x="${b.x+1}" y="${b.top-10}" width="${b.w-2}" height="${b.bottom-b.top+20}" fill="#E5533D" fill-opacity=".09" stroke="#E5533D" stroke-opacity=".45" stroke-dasharray="4 3"/>`); }); }
+function openScanReview(){
+  let p=$('scanPanel'); if(!p){ p=document.createElement('div'); p.id='scanPanel'; document.body.appendChild(p);
+    p.addEventListener('click', e=>{ const b=e.target.closest('[data-sr]'); if(!b) return; const a=b.dataset.sr, F=scanFlags(), cm=sel?sel.m:0;
+      if(a==='close'){ p.remove(); return; }
+      if(a==='next'||a==='prev'){ const t = a==='next' ? (F.find(m=>m>cm) ?? F[0]) : ([...F].reverse().find(m=>m<cm) ?? F[F.length-1]); if(t==null){ toast(tr('No quedan compases por revisar')); return; } sel={p:sel?sel.p:0,v:0,m:t,n:0}; range=null; render(); }
+      if(a==='ok'){ if(!sel) return; snapshot(); delete P.meas[sel.m].omr; P.parts.forEach(pt=>VOICES(pt).forEach(v=>(v[sel.m]||[]).forEach(x=>delete x.omr))); const F2=scanFlags(); const t=F2.find(m=>m>sel.m) ?? F2[0]; if(t!=null) sel={p:sel.p,v:0,m:t,n:0}; render(); }
+      if(a==='all'){ if(!confirm(tr('¿Dar por revisada toda la partitura? Se quitan todas las marcas.'))) return; snapshot(); P.meas.forEach(x=>{ if(x) delete x.omr; }); P.parts.forEach(pt=>VOICES(pt).forEach(v=>v.forEach(M=>(M||[]).forEach(x=>delete x.omr)))); render(); } }); }
+  updateScanPanel(); }
+function updateScanPanel(){ const p=$('scanPanel'); if(!p || !P) return;
+  const F=scanFlags(), m=sel?sel.m:(F[0]||0), bxs=(P.scan&&P.scan.boxes||[]).filter(b=>b.m===m);
+  let img='';
+  if(bxs.length && SCAN.imgs[bxs[0].page]){ const G=SCAN.imgs[bxs[0].page], sp=bxs[0].sp||16;
+    const x0=Math.max(0,Math.min(...bxs.map(b=>b.x0))-sp*1.5), x1=Math.min(G.w,Math.max(...bxs.map(b=>b.x1))+sp*1.5), y0=Math.max(0,Math.min(...bxs.map(b=>b.y0))-sp*3.5), y1=Math.min(G.h,Math.max(...bxs.map(b=>b.y1))+sp*3.5);
+    const cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(x1-x0)); cv.height=Math.max(1,Math.round(y1-y0)); const c=cv.getContext('2d'), im=c.createImageData(cv.width,cv.height);
+    for(let y=0;y<cv.height;y++) for(let x=0;x<cv.width;x++){ const v=G.data[(Math.round(y0)+y)*G.w+Math.round(x0)+x], i=(y*cv.width+x)*4; im.data[i]=im.data[i+1]=im.data[i+2]=v; im.data[i+3]=255; }
+    c.putImageData(im,0,0); img=`<img src="${cv.toDataURL('image/png')}" alt="">`; }
+  else img=`<div class="hint">${escH(tr(P.scan? 'La imagen original solo está disponible en la sesión en que se escaneó.' : 'Esta partitura no viene de un escaneado.'))}</div>`;
+  const flagged=P.meas[m]&&P.meas[m].omr;
+  p.innerHTML=`<div class="sr-h"><b>${escH(tr('Revisión'))}</b><span class="hint">${tr('Compás')} ${m+1} · ${F.length} ${escH(tr('por revisar'))}</span><button class="iconbtn" data-sr="close" aria-label="${escH(tr('Cerrar'))}">✕</button></div>
+    <div class="sr-img${flagged?' bad':''}">${img}</div>
+    <div class="pair sr-act"><button class="btn" data-sr="prev" title="${escH(tr('Compás por revisar anterior'))}">◀</button><button class="btn primary" data-sr="ok" title="${escH(tr('Este compás está bien'))}">✓ ${escH(tr('Correcto'))}</button><button class="btn" data-sr="next" title="${escH(tr('Siguiente compás por revisar'))}">▶</button></div>
+    <p class="hint sr-tip">${escH(tr('Corrige en el editor como siempre: en naranja, las notas dudosas; sombreados, los compases que no cuadran con el compás.'))}</p>
+    ${F.length?`<button class="btn sr-all" data-sr="all">${escH(tr('Dar todo por revisado'))}</button>`:''}`; }
 
 initUI();
 
