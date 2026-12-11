@@ -25,9 +25,16 @@ node debug.js fixtures/f02-escaner.jpg saida.png   # imaxe co que ve o recoñece
 ```
 Regra: un cambio no motor só se sube se non empeora **limpa** nin **escaner** (notas, armadura, compás, compases).
 
-## Estado (0.14, 10 partituras)
+## Estado (0.15, 10 partituras)
 | tipo | armadura | compás | notas |
 |---|---|---|---|
 | limpa | 100 % | 90 % | 96,5 % |
-| escaner | 100 % | 80 % | 89,2 % |
-| foto | 40 % | 60 % | 19,6 % |
+| escaner | 100 % | 90 % | 96,5 % (antes 89,2) |
+| foto | 100 % | 50 % | 69,4 % (antes 19,6) |
+| fotodura | 100 % | 60 % | 49,8 % (antes 19,8) |
+
+Comprobado tamén con outras 10 partituras sen usar para axustar (`make-fixtures.js 20` → f11–f20): escaner 91,7 → 95,7 %, foto 13 → 64 %, fotodura 11 → 57 %, limpa igual.
+O compás das fotos dedúcese das figuras lidas (a persoa confírmao antes de transcribir).
+
+Que cambiou en 0.15: liñas de pentagrama grises/desenfocadas detectadas con media horizontal e contraste co papel de enriba e de embaixo (só se engaden se faltan moitas); xiro bilineal; pentagramas aínda que haxa unha «liña» falsa no medio; extremos do pentagrama aínda que as liñas estean entrecortadas; altura co centro da cabeza; bemoles só con barriga; clave partida ao borrar liñas.
+Falta para o 80 % en foto: corcheas que se perden, altura −1 en fotos desenfocadas con liñas negras grosas, perspectiva/curvatura (as probas aínda non a levan).

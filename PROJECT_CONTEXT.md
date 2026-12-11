@@ -31,10 +31,11 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - Motor en `omr.js` (JS puro, sen servidores: a imaxe non sae do dispositivo; cárgase só ao escanear). Etapas: binarización adaptativa → xiro → métricas (grosor/espazo) → pentagramas → borrar liñas → cabeceira (clave, armadura, compás) → barras → cabezas (cheas/ocos), plicas, barras de unión, puntillos, alteracións, silencios → compases.
 - A estrutura confírmaa a persoa (pentagramas por sistema, claves, armadura, compás) antes de transcribir; a clave e a armadura vótanse entre sistemas; 3/4 vs 6/8 pola agrupación das corcheas.
 - No .ptc: `n.omr=1` (nota dubidosa, laranxa), `P.meas[m].omr=1` (compás que non cadra), `P.scan.boxes` (onde está cada compás no orixinal). A imaxe orixinal só se garda na sesión (memoria), non na nube.
-- Banco de probas e instrucións en `tests/omr/README.md`. Non subir cambios do motor que empeoren limpa ou escaner.
+- Liñas de pentagrama débiles (fotos): `binarize` busca tramos horizontais máis escuros ca o papel de enriba e de embaixo (media horizontal, contraste ∝ luz) e só os engade se faltan >15 % (as páxinas ben impresas quedan iguais); `b.lines` garda eses indicios para medir os extremos do pentagrama. Xiro bilineal.
+- Banco de probas e instrucións en `tests/omr/README.md`. Validar tamén con f11–f20 (`make-fixtures.js 20`) para non axustar en exceso. Non subir cambios do motor que empeoren limpa ou escaner.
 
 ## Probas
 - Os CDN poden estar bloqueados no contorno de probas: instalar as mesmas versións con npm e servilas con `page.route`; servir a app por http (non file://) e lanzar node con `LANG=C.UTF-8` (sen iso as descargas con acentos chámanse «download»).
 
-## Estado (0.14)
+## Estado (0.15)
 Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime).

@@ -31,8 +31,10 @@ function resample(g, f){
 function rotate(g, deg){
   if(Math.abs(deg)<0.03) return g;
   const a=deg*Math.PI/180, c=Math.cos(a), s=Math.sin(a), w=g.w, h=g.h, cx=w/2, cy=h/2, out=new Uint8Array(w*h).fill(255);
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const dx=x-cx, dy=y-cy, sx=Math.round(cx+dx*c-dy*s), sy=Math.round(cy+dx*s+dy*c);
-    if(sx>=0&&sy>=0&&sx<w&&sy<h) out[y*w+x]=g.data[sy*w+sx]; }
+  const d=g.data;   /* bilineal: o veciño máis próximo deixaba as liñas en escaleira (dentes que non se borraban) */
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const dx=x-cx, dy=y-cy, fx=cx+dx*c-dy*s, fy=cy+dx*s+dy*c, x0=Math.floor(fx), y0=Math.floor(fy);
+    if(x0<0||y0<0||x0>=w-1||y0>=h-1) continue; const ax=fx-x0, ay=fy-y0, i=y0*w+x0;
+    out[y*w+x]=(d[i]*(1-ax)+d[i+1]*ax)*(1-ay)+(d[i+w]*(1-ax)+d[i+w+1]*ax)*ay; }
   return {w,h,data:out}; }
 
 /* binarización adaptativa (Bradley): resiste luz desigual das fotos */
@@ -43,9 +45,24 @@ function binarize(g){
   let tot=0,sum=0; hist.forEach((c,i)=>{ tot+=c; sum+=i*c; }); let sB=0,wB=0,best=0,thr=128;
   for(let i=0;i<256;i++){ wB+=hist[i]; if(!wB) continue; const wF=tot-wB; if(!wF) break; sB+=i*hist[i]; const mB=sB/wB, mF=(sum-sB)/wF, v=wB*wF*(mB-mF)*(mB-mF); if(v>best){ best=v; thr=i; } }
   const cap=Math.min(235, thr+40);
+  const HR=3;
   for(let y=0;y<h;y++){ const y0=Math.max(0,y-r), y1=Math.min(h,y+r+1);
     for(let x=0;x<w;x++){ const x0=Math.max(0,x-r), x1=Math.min(w,x+r+1), n=(x1-x0)*(y1-y0), m=boxSum(I,w,x0,y0,x1,y1)/n, v=data[y*w+x];
       out[y*w+x] = (v < m*0.88 && v < cap) ? 1 : 0; } }
+  /* liñas de pentagrama grises ou desenfocadas (fotos): media horizontal (o ruído desaparece, a liña non), val máis
+     escuro ca o papel de enriba e de embaixo, e só tramos horizontais longos, para non engordar o resto dos símbolos */
+  const hs=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){ const o=y*w; let acc=0; for(let x=0;x<Math.min(w,HR);x++) acc+=data[o+x];
+    for(let x=0;x<w;x++){ if(x+HR<w) acc+=data[o+x+HR]; if(x-HR-1>=0) acc-=data[o+x-HR-1]; hs[o+x]=0.5+acc/(Math.min(w-1,x+HR)-Math.max(0,x-HR)+1); } }
+  const T=8, TF=.07, minRun=Math.max(16,Math.round(Math.min(w,h)/70)), row=new Uint8Array(w), mk=new Uint8Array(w*h);
+  for(let y=5;y<h-5;y++){ const o=y*w;
+    for(let x=0;x<w;x++){ const v=hs[o+x];
+      const up=Math.max(hs[o-2*w+x],hs[o-3*w+x],hs[o-4*w+x],hs[o-5*w+x]), dn=Math.max(hs[o+2*w+x],hs[o+3*w+x],hs[o+4*w+x],hs[o+5*w+x]);
+      const t=Math.max(T,Math.min(up,dn)*TF); row[x]=(v<up-t && v<dn-t)?1:0; }   /* contraste proporcional á luz */
+    for(let x=0;x<w;){ if(!row[x]){ x++; continue; } let e=x; while(e<w&&row[e]) e++; if(e-x>=minRun) for(let k=x;k<e;k++) mk[o+k]=1; x=e; } }
+  let nm=0,n2=0; for(let i=w*3;i<w*(h-3);i++) if(mk[i]){ nm++; if(!(out[i-w]||out[i]||out[i+w]||out[i-2*w]||out[i+2*w])){ mk[i]=2; n2++; } }   /* 2: alí a liña non se vía */
+  if(n2>nm*.15) for(let i=0;i<w*h;i++) if(mk[i]===2) out[i]=1;   /* só se faltan moitas liñas (papel ben impreso: sen cambios) */
+  out.lines=mk;   /* indicios de liña, para medir onde empeza e acaba cada pentagrama */
   return out; }
 
 /* ángulo de inclinación: o que fai máis nítida a proxección horizontal (liñas do pentagrama) */
@@ -75,17 +92,26 @@ function findStaves(b, w, h, lt, d){
   // liñas: picos de proxección con comprimento > 25 % do ancho
   const lines=[]; const thr=w*0.22;
   for(let y=0;y<h;y++){ if(proj[y]<thr) continue; let y1=y; while(y1+1<h && proj[y1+1]>=thr) y1++;
-    let s=0,c=0; for(let k=y;k<=y1;k++){ s+=k*proj[k]; c+=proj[k]; } lines.push({y:s/c, th:y1-y+1}); y=y1; }
+    let s=0,c=0; for(let k=y;k<=y1;k++){ s+=k*proj[k]; c+=proj[k]; } lines.push({y:s/c, th:y1-y+1, m:c/(y1-y+1)}); y=y1; }
   const staves=[];
   for(let i=0;i+4<lines.length;){
     const L=lines.slice(i,i+5), gaps=L.slice(1).map((l,k)=>l.y-L[k].y), gm=gaps.reduce((a,b)=>a+b)/4;
-    if(gaps.every(g=>Math.abs(g-gm)<Math.max(2,gm*.25)) && Math.abs(gm-d)<d*.35){ staves.push({lines:L.map(l=>l.y), sp:gm}); i+=5; } else i++; }
+    if(gaps.every(g=>Math.abs(g-gm)<Math.max(2,gm*.25)) && Math.abs(gm-d)<d*.35){ staves.push({lines:L.map(l=>l.y), sp:gm}); i+=5; continue; }
+    /* cadea saltando liñas falsas no medio (unha barra de unión ou moita tinta nunha fila) */
+    const chain=i0=>{ const C=[i0]; for(let k=0;k<4;k++){ const y=lines[C[C.length-1]].y; let bj=-1, be=1e9;
+        for(let j=C[C.length-1]+1;j<lines.length && lines[j].y<y+d*1.5;j++){ const e=Math.abs(lines[j].y-y-d); if(e<be){ be=e; bj=j; } }
+        if(bj<0 || be>Math.max(2,d*.2)) return null; C.push(bj); } return C; };
+    const minM=C=>Math.min(...C.map(j=>lines[j].m));
+    let C=chain(i); if(C){ const C2=chain(C[1]); if(C2 && minM(C2)>minM(C)) C=C2; }   /* unha liña falsa xusto por riba: quedar coas cinco máis fortes */
+    if(C){ staves.push({lines:C.map(j=>lines[j].y), sp:(lines[C[4]].y-lines[C[0]].y)/4}); i=C[4]+1; } else i++; }
   // extensión horizontal de cada pentagrama
   staves.forEach(S=>{ const ys=S.lines.map(Math.round), on=new Uint8Array(w);
-    for(let x=0;x<w;x++){ let k=0; ys.forEach(y=>{ if(b[y*w+x]||b[(y-1)*w+x]||b[(y+1)*w+x]) k++; }); on[x]=k>=4?1:0; }
+    const L=b.lines||b, onB=new Uint8Array(w);   /* cos indicios de liña (grises ou entrecortadas) para os ocos; os extremos, só coa tinta */
+    for(let x=0;x<w;x++){ let k=0,kb=0; ys.forEach(y=>{ const i=y*w+x, ib=b[i]||b[i-w]||b[i+w]; if(ib) kb++; if(ib||L[i]||L[i-w]||L[i+w]) k++; }); on[x]=k>=4?1:0; onB[x]=kb>=4?1:0; }
     let best=[0,0], cur=null, gap=0;
     for(let x=0;x<w;x++){ if(on[x]){ if(!cur) cur=[x,x]; cur[1]=x; gap=0; } else if(cur){ if(++gap>d*2){ if(cur[1]-cur[0]>best[1]-best[0]) best=cur; cur=null; gap=0; } } }
     if(cur && cur[1]-cur[0]>best[1]-best[0]) best=cur;
+    while(best[0]<best[1] && !onB[best[0]]) best[0]++; while(best[1]>best[0] && !onB[best[1]]) best[1]--;
     S.x0=best[0]; S.x1=best[1]; S.top=S.lines[0]; S.bot=S.lines[4]; });
   return staves.filter(S=>S.x1-S.x0>w*.25); }
 
@@ -192,7 +218,7 @@ function classifyHeader(A, S, xEnd){
   const small=c=>(c.x1-c.x0)<sp*.6 && (c.y1-c.y0)<sp*.6;
   const ov=(a,b)=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)+1, nar=(a,b)=>Math.min(a.x1-a.x0,b.x1-b.x0)+1;
   const frag=(c,z)=>(c.y1-c.y0)<sp*1.5 && (c.x1-c.x0)<sp*.9 && c.x0-z.x1<=sp*.25 && c.x0>z.x0 && c.y0<=z.y1 && c.y1>=z.y0;   /* anaco dun símbolo partido ao borrar unha liña */
-  const G=[]; comps.forEach(c=>{ const g=G.find(z=>ov(c,z)>=nar(c,z)*.5 || (small(c) && c.x0-z.x1<sp*.5 && c.x0>z.x0) || frag(c,z)); if(g){ g.x0=Math.min(g.x0,c.x0); g.x1=Math.max(g.x1,c.x1); g.y0=Math.min(g.y0,c.y0); g.y1=Math.max(g.y1,c.y1); g.n+=c.n; g.parts.push(c); } else G.push(Object.assign({parts:[c]},c)); });
+  const G=[]; comps.forEach(c=>{ const g=G.find(z=>ov(c,z)>=nar(c,z)*.5 || (z===G.find(q=>(q.x1-q.x0)>sp*.45) /* clave partida ao borrar liñas */ && ov(c,z)>=1 && c.y0<=z.y1 && c.y1>=z.y0 && (z.y1-z.y0)>=sp*2.5) || (small(c) && c.x0-z.x1<sp*.5 && c.x0>z.x0) || frag(c,z)); if(g){ g.x0=Math.min(g.x0,c.x0); g.x1=Math.max(g.x1,c.x1); g.y0=Math.min(g.y0,c.y0); g.y1=Math.max(g.y1,c.y1); g.n+=c.n; g.parts.push(c); } else G.push(Object.assign({parts:[c]},c)); });
   while(G.length && (G[0].x1-G[0].x0)<=sp*.45 && (G[0].y1-G[0].y0)>=sp*3.5) G.shift();   // raia de comezo do sistema
   if(!G.length) return {clef:'treble', fifths:0, timeEnd:S.x0};
   const c0=G[0], H=(c0.y1-c0.y0)/sp;
@@ -254,7 +280,8 @@ OMR.readStaff = function(A, S, si, hdr){
     let dur = c.hollow ? (stem?'h':'w') : (['q','8','16','32'][beams]||'32');
     // puntillo: punto pequeno á dereita
     let dot=isDot(c.r, c.y)?1:0;
-    const pos=Math.round((S.bot-c.y)/(sp/2)), dia=(DIA0[clef]||30)+pos;
+    const hm=(c.b-c.t+1)/sp, yc=(hm>=.8&&hm<=1.2)? (c.y+(c.t+c.b)/2)/2 : c.y;   /* centro da cabeza: a media co rectángulo de tinta corrixe o desenfoque */
+    const pos=Math.round((S.bot-yc)/(sp/2)), dia=(DIA0[clef]||30)+pos;
     ev.push({k:'n', x:cx, l:c.l, r:c.r, y:c.y, pos, dia, step:STEPS[((dia%7)+7)%7], oct:Math.floor(dia/7), dur, dots:dot, stem, beams, hollow:c.hollow, conf: c.dens });
   });
   // alteracións: compoñente á esquerda dunha cabeza
@@ -262,10 +289,13 @@ OMR.readStaff = function(A, S, si, hdr){
     const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
     if(ev.some(o=>o!==e && o.r>=c.x0 && o.l<=c.x1 && Math.abs(o.y-e.y)<sp*2)) return;
     const strokes=[]; let inS=false; for(let x=c.x0;x<=c.x1;x++){ let run=0, mx=0, top=0, end=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx){ mx=run; end=y; top=y-run+1; } } else run=0; }
-      const isS=mx>=sp*1.3; if(isS&&!inS) strokes.push({top,end}); inS=isS; }
+      const isS=mx>=sp*1.3; if(isS&&!inS) strokes.push({top,end,x}); inS=isS; }
     if(strokes.length>=2){ const L=strokes[0], Rr=strokes[strokes.length-1], dTop=Rr.top-L.top, dEnd=Rr.end-L.end;
       e.acc = (dTop>sp*.5 && dEnd>sp*.5) ? 'n' : '#'; }   /* becuadro: o trazo dereito empeza e remata máis abaixo */
-    else if(strokes.length===1) e.acc='b';
+    else if(strokes.length===1){   /* bemol: trazo á esquerda e barriga embaixo á dereita (unha plica solta ou un resto de liña non o é) */
+      const S1=strokes[0], yb0=Math.round(S1.end-sp*.9), yb1=S1.end; let far=0;
+      for(let y=Math.max(c.y0,yb0);y<=yb1;y++) for(let x=S1.x+1;x<=c.x1;x++) if(s[y*w+x]) far=Math.max(far,x-S1.x);
+      if(far>=sp*.4) e.acc='b'; else return; }
     e.accBox=c; });
   // silencios: compoñentes restantes dentro do pentagrama
   const used=(x0,x1,y0,y1)=>ev.some(e=>x1>=e.l-sp*.3 && x0<=e.r+sp*.3) ;
