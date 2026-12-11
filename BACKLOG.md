@@ -4,10 +4,15 @@ Lenda: ⬜ pendente · 🟠 a medias · ✔️ feito · 🧪 feito, sen probar p
 
 ## 🗺️ Plan (orde de traballo)
 0. ✔️ Escanear partituras v1 (0.14): foto, escaneado ou PDF → partitura editable, estrutura confirmada pola persoa, marcas de dúbida e panel co orixinal. Banco de probas en tests/omr.
-0b. 🟠 OMR · fotos (0.15): liñas grises ou desenfocadas, luz desigual, xiro bilineal → «foto» de 19,6 % a 69,4 % de notas (escáner 89 → 96,5 %, limpa igual). Falta para o 80 %: corcheas que se perden, altura −1 en fotos borrosas con liñas negras grosas, perspectiva/curvatura (engadila a make-fixtures e medir).
-0c. ⬜ OMR · varios pentagramas por sistema (coro SATB, piano con chave) e acordes: estender make-fixtures con modelos satb e piano; medir.
-0d. ⬜ OMR · ligaduras, tresillos, compás C/¢, cambios de clave/armadura a metade, repeticións e casillas.
-0e. 🙋 OMR · aprender das correccións da persoa (que se lle poida «explicar» un símbolo que non entende).
+Orde de traballo do OMR que pediu Antonio (2026-12-11): 1) endereitar; 2) estrutura (sistemas, compases, compás e pulsos) con dúbidas localizadas; 3) anotacións a cor; 4) armadura; 5) notas e figuras.
+0b. 🟠 OMR · endereitar a foto. Feito (0.15): xiro, liñas grises ou borrosas, luz desigual. Falta: perspectiva (foto non cenital ou descentrada → trapecio) e páxina curvada ou dobrada (libro aberto: seguir cada liña do pentagrama e «desdobrala»). Engadir perspectiva e curvatura a make-fixtures e medir que as liñas queden rectas e paralelas.
+0c. ⬜ OMR · estrutura primeiro: cantos pentagramas ten cada sistema (chaves/corchetes, raia inicial), cantos compases hai en cada sistema (barras, dobres, finais, repeticións), compás lido das cifras (non deducido das figuras) e pulsos de cada compás. Cada compás cun grao de confianza; as dúbidas (manchas, inicio/fin de compás, barras dubidosas) marcadas para que a persoa saiba onde corrixir. Medir «estrutura correcta» á parte das notas.
+0d. ⬜ OMR · anotacións a cor: separar a tinta de cor (lapis, bolígrafo vermello/azul…) da impresa; amosalas aparte e que a persoa decida se son correccións a aplicar ou anotacións a omitir.
+0e. ⬜ OMR · armadura (votada por sistemas, cambios a metade).
+0f. ⬜ OMR · notas e figuras: corcheas perdidas, altura −1 en fotos borrosas, ligaduras, tresillos, C/¢.
+0g. ⬜ OMR · varios pentagramas por sistema (coro SATB, piano con chave) e acordes: modelos satb e piano en make-fixtures.
+0h. ⬜ OMR · repeticións e casillas.
+0i. 🙋 OMR · aprender das correccións da persoa (que se lle poida «explicar» un símbolo que non entende).
 1. ✔️ Revisión xeral (0.12): diálogos no móbil, nomes de instrumento, barra final, silencios de recheo, letra, aviso sen motor, descargas.
 2. ✔️ Rendemento en obras longas (0.13): só se debuxan os sistemas visibles; o resto ao desprazarse e nos ratos libres.
 3. ⬜ Cantar con ritmo: detectar inicio e duración de cada nota co metrónomo de fondo e escribir figuras cuantizadas; reproducir o cantado. Recomendar sílaba «da».

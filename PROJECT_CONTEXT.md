@@ -28,6 +28,7 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - Ao engadir comentarios nunha liña de código que continúa, usar /* */ e non //.
 
 ## Escanear partituras (OMR)
+- Prioridade de Antonio para fotos: 1) endereitar ben (xiro, perspectiva, páxina curvada de libro); 2) estrutura (pentagramas por sistema, compases por sistema, compás e pulsos) con dúbidas localizadas por compás; 3) anotacións a cor (a persoa decide se se aplican ou se omiten); 4) armadura; 5) notas e figuras. Cunha estrutura clara, o que falte ou dubide pódese marcar para corrixir.
 - Motor en `omr.js` (JS puro, sen servidores: a imaxe non sae do dispositivo; cárgase só ao escanear). Etapas: binarización adaptativa → xiro → métricas (grosor/espazo) → pentagramas → borrar liñas → cabeceira (clave, armadura, compás) → barras → cabezas (cheas/ocos), plicas, barras de unión, puntillos, alteracións, silencios → compases.
 - A estrutura confírmaa a persoa (pentagramas por sistema, claves, armadura, compás) antes de transcribir; a clave e a armadura vótanse entre sistemas; 3/4 vs 6/8 pola agrupación das corcheas.
 - No .ptc: `n.omr=1` (nota dubidosa, laranxa), `P.meas[m].omr=1` (compás que non cadra), `P.scan.boxes` (onde está cada compás no orixinal). A imaxe orixinal só se garda na sesión (memoria), non na nube.
