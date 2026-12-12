@@ -86,6 +86,94 @@ function staffMetrics(b, w, h){
   // afinar d coa media ponderada arredor do pico
   let s=0,c=0; for(let i=d-2;i<=d+2;i++){ s+=i*pair[i]; c+=pair[i]; } return {lt, d: c? s/c : d}; }
 
+
+/* ---------- páxina curvada e perspectiva ----------
+   Segue cada pentagrama en franxas verticais estreitas (cada liña é unha curva y(x)) e estira a imaxe só en vertical,
+   columna a columna, para que as cinco liñas queden rectas e co mesmo espazo. Se xa están rectas, non fai nada. */
+function traceStaves(b, w, h, lt, d){
+  const SW=Math.max(24,Math.round(d*3)), half=SW>>1, TS=[-.16,-.12,-.08,-.04,0,.04,.08,.12,.16];
+  const at=(x,y)=>{ const yi=Math.round(y); return yi>0&&yi<h-1 && (b[yi*w+x]||b[(yi-1)*w+x]||b[(yi+1)*w+x]) ? 1 : 0; };
+  /* fracción de tinta de cada liña do pentagrama na franxa de centro xc (top, espazo s, pendente t) */
+  const fit=(xc,top,s,t)=>{ const x0=Math.max(0,xc-half), x1=Math.min(w,xc+half); let mn=1, sum=0, gap=0;
+    for(let i=0;i<5;i++){ let n=0, g=0; for(let x=x0;x<x1;x++){ const y=top+i*s+(x-xc)*t; n+=at(x,y); if(i<4){ const yg=Math.round(y+s/2); if(yg>0&&yg<h&&b[yg*w+x]) g++; } }
+      n/=(x1-x0); g/=(x1-x0); mn=Math.min(mn,n); sum+=n; gap+=g; }
+    return {mn, sc:sum/5-gap/4*.5}; };
+  const seed=xc=>{ const x0=Math.max(0,xc-half), x1=Math.min(w,xc+half), C=[];
+    TS.forEach(t=>{ const p=new Float32Array(h); for(let y=0;y<h;y++){ let n=0; for(let x=x0;x<x1;x+=2){ const yy=Math.round(y+(x-xc)*t); if(yy>=0&&yy<h&&b[yy*w+x]) n++; } p[y]=n/((x1-x0)/2); }
+      const pm=y=>{ const a=Math.round(y); return a<1||a>=h-1?0:Math.max(p[a-1],p[a],p[a+1]); };
+      for(let y=1;y<h-d*5;y++){ if(p[y]<.5 && pm(y)<.5) continue;
+        for(let s=d*.82;s<=d*1.22;s+=d*.04){ let mn=1, sum=0, gap=0; for(let i=0;i<5;i++){ const v=pm(y+i*s); mn=Math.min(mn,v); sum+=v; if(i<4) gap+=p[Math.round(y+(i+.5)*s)]; }
+          if(mn<.5) continue; const sc=sum/5-gap/4*.5; if(sc>.35) C.push({top:y,s,t,sc}); } } });
+    C.sort((a,b)=>b.sc-a.sc); const out=[]; C.forEach(c=>{ if(!out.some(o=>Math.abs(o.top-c.top)<o.s*5)) out.push(c); }); return out; };
+  const step=SW, cols=[]; for(let x=half;x<w-half;x+=step) cols.push(x);
+  const staves=[];
+  const track=(k0,c)=>{ const P=new Map(); P.set(k0,{top:c.top,s:c.s,t:c.t});
+    for(const dir of [1,-1]){ let prev={top:c.top,s:c.s,t:c.t}, miss=0;
+      for(let k=k0+dir;k>=0&&k<cols.length;k+=dir){ const dx=cols[k]-cols[k-dir], pred=prev.top+dx*prev.t; let best=null;
+        for(let dy=-d*.6;dy<=d*.6;dy+=1) for(const fs of [.97,1,1.03]) for(const dt of [-.03,0,.03]){ const s=prev.s*fs, t=prev.t+dt; if(Math.abs(t)>.25) continue;
+          const f=fit(cols[k],pred+dy,s,t); if(f.mn>=.45 && (!best||f.sc>best.sc)) best={top:pred+dy,s,t,sc:f.sc}; }
+        if(!best){ if(++miss>1) break; prev={...prev, top:pred}; continue; }
+        miss=0; best.t=(best.top-prev.top)/dx*.5+best.t*.5; P.set(k,best); prev=best; } }
+    return P; };
+  for(const u of [.5,.3,.7,.15,.85]){ const k0=Math.min(cols.length-1,Math.round(u*(cols.length-1)));
+    seed(cols[k0]).forEach(c=>{ if(staves.some(S=>{ const q=S.get(k0); return q ? Math.abs(q.top-c.top)<q.s*4 : false; })) return;
+      const P=track(k0,c); if(P.size>=Math.max(3,cols.length*.15)) staves.push(P); }); }
+  return {cols, staves: staves.map(P=>[...P.entries()].sort((a,b)=>a[0]-b[0]).map(([k,q])=>({x:cols[k],top:q.top,s:q.s})))
+    .filter(L=>L.length).sort((a,b)=>a[Math.floor(a.length/2)].top-b[Math.floor(b.length/2)].top)}; }
+
+
+/* inclinación dos trazos verticais (plicas, barras) despois de endereitar en vertical unha páxina curvada:
+   o xiro medido coas liñas curvas pode non ser o da foto; corríxese cun cizallamento horizontal */
+function verticalShear(b, w, h){
+  const pts=[]; const st=Math.max(1,Math.round(Math.sqrt(w*h/250000)));
+  for(let x=0;x<w;x++){ for(let y=4+(x*7)%st;y<h-4;y+=st){ const o=y*w+x; if(b[o]&&b[o-w]&&b[o+w]&&b[o-2*w]&&b[o+2*w]&&b[o-3*w]&&b[o+3*w]&&b[o-4*w]&&b[o+4*w]) pts.push(x,y); } }
+  const score=deg=>{ const t=Math.tan(deg*Math.PI/180), H=new Float64Array(w*2); for(let i=0;i<pts.length;i+=2){ const xx=Math.round(pts[i]-(pts[i+1]-h/2)*t)+(w>>1); if(xx>=0&&xx<2*w) H[xx]++; }
+    let s=0; for(let i=0;i<H.length;i++) s+=H[i]*H[i]; return s; };
+  let best=0, bs=score(0); for(let a=-5;a<=5;a+=.25){ const s=score(a); if(s>bs*1.0001){ bs=s; best=a; } }
+  let b2=best; for(let a=best-.25;a<=best+.25;a+=.05){ const s=score(a); if(s>bs*1.0001){ bs=s; b2=a; } }
+  return b2; }
+function shearX(g, deg){
+  const t=Math.tan(deg*Math.PI/180), {w,h}=g, out=new Uint8Array(w*h).fill(255), d=g.data;
+  for(let y=0;y<h;y++){ const off=(y-h/2)*t, o=y*w; for(let x=0;x<w;x++){ const sx=x+off, x0=Math.floor(sx); if(x0<0||x0>=w-1) continue; const f=sx-x0; out[o+x]=d[o+x0]*(1-f)+d[o+x0+1]*f; } }
+  return {w,h,data:out}; }
+
+function dewarp(g, b, lt, d){
+  const {w,h}=g, T=traceStaves(b,w,h,lt,d); if(!T.staves.length) return null;
+  /* curva suave de cada pentagrama (polinomio de grao ≤3 por mínimos cadrados, descartando os puntos que se afastan:
+     unha barra de unión ou unha liña adicional poden enganar unha franxa); constante fóra dos extremos */
+  const polyfit=(X,Y,deg)=>{ const n=deg+1, M=Array.from({length:n},()=>new Float64Array(n+1));
+    X.forEach((x,i)=>{ const p=[1]; for(let k=1;k<n;k++) p.push(p[k-1]*x); for(let r=0;r<n;r++){ for(let c=0;c<n;c++) M[r][c]+=p[r]*p[c]; M[r][n]+=p[r]*Y[i]; } });
+    for(let c=0;c<n;c++){ let pv=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[pv][c])) pv=r; [M[c],M[pv]]=[M[pv],M[c]]; if(Math.abs(M[c][c])<1e-12) return null;
+      for(let r=0;r<n;r++) if(r!==c){ const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; } }
+    const co=M.map((r,i)=>r[n]/r[i]); return x=>{ let v=0, p=1; for(const c of co){ v+=c*p; p*=x; } return v; }; };
+  let dev=0;
+  const C=T.staves.map(L=>{ let pts=L.slice(); const u=x=>(x-w/2)/w;
+    let fT=null, fS=null;
+    for(let it=0;it<3;it++){ const deg=Math.min(3,pts.length-1); fT=polyfit(pts.map(q=>u(q.x)),pts.map(q=>q.top),deg); fS=polyfit(pts.map(q=>u(q.x)),pts.map(q=>q.s),Math.min(1,deg));
+      if(!fT||!fS) return null; const keep=pts.filter(q=>Math.abs(fT(u(q.x))-q.top)<=Math.max(2,d*.25) && Math.abs(fS(u(q.x))-q.s)<=d*.08);
+      if(keep.length===pts.length || keep.length<4) break; pts=keep; }
+    const xa=pts[0].x, xz=pts[pts.length-1].x, top=new Float32Array(w), sp=new Float32Array(w);
+    for(let x=0;x<w;x++){ const xx=u(Math.max(xa,Math.min(xz,x))); top[x]=fT(xx); sp[x]=fS(xx); }
+    let mn=1e9, mx=-1e9; for(let x=xa;x<=xz;x++){ mn=Math.min(mn,top[x]); mx=Math.max(mx,top[x]); }
+    const xm=Math.round((xa+xz)/2), S=sp[xm];
+    dev=Math.max(dev, mx-mn, Math.abs(sp[xa]-sp[xz])*4);
+    return {top, sp, T:top[xm], S}; }).filter(Boolean);
+  if(!C.length) return null;
+  if(dev<Math.max(4,d*.4)) return null;   /* liñas xa rectas (escaneados, PDF) ou case: non tocar */
+  /* destinos sen solaparse: cada pentagrama mantén a súa altura media e o seu espazo típico */
+  for(let i=1;i<C.length;i++){ const P=C[i-1]; if(C[i].T<P.T+P.S*4+d) C[i].T=P.T+P.S*4+d; }
+  const out=new Uint8Array(w*h), src=g.data, ys=[], Ys=[];
+  for(let x=0;x<w;x++){ ys.length=0; Ys.length=0;
+    C.forEach(c=>{ ys.push(c.top[x], c.top[x]+4*c.sp[x]); Ys.push(c.T, c.T+4*c.S); });
+    let k=0;
+    for(let Y=0;Y<h;Y++){ while(k<Ys.length-1 && Ys[k+1]<=Y) k++;
+      let y; if(Y<=Ys[0]) y=Y+ys[0]-Ys[0]; else if(Y>=Ys[Ys.length-1]) y=Y+ys[ys.length-1]-Ys[Ys.length-1];
+      else { const f=(Y-Ys[k])/(Ys[k+1]-Ys[k]||1); y=ys[k]+(ys[k+1]-ys[k])*f; }
+      const y0=Math.floor(y), fy=y-y0; let v=255;
+      if(y0>=0 && y0<h-1) v=src[y0*w+x]*(1-fy)+src[(y0+1)*w+x]*fy; else if(y0===h-1) v=src[y0*w+x];
+      out[Y*w+x]=v; } }
+  return {g:{w,h,data:out}, dev, staves:C.length}; }
+
 /* ---------- pentagramas ---------- */
 function findStaves(b, w, h, lt, d){
   const proj=new Float64Array(h); for(let y=0;y<h;y++){ let s=0; const o=y*w; for(let x=0;x<w;x++) s+=b[o+x]; proj[y]=s; }
@@ -191,6 +279,9 @@ OMR.analyze = function(gray, opt){
   const want=16; if(d<want-2){ const f=Math.min(3, want/d); g=resample(g,f); b=binarize(g); ({lt,d}=staffMetrics(b,g.w,g.h)); log('escala ×'+f.toFixed(2)); }
   else if(d>want*1.8){ const f=want*1.3/d; g=resample(g,f); b=binarize(g); ({lt,d}=staffMetrics(b,g.w,g.h)); }
   const ang=skewAngle(b,g.w,g.h); if(Math.abs(ang)>.05){ g=rotate(g,ang); b=binarize(g); ({lt,d}=staffMetrics(b,g.w,g.h)); }
+  let warp=null; if(opt.dewarp!==false){ const D=dewarp(g,b,lt,d); if(D){ warp={dev:D.dev, staves:D.staves}; g=D.g; b=binarize(g);
+      const sh=verticalShear(b,g.w,g.h); if(Math.abs(sh)>.2){ g=shearX(g,sh); b=binarize(g); warp.shear=sh; }
+      ({lt,d}=staffMetrics(b,g.w,g.h)); log('páxina curvada: '+D.dev.toFixed(1)+' px'); } }
   const w=g.w, h=g.h;
   const staves=findStaves(b,w,h,lt,d);
   const s0=removeLines(b,w,h,staves,lt), RA=removeArcs(s0,w,h,staves), s=RA.s;
@@ -200,7 +291,7 @@ OMR.analyze = function(gray, opt){
   staves.forEach((S,i)=>{ const P=staves[i-1]; let joined=false;
     if(P && cur){ for(let x=Math.min(S.x0,P.x0)-2;x<=Math.min(S.x0,P.x0)+Math.max(3,d*.6) && !joined;x++){ let ok=true; for(let y=Math.round(P.bot)+1;y<Math.round(S.top);y++) if(!b[y*w+x]){ ok=false; break; } if(ok) joined=true; } }
     if(joined) cur.push(i); else { cur=[i]; systems.push(cur); } });
-  return {g, b, bn, s, s0, arcs:RA.arcs, w, h, lt, d, angle:ang, staves, systems}; };
+  return {g, b, bn, s, s0, arcs:RA.arcs, w, h, lt, d, angle:ang, warp, staves, systems}; };
 
 /* ---------- símbolos dun pentagrama ---------- */
 const DIA0 = {treble:30, treble8:30, bass:18, alto:24, tenor:22, 'french':32, soprano:28, mezzo:26, baritone:20, percussion:30}; // índice diatónico da liña inferior
@@ -473,6 +564,6 @@ OMR.transcribe = function(pages, conf){
       if(bad) flags.push(mi); } });
   return {fifths, time, clefs, parts, parts2, flags, boxes, nStaves}; };
 
-OMR.helpers={binarize, staffMetrics, findStaves, removeLines, components, resample, rotate, skewAngle, classifyHeader, barlines, headCandidates, BEATS};
+OMR.helpers={dewarp, traceStaves, binarize, staffMetrics, findStaves, removeLines, components, resample, rotate, skewAngle, classifyHeader, barlines, headCandidates, BEATS};
 if(typeof module!=='undefined' && module.exports) module.exports=OMR; else root.OMR=OMR;
 })(typeof window!=='undefined'?window:globalThis);

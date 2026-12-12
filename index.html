@@ -1165,7 +1165,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.17 · 2026-12-12';
+const APP_VERSION = '0.18 · 2026-12-12';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3227,6 +3227,7 @@ La imagen original solo está disponible en la sesión en que se escaneó.|A ima
 ¿Dar por revisada toda la partitura? Se quitan todas las marcas.|¿Dar por revisada toda a partitura? Quítanse todas as marcas.|Donar per revisada tota la partitura? Es treuen totes les marques.|Partitura osoa berrikusitzat eman? Marka guztiak kentzen dira.
 En la foto: la página entera, recta, con buena luz y sin sombras.|Na foto: a páxina enteira, recta, con boa luz e sen sombras.|A la foto: la pàgina sencera, recta, amb bona llum i sense ombres.|Argazkian: orri osoa, zuzen, argi onarekin eta itzalik gabe.
 Funciona mejor con partituras impresas que con manuscritas.|Funciona mellor con partituras impresas que con manuscritas.|Funciona millor amb partitures impreses que amb manuscrites.|Hobeto dabil partitura inprimatuekin eskuz idatzitakoekin baino.
+Página curvada: enderezada antes de leer.|Páxina curvada: endereitada antes de ler.|Pàgina corbada: adreçada abans de llegir.|Orri kurbatua: irakurri aurretik zuzendua.
 Prueba con una foto más recta y con más luz, o con un PDF.|Proba cunha foto máis recta e con máis luz, ou cun PDF.|Prova amb una foto més recta i amb més llum, o amb un PDF.|Probatu argazki zuzenago eta argitsuago batekin, edo PDF batekin.
 Partitura reconocida: revisa las marcas|Partitura recoñecida: revisa as marcas|Partitura reconeguda: revisa les marques|Partitura ezagututa: berrikusi markak
 Esta partitura no viene de un escaneado.|Esta partitura non vén dun escaneado.|Aquesta partitura no ve d'un escaneig.|Partitura hau ez dator eskaneatu batetik.
@@ -4183,6 +4184,7 @@ function scanConfirm(OMR, pages, g){
     ${thumb?`<img class="scan-thumb" src="${thumb}" alt="">`:''}
     <div class="frow"><label>Título</label><input type="text" id="scTitle" value="${escH(meta.title||'')}" placeholder="${escH(tr('Partitura escaneada'))}"></div>
     ${found?`<p class="hint">${escH(found)}</p>`:''}
+    ${pages.some(A=>A.warp)?`<p class="hint">↺ ${escH(tr('Página curvada: enderezada antes de leer.'))}</p>`:''}
     <div class="scrow"><label>Plantilla</label><select id="scTpl" style="grid-column:span 2">${opt('','Detectada',true)}${opt('satb','Coro SATB')}${opt('satbp','Coro SATB y piano')}${opt('sa','Voces blancas (2)')}${opt('tb','Voces graves (2)')}${opt('vozp','Voz y piano')}${opt('piano','Piano')}${opt('none','Pentagramas sin instrumento')}</select></div>
     <div class="scrow"><label>Pentagramas por sistema</label><input type="number" id="scN" min="1" max="12" value="${g.nStaves}" style="width:70px"></div>
     <div id="scClefs">${staffRows(g.nStaves)}</div>

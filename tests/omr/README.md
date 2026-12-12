@@ -13,7 +13,7 @@ Playwright xa vén instalado no contorno de Claude (`require('playwright')`).
 ```bash
 cd tests/omr && LANG=C.UTF-8 node make-fixtures.js 10 fixtures
 ```
-Crea `fNN.json` (solución) e tres imaxes por partitura: `limpa` (PNG), `escaner` (xiro 0,8°, ruído) e `foto` (xiro 2,3°, desenfoque, luz desigual, JPEG ~150 ppp); máis `fotodura` (~110 ppp). As impares levan liñas de pentagrama negras (edición impresa) e as pares grises (PDF de Particol).
+Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escaner` (xiro 0,8°, ruído) e `foto` (xiro 2,3°, desenfoque, luz desigual, JPEG ~150 ppp); máis `fotodura` (~110 ppp) e `curva` (páxina de libro curvada cara ao lombo e en perspectiva, xiro 1,2°). As impares levan liñas de pentagrama negras (edición impresa) e as pares grises (PDF de Particol).
 
 ## Medir
 ```bash
@@ -25,15 +25,17 @@ node debug.js fixtures/f02-escaner.jpg saida.png   # imaxe co que ve o recoñece
 ```
 Regra: un cambio no motor só se sube se non empeora **limpa** nin **escaner** (notas, armadura, compás, compases).
 
-## Estado (0.17, 10 partituras)
+## Estado (0.18, 10 partituras)
 | tipo | armadura | compás | notas |
 |---|---|---|---|
 | limpa | 100 % | 90 % | 96,5 % |
 | escaner | 100 % | 90 % | 96,8 % (0.14: 89,2) |
 | foto | 100 % | 60 % | 70,7 % (0.14: 19,6) |
 | fotodura | 100 % | 30 % | 59,7 % (0.14: 19,8) |
+| curva | 100 % | 70 % | 88,7 % (0.17: 0,4) |
 
 Comprobado tamén con outras 10 partituras sen usar para axustar (`make-fixtures.js 20` → f11–f20): escaner 91,7 → 95,7 %, foto 13 → 64 %, fotodura 11 → 57 %, limpa igual.
+Páxina curvada (0.18): `dewarp` segue cada pentagrama en franxas de ~3 espazos (polinomio suave por pentagrama, descartando franxas que se afastan), estira só en vertical e despois corrixe a inclinación das plicas e barras (`verticalShear`). Non se aplica se as liñas xa están rectas (desvío < 0,4 espazos): limpa, escaner e foto quedan idénticas. Validación f11–f20: curva 0 → 84,5 %, o resto igual.
 O compás das fotos dedúcese das figuras lidas (a persoa confírmao antes de transcribir).
 
 Que cambiou en 0.15: liñas de pentagrama grises/desenfocadas detectadas con media horizontal e contraste co papel de enriba e de embaixo (só se engaden se faltan moitas); xiro bilineal; pentagramas aínda que haxa unha «liña» falsa no medio; extremos do pentagrama aínda que as liñas estean entrecortadas; altura co centro da cabeza; bemoles só con barriga; clave partida ao borrar liñas.

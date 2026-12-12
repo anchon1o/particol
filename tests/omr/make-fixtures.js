@@ -43,11 +43,15 @@ const GEN = function(seed, tpl, clef, key, num, den){
     const clean=await svg.screenshot({type:'png'}); const id=String(i+1).padStart(2,'0');
     fs.writeFileSync(path.join(OUT,`f${id}-limpa.png`), clean);
     // degradacións no propio navegador: escáner (xiro pequeno, ruído) e foto (xiro, desenfoque, luz desigual, JPEG)
-    for(const [nome,cfg] of [['escaner',{rot:.8,blur:.4,noise:18,light:.12,q:.85,scale:.85}],['foto',{rot:-2.3,blur:.8,noise:20,light:.3,q:.72,scale:.8}],['fotodura',{rot:-2.3,blur:1.1,noise:26,light:.35,q:.6,scale:.62}]]){
+    for(const [nome,cfg] of [['escaner',{rot:.8,blur:.4,noise:18,light:.12,q:.85,scale:.85}],['foto',{rot:-2.3,blur:.8,noise:20,light:.3,q:.72,scale:.8}],['fotodura',{rot:-2.3,blur:1.1,noise:26,light:.35,q:.6,scale:.62}],['curva',{rot:-1.2,blur:.7,noise:20,light:.3,q:.75,scale:.8,curve:.035,persp:.9}]]){
       const b64=clean.toString('base64');
       const out=await p.evaluate(async([b64,c])=>{ const im=new Image(); im.src='data:image/png;base64,'+b64; await im.decode();
+        let src=im; if(c.curve){ /* páxina de libro curvada cara ao lombo (esquerda) e en perspectiva (a dereita máis lonxe): cada columna desprázase e encolle só en vertical */
+          const cw=document.createElement('canvas'); cw.width=im.width; cw.height=im.height; const y=cw.getContext('2d'); y.fillStyle='#fff'; y.fillRect(0,0,cw.width,cw.height);
+          const IW=im.width, IH=im.height, cy=IH/2; for(let x=0;x<IW;x+=2){ const u=x/IW, dy=c.curve*IH*Math.pow(1-u,2.5)-c.curve*IH*.25*u, sc=1-(1-c.persp)*u; y.drawImage(im,x,0,2,IH,x,cy-cy*sc+dy,2,IH*sc); }
+          src=cw; }
         const W=Math.round(im.width*c.scale), H=Math.round(im.height*c.scale), cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
-        x.fillStyle='#f4f1ea'; x.fillRect(0,0,W,H); x.save(); x.translate(W/2,H/2); x.rotate(c.rot*Math.PI/180); x.filter=`blur(${c.blur}px)`; x.drawImage(im,-W/2*0.97,-H/2*0.97,W*0.97,H*0.97); x.restore();
+        x.fillStyle='#f4f1ea'; x.fillRect(0,0,W,H); x.save(); x.translate(W/2,H/2); x.rotate(c.rot*Math.PI/180); x.filter=`blur(${c.blur}px)`; x.drawImage(src,-W/2*0.97,-H/2*0.97,W*0.97,H*0.97); x.restore();
         const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,`rgba(0,0,0,0)`); g.addColorStop(1,`rgba(60,50,30,${c.light})`); x.fillStyle=g; x.fillRect(0,0,W,H);
         const d=x.getImageData(0,0,W,H); for(let i=0;i<d.data.length;i+=4){ const n=(Math.random()-.5)*c.noise; d.data[i]+=n; d.data[i+1]+=n; d.data[i+2]+=n; } x.putImageData(d,0,0);
         return cv.toDataURL('image/jpeg',c.q).split(',')[1]; }, [b64,cfg]);
