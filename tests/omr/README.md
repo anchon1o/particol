@@ -25,16 +25,19 @@ node debug.js fixtures/f02-escaner.jpg saida.png   # imaxe co que ve o recoñece
 ```
 Regra: un cambio no motor só se sube se non empeora **limpa** nin **escaner** (notas, armadura, compás, compases).
 
-## Estado (0.15, 10 partituras)
+## Estado (0.16, 10 partituras)
 | tipo | armadura | compás | notas |
 |---|---|---|---|
 | limpa | 100 % | 90 % | 96,5 % |
-| escaner | 100 % | 90 % | 96,5 % (antes 89,2) |
-| foto | 100 % | 50 % | 69,4 % (antes 19,6) |
-| fotodura | 100 % | 60 % | 49,8 % (antes 19,8) |
+| escaner | 100 % | 90 % | 96,8 % (0.14: 89,2) |
+| foto | 100 % | 60 % | 69,1 % (0.14: 19,6) |
+| fotodura | 100 % | 10 % | 57,4 % (0.14: 19,8) |
 
 Comprobado tamén con outras 10 partituras sen usar para axustar (`make-fixtures.js 20` → f11–f20): escaner 91,7 → 95,7 %, foto 13 → 64 %, fotodura 11 → 57 %, limpa igual.
 O compás das fotos dedúcese das figuras lidas (a persoa confírmao antes de transcribir).
 
 Que cambiou en 0.15: liñas de pentagrama grises/desenfocadas detectadas con media horizontal e contraste co papel de enriba e de embaixo (só se engaden se faltan moitas); xiro bilineal; pentagramas aínda que haxa unha «liña» falsa no medio; extremos do pentagrama aínda que as liñas estean entrecortadas; altura co centro da cabeza; bemoles só con barriga; clave partida ao borrar liñas.
 Falta para o 80 % en foto: corcheas que se perden, altura −1 en fotos desenfocadas con liñas negras grosas, perspectiva/curvatura (as probas aínda non a levan).
+
+### Partitura real (0.16): coro SATB de 4 páxinas (LilyPond, 5 bemoles, 6/8, letra, cifrado, dúas voces por pentagrama)
+Estrutura 100 %: 16 pentagramas por páxina, 4 por sistema, claves sol / sol / sol 8 / fa, 5 bemoles nas 64 cabeceiras, 6/8 e os 92 compases. Notas: ~52 % dos compases cadran enteiros en todas as voces (antes 0: non vía o baixo nin a armadura). Non se sube ao repositorio (dereitos da canción); para probar outra real, pasar o PDF a PNG con `pdftoppm -scale-to-x 2800 -scale-to-y -1 -gray -png obra.pdf p` e ler con `OMR.analyze` + `OMR.transcribe`.

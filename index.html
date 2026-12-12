@@ -1160,7 +1160,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.15 · 2026-12-11';
+const APP_VERSION = '0.16 · 2026-12-12';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3042,6 +3042,7 @@ Sol|Sol|Sol|Sol
 Fa|Fa|Fa|Fa
 Do en 3ª|Do en 3ª|Do en 3a|Do 3. lerroan
 Do en 4ª|Do en 4ª|Do en 4a|Do 4. lerroan
+Sol 8 (tenor)|Sol 8 (tenor)|Sol 8 (tenor)|Sol 8 (tenorra)
 Do en 1ª|Do en 1ª|Do en 1a|Do 1. lerroan
 Do en 2ª|Do en 2ª|Do en 2a|Do 2. lerroan
 Do en 5ª|Do en 5ª|Do en 5a|Do 5. lerroan
@@ -4035,7 +4036,7 @@ buildAtril = function(){
    1) imaxe(s) → 2) a persoa confirma a estrutura (pentagramas, claves, armadura, compás) → 3) partitura
    con marcas: notas dubidosas en laranxa e compases que non cadran sombreados; panel co orixinal ao lado. */
 const SCAN={imgs:[], boxes:[], busy:false};
-const SCAN_CLEFS=[['treble','Sol'],['bass','Fa'],['alto','Do en 3ª'],['tenor','Do en 4ª']];
+const SCAN_CLEFS=[['treble','Sol'],['treble8','Sol 8 (tenor)'],['bass','Fa'],['alto','Do en 3ª'],['tenor','Do en 4ª']];
 function loadOMR(){ if(window.OMR) return Promise.resolve(window.OMR);
   return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='omr.js?v='+encodeURIComponent(APP_VERSION); s.onload=()=>window.OMR?ok(window.OMR):ko(new Error('omr')); s.onerror=()=>ko(new Error('omr')); document.head.appendChild(s); }); }
 function openScan(){
@@ -4060,7 +4061,7 @@ async function fileCanvases(f, prog){
     if(!window.pdfjsLib) throw new Error(tr('Para leer PDF hace falta conexión (lector de PDF)'));
     pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise, out=[], n=Math.min(doc.numPages,16);
-    for(let i=1;i<=n;i++){ prog(tr('Abriendo página')+' '+i+' / '+n); const pg=await doc.getPage(i), v0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:Math.min(4,2200/v0.width)});
+    for(let i=1;i<=n;i++){ prog(tr('Abriendo página')+' '+i+' / '+n); const pg=await doc.getPage(i), v0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:Math.min(5,2800/v0.width)});   /* ~340 ppp: as liñas finas dos PDF quedan nítidas */
       const cv=document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height; const c=cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,cv.width,cv.height);
       await pg.render({canvasContext:c, viewport:vp}).promise; out.push(cv); }
     return out; }
@@ -4106,12 +4107,17 @@ function scanBuild(T, pages){
   const n=T.parts.length, nm=Math.max(...T.parts.map(p=>p.length)); if(!nm){ toast(tr('No se pudo leer la partitura')); return; }
   const [num,den]=T.time, cap=num*4/den, B={w:4,h:2,q:1,'8':.5,'16':.25,'32':.125};
   let parts;
+  const satb = n===4 && T.clefs[3]==='bass' && T.clefs.slice(0,3).every(c=>c==='treble'||c==='treble8') && T.clefs[2]==='treble8';
   if(n===2 && T.clefs[0]==='treble' && T.clefs[1]==='bass'){ parts=mkParts('piano',null,nm); }
+  else if(satb){ parts=['sop','alt','ten','bajo'].map(id=>mkParts(id,null,nm)[0]); }   /* coro SATB: voces de verdade (o tenor soa unha 8.ª abaixo) */
   else parts=T.clefs.map((c,k)=>{ const p=mkParts('piano', null, nm)[0]; p.clef=c; p.brace=false; p.name=tr('Pentagrama')+' '+(k+1); p.short=''; return p; });   /* son de piano: sen aviso de tesitura que se confunda coas marcas */
-  parts.forEach((p,k)=>{ p.clef=T.clefs[k]||p.clef; for(let m=0;m<nm;m++) p.measures[m]=((T.parts[k]||[])[m]||[]).map(e=>{
+  parts.forEach((p,k)=>{ const ck=T.clefs[k]||p.clef; if(ck==='treble8'){ p.clef='treble'; if(!satb){ p.oct=-1; p.inst='ten'; p.name=tr('Tenor'); } } else p.clef=ck; for(let m=0;m<nm;m++) p.measures[m]=((T.parts[k]||[])[m]||[]).map(e=>{
       const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:false, arts:[]};
       if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; }
-      if(e.omr) x.omr=1; return x; }); });
+      if(e.omr) x.omr=1; return x; });
+    /* segunda voz (plicas cara abaixo) cando o recoñecedor separou dúas voces */
+    const V2=(T.parts2||[])[k]; if(V2 && V2.some(Boolean)) p.measures2=Array.from({length:nm},(_,m)=>(V2[m]||[]).map(e=>{ const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:false, arts:[]};
+      if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; } if(e.omr) x.omr=1; return x; })); });
   const meas=Array.from({length:nm},()=>({})); new Set(T.flags).forEach(m=>{ if(meas[m]) meas[m].omr=1; });
   // anacrusa: primeiro compás máis curto en todos os pentagramas
   const used=m=>Math.max(...parts.map(p=>p.measures[m].reduce((a,x)=>a+B[x.dur]*(x.dots?1.5:1),0)));

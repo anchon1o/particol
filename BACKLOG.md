@@ -10,7 +10,7 @@ Orde de traballo do OMR que pediu Antonio (2026-12-11): 1) endereitar; 2) estrut
 0d. ⬜ OMR · anotacións a cor: separar a tinta de cor (lapis, bolígrafo vermello/azul…) da impresa; amosalas aparte e que a persoa decida se son correccións a aplicar ou anotacións a omitir.
 0e. ⬜ OMR · armadura (votada por sistemas, cambios a metade).
 0f. ⬜ OMR · notas e figuras: corcheas perdidas, altura −1 en fotos borrosas, ligaduras, tresillos, C/¢.
-0g. ⬜ OMR · varios pentagramas por sistema (coro SATB, piano con chave) e acordes: modelos satb e piano en make-fixtures.
+0g. 🟠 OMR · varios pentagramas por sistema e acordes. Feito en 0.16 cunha partitura real de Antonio (Snowman SATB, 4 páxinas): pentagramas cruzados por ligaduras longas, chave de sistema, clave de fa partida, sol 8 (tenor → partes Soprano/Contralto/Tenor/Baixo), acordes de terceira con brancas, dúas voces por plicas (measures2), redonda = compás enteiro, armadura validada pola posición de cada alteración. Estrutura 100 %; ~52 % dos compases cadran enteiros en todas as voces. Falta: modelos satb e piano en make-fixtures para medir; puntillos en acordes; brancas que tocan unha ligadura; voces cruzadas.
 0h. ⬜ OMR · repeticións e casillas.
 0i. 🙋 OMR · aprender das correccións da persoa (que se lle poida «explicar» un símbolo que non entende).
 1. ✔️ Revisión xeral (0.12): diálogos no móbil, nomes de instrumento, barra final, silencios de recheo, letra, aviso sen motor, descargas.

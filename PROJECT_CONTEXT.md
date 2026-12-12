@@ -34,6 +34,7 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - No .ptc: `n.omr=1` (nota dubidosa, laranxa), `P.meas[m].omr=1` (compás que non cadra), `P.scan.boxes` (onde está cada compás no orixinal). A imaxe orixinal só se garda na sesión (memoria), non na nube.
 - Curvatura e perspectiva: seguir as liñas (curvas y(x)) e endereitar só en vertical por pentagrama; non ler en curvo por todo o motor (habería que cambiar cada sitio que usa S.top/S.bot/sp) nin modelar a páxina en 3D.
 - Liñas de pentagrama débiles (fotos): `binarize` busca tramos horizontais máis escuros ca o papel de enriba e de embaixo (media horizontal, contraste ∝ luz) e só os engade se faltan >15 % (as páxinas ben impresas quedan iguais); `b.lines` garda eses indicios para medir os extremos do pentagrama. Xiro bilineal.
+- Coro e piano: chave/corchete do sistema ignorado na cabeceira; `treble8` = sol con 8 (tenor: parte con `oct:-1`); 4 pentagramas sol/sol/sol8/fa → partes de voz SATB; dúas voces nun pentagrama sepáranse polas plicas (arriba → `measures`, abaixo → `measures2`); redonda soa = compás enteiro (baleiro). Os PDF ábrense a ~2800 px de ancho (escala ata ×5).
 - Banco de probas e instrucións en `tests/omr/README.md`. Validar tamén con f11–f20 (`make-fixtures.js 20`) para non axustar en exceso. Non subir cambios do motor que empeoren limpa ou escaner.
 
 ## Probas
