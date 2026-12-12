@@ -356,6 +356,11 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 .scan-pick .ic{width:18px;height:18px;vertical-align:-4px}
 .scan-tips{margin:8px 0 0;padding-left:18px;line-height:1.5}
 .scan-thumb{display:block;max-width:100%;max-height:160px;margin:4px auto 10px;border-radius:8px;background:#fff}
+.scrow{display:grid;grid-template-columns:minmax(64px,auto) 1fr 1fr;gap:6px;align-items:center;margin:4px 0}
+.scrow label{font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scrow select{min-width:0;width:100%}
+.modal .actions.stick{position:sticky;bottom:-25px;background:var(--rail-2);padding:10px 0 14px;margin:8px 0 -14px;box-shadow:0 -10px 12px -8px rgba(0,0,0,.35)}
+@media (max-height:760px){ .scan-thumb{max-height:96px;margin:2px auto 6px} }
 #scanPanel{position:fixed;right:16px;bottom:64px;width:min(420px,calc(100vw - 32px));background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 12px 12px;z-index:42}
 #scanPanel .sr-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}#scanPanel .sr-h .hint{flex:1}
 #scanPanel .sr-img{background:#fff;border-radius:8px;padding:4px;max-height:34vh;overflow:auto;border:2px solid transparent}
@@ -1160,7 +1165,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.16 · 2026-12-12';
+const APP_VERSION = '0.17 · 2026-12-12';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1188,6 +1193,16 @@ const PAGE_H = w => Math.floor(w*1.414);
 const META_H = 112;
 let lyricMode = false, suppressClick = 0;
 
+/* unión de cada pentagrama co seguinte: brace (chave), bracket (corchete), square (subcorchete), line (liña) ou nada.
+   Sen axustes propios (ningún p.link): piano con chave e o resto nun corchete, coma sempre. */
+function linkOf(i){ const p=P.parts[i], q=P.parts[i+1]; if(!q) return ''; if(p.brace) return 'brace';
+  if(P.parts.some(x=>x.link!==undefined)) return p.link||'';
+  const inPair=k=>P.parts[k] && (P.parts[k].brace || (k>0 && P.parts[k-1].brace)); return (!inPair(i) && !inPair(i+1)) ? 'bracket' : ''; }
+function sysGroups(S){ const out=[]; let cur=null;
+  for(let i=0;i<S.length;i++){ const t = S[i+1] && S[i+1].p===S[i].p+1 ? linkOf(S[i].p) : '';
+    if(cur && cur.type===t && t!=='brace'){ cur.b=i+1; continue; }
+    if(cur){ out.push(cur); cur=null; } if(t) cur={a:i,b:i+1,type:t}; }
+  if(cur) out.push(cur); return out; }
 function groups(){ const g=[]; for(let i=0;i<P.parts.length;i++){ if(P.parts[i].brace && P.parts[i+1]){ g.push([i,i+1]); i++; } else g.push([i]); } return g; }
 function shownParts(){ const g=groups(); return view.part>=0 && g[view.part] ? g[view.part] : P.parts.map((_,i)=>i); }
 function applyStyle(forPrint){
@@ -1319,9 +1334,9 @@ function layout(o){
   /* geometría vertical */
   const lyr=parts.map(p=>{ let k=0; VOICES(P.parts[p]).forEach(a=>a.forEach(m=>m.forEach(n=>{ k=Math.max(k,lyrCount(n)); }))); return k; });
   const blw=parts.map(p=>VOICES(P.parts[p]).some(a=>a.some(m=>m.some(n=>(n.dyn&&!lyr[parts.indexOf(p)])||n.hair))));
-  const TOP = mob? 40 : 50, GAP = mob? 74 : 84, offs=[0];
+  const LG=(P.layout&&P.layout.gap)||1, TOP = mob? 40 : 50, GAP = Math.round((mob? 74 : 84)*LG), offs=[0];
   for(let k=1;k<parts.length;k++){ const pr=P.parts[parts[k-1]]; offs[k]=offs[k-1]+(pr.brace?GAP-14:GAP)+lyr[k-1]*24+(blw[k-1]?16:0)+(hasHarm(parts[k])?18:0); }
-  const L=parts.length-1, sysH = TOP+(hasHarm(parts[0])?18:0)+offs[L]+40+34+lyr[L]*24+(blw[L]?16:0), SG = mob? 10 : 20;
+  const L=parts.length-1, sysH = TOP+(hasHarm(parts[0])?18:0)+offs[L]+40+34+lyr[L]*24+(blw[L]?16:0), SG = Math.round((mob? 10 : 20)*((P.layout&&P.layout.sgap)||1));
   const TOP2 = TOP+(hasHarm(parts[0])?18:0);
   /* páginas */
   const hdr = o.print ? (o.header? 112 : 20) : (o.page? 0 : 0);
@@ -1472,10 +1487,18 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
     /* conectores */
     const SC=VF.StaveConnector.type;
     const conn=(a,b,type)=>{ try{ new VF.StaveConnector(a.st,b.st).setType(type).setContext(ctx).draw(); }catch(err){} };
+    const G=sysGroups(S);
     if(firstU && S.length>1){ conn(S[0],S[S.length-1],SC.SINGLE_LEFT);
-      let run=[]; const flush=()=>{ if(run.length>1) conn(run[0],run[run.length-1],SC.BRACKET); run=[]; };
-      for(let i=0;i<S.length;i++){ if(S[i].part.brace && S[i+1] && S[i+1].p===S[i].p+1){ flush(); conn(S[i],S[i+1],SC.BRACE); i++; } else run.push(S[i]); } flush(); }
-    for(let i=0;i<S.length-1;i++) if(S[i].part.brace && S[i+1].p===S[i].p+1) conn(S[i],S[i+1], lastPiece? SC.BOLD_DOUBLE_RIGHT : SC.SINGLE_RIGHT);
+      G.forEach(g=>{ const a=S[g.a], b=S[g.b];
+        if(g.type==='brace') conn(a,b,SC.BRACE); else if(g.type==='bracket') conn(a,b,SC.BRACKET);
+        else { const x0=a.st.getX(), y0=a.st.getYForLine(0), y1=b.st.getYForLine(4); ctx.save(); ctx.setFillStyle('#000');
+          if(g.type==='line') ctx.fillRect(x0-8, y0, 3, y1-y0);
+          else { ctx.fillRect(x0-12, y0, 1.6, y1-y0); ctx.fillRect(x0-12, y0, 7, 1.6); ctx.fillRect(x0-12, y1-1.6, 7, 1.6); }   /* subcorchete */
+          ctx.restore(); } }); }
+    /* barras de compás unidas: por pentagrama, nas chaves de piano (auto), en cada grupo ou en todo o sistema */
+    { const bm=(P.layout&&P.layout.bars)||'auto';
+      const runs = bm==='system' ? (S.length>1?[[0,S.length-1]]:[]) : bm==='staff' ? [] : G.filter(g=>g.b>g.a && (bm==='group' || g.type==='brace')).map(g=>[g.a,g.b]);
+      runs.forEach(([a,b])=>conn(S[a],S[b], lastPiece? SC.BOLD_DOUBLE_RIGHT : SC.SINGLE_RIGHT)); }
     { const g=grpAt(m), tShown=(m===0||mx.time), show=tShown && !!t.grp;
       if(show && capAt(m)>=fullCap(m)-1e-9){ ctx.save(); ctx.setFont('IBM Plex Sans, Arial',11,'bold'); const lbl=grpTxt(g), tx = tShown? Math.max(x+4, S[0].st.getNoteStartX()-ctx.measureText(lbl).width-10) : x+6;
         ctx.fillText(lbl, tx, S[0].topLine-(tShown?6:10)); ctx.restore(); } }
@@ -2376,8 +2399,11 @@ function openLayoutDlg(){ const L=P.layout||{};
   dlg('Maquetación', `
     <div class="frow"><label>Tamaño del pentagrama</label><select id="lyS">${[.7,.8,.9,1,1.1,1.2,1.35].map(v=>opt(v,Math.round(v*100)+' %',(L.staff||1)===v)).join('')}</select></div>
     <div class="frow"><label>Compases por sistema</label><select id="lyM">${opt(0,'Automático',!L.mps)}${[1,2,3,4,5,6,8].map(v=>opt(v,v,L.mps===v)).join('')}</select></div>
-    <p class="hint">Un pentagrama más pequeño deja ver más música en pantalla y en el PDF. En el móvil los compases por sistema se ajustan solos. Los saltos de sistema y página se ponen en las propiedades de cada compás.</p>`,
-  b=>{ snapshot(); P.layout={staff:+b.querySelector('#lyS').value, mps:+b.querySelector('#lyM').value}; render(); }); }
+    <div class="frow"><label>Espacio entre pentagramas</label><select id="lyG">${[.75,.85,1,1.15,1.3,1.5,1.75].map(v=>opt(v,Math.round(v*100)+' %',(L.gap||1)===v)).join('')}</select></div>
+    <div class="frow"><label>Espacio entre sistemas</label><select id="lyY">${[.5,1,1.5,2,3,4].map(v=>opt(v,Math.round(v*100)+' %',(L.sgap||1)===v)).join('')}</select></div>
+    <div class="frow"><label>Barras de compás</label><select id="lyB">${opt('auto','Unidas solo en el piano',(L.bars||'auto')==='auto')}${opt('group','Unidas en cada grupo (llave o corchete)',L.bars==='group')}${opt('system','Unidas en todo el sistema',L.bars==='system')}${opt('staff','Separadas en cada pentagrama',L.bars==='staff')}</select></div>
+    <p class="hint">Un pentagrama más pequeño deja ver más música en pantalla y en el PDF. En el móvil los compases por sistema se ajustan solos. Los saltos de sistema y página se ponen en las propiedades de cada compás. Los tipos de llave de cada pentagrama se eligen en Instrumentos. En coro con letra se suelen dejar las barras separadas.</p>`,
+  b=>{ snapshot(); P.layout={staff:+b.querySelector('#lyS').value, mps:+b.querySelector('#lyM').value, gap:+b.querySelector('#lyG').value, sgap:+b.querySelector('#lyY').value, bars:b.querySelector('#lyB').value}; render(); }); }
 function cycleNames(){ settings.noteNames = settings.noteNames==='solfa' ? 'letters' : settings.noteNames==='letters' ? 'off' : 'solfa'; saveSettings(); render();
   toast({solfa:'Nombres de nota: Do Re Mi', letters:'Nombres de nota: C D E', off:'Sin nombres de nota'}[settings.noteNames]); }
 function toggleColors(){ settings.noteColors=!settings.noteColors; saveSettings(); render(); }
@@ -2520,7 +2546,7 @@ const cloudReadOnly = () => !!(CLOUD.id && CLOUD.role==='viewer');
 /* ---------- cambios: detectar por compás, enviar y guardar ---------- */
 function hashes(){
   const h={meta:JSON.stringify([P.title,P.subtitle,P.composer,P.lyricist,P.arranger,P.tempo,P.tempoBeat,P.timeSig,P.keySig,P.style,P.layout]),
-    struct:JSON.stringify([nM(), P.parts.map(p=>[p.name,p.short,p.inst,p.clef,p.prog,p.oct,p.brace,p.staff,p.clefs,p.mrep,p.vol,p.mute,p.solo])]), m:[]};
+    struct:JSON.stringify([nM(), P.parts.map(p=>[p.name,p.short,p.inst,p.clef,p.prog,p.oct,p.brace,p.link,p.staff,p.clefs,p.mrep,p.vol,p.mute,p.solo])]), m:[]};
   for(let m=0;m<nM();m++) h.m.push(JSON.stringify([P.meas[m]||{}, P.parts.map(p=>VK.map(k=>p[k]?p[k][m]:null))]));
   return h;
 }
@@ -2629,6 +2655,25 @@ async function cloudVersions(){
    (títulos, letra, nombres escritos por la persona) nunca se traduce. */
 const LANGS = {gl:'Galego', es:'Castellano', ca:'Català', eu:'Euskara'};
 const I18N_SRC = `
+Tempo|Tempo|Tempo|Tempoa
+Detectada|Detectada|Detectada|Detektatua
+Voces blancas (2)|Voces brancas (2)|Veus blanques (2)|Ahots zuriak (2)
+Voces graves (2)|Voces graves (2)|Veus greus (2)|Ahots baxuak (2)
+Pentagramas sin instrumento|Pentagramas sen instrumento|Pentagrames sense instrument|Instrumenturik gabeko pentagramak
+Instrumento|Instrumento|Instrument|Instrumentua
+Espacio entre pentagramas|Espazo entre pentagramas|Espai entre pentagrames|Pentagramen arteko tartea
+Espacio entre sistemas|Espazo entre sistemas|Espai entre sistemes|Sistemen arteko tartea
+Barras de compás|Barras de compás|Barres de compàs|Konpas-barrak
+Unidas solo en el piano|Unidas só no piano|Unides només al piano|Pianoan bakarrik lotuta
+Unidas en cada grupo (llave o corchete)|Unidas en cada grupo (chave ou corchete)|Unides a cada grup (clau o claudàtor)|Talde bakoitzean lotuta (giltza edo kortxetea)
+Unidas en todo el sistema|Unidas en todo o sistema|Unides a tot el sistema|Sistema osoan lotuta
+Separadas en cada pentagrama|Separadas en cada pentagrama|Separades a cada pentagrama|Pentagrama bakoitzean bereizita
+Un pentagrama más pequeño deja ver más música en pantalla y en el PDF. En el móvil los compases por sistema se ajustan solos. Los saltos de sistema y página se ponen en las propiedades de cada compás. Los tipos de llave de cada pentagrama se eligen en Instrumentos. En coro con letra se suelen dejar las barras separadas.|Un pentagrama máis pequeno deixa ver máis música na pantalla e no PDF. No móbil os compases por sistema axústanse sós. Os saltos de sistema e páxina póñense nas propiedades de cada compás. Os tipos de chave de cada pentagrama escóllense en Instrumentos. En coro con letra adóitanse deixar as barras separadas.|Un pentagrama més petit deixa veure més música a la pantalla i al PDF. Al mòbil els compassos per sistema s'ajusten sols. Els salts de sistema i de pàgina es posen a les propietats de cada compàs. Els tipus de clau de cada pentagrama es trien a Instruments. En cor amb lletra se solen deixar les barres separades.|Pentagrama txikiagoak musika gehiago erakusten du pantailan eta PDFan. Mugikorrean sistema bakoitzeko konpasak berez doitzen dira. Sistema- eta orri-jauziak konpas bakoitzaren propietateetan jartzen dira. Pentagrama bakoitzaren giltza motak Instrumentuak atalean aukeratzen dira. Letra duen koruan barrak bereizita uzten dira normalean.
+Unión con el siguiente pentagrama|Unión co seguinte pentagrama|Unió amb el pentagrama següent|Hurrengo pentagramarekiko lotura
+{ Llave|{ Chave|{ Clau|{ Giltza
+[ Corchete|[ Corchete|[ Claudàtor|[ Kortxetea
+⌐ Subcorchete|⌐ Subcorchete|⌐ Subclaudàtor|⌐ Azpikortxetea
+Línea vertical|Liña vertical|Línia vertical|Lerro bertikala
 Redonda|Redonda|Rodona|Biribila
 Blanca|Branca|Blanca|Zuria
 Negra|Negra|Negra|Beltza
@@ -2992,7 +3037,7 @@ Bajar|Baixar|Baixar|Jaitsi
 Quitar|Quitar|Treure|Kendu
 (sin nombre)|(sen nome)|(sense nom)|(izenik gabe)
 abr.|abr.|abr.|lab.
-Las llaves agrupan dos pentagramas (piano). Los cambios de clave a mitad de obra se ponen en las propiedades del compás.|As chaves agrupan dous pentagramas (piano). Os cambios de clave a metade da obra póñense nas propiedades do compás.|Les claus agrupen dos pentagrames (piano). Els canvis de clau a meitat d'obra es posen a les propietats del compàs.|Giltzek bi pentagrama taldekatzen dituzte (pianoa). Lanaren erdiko giltza-aldaketak konpasaren propietateetan jartzen dira.
+La última lista de cada fila une ese pentagrama con el siguiente: llave (piano), corchete (coro, familia de instrumentos), subcorchete o línea. Los cambios de clave a mitad de obra se ponen en las propiedades del compás.|A última lista de cada fila une ese pentagrama co seguinte: chave (piano), corchete (coro, familia de instrumentos), subcorchete ou liña. Os cambios de clave a metade da obra póñense nas propiedades do compás.|L'última llista de cada fila uneix aquest pentagrama amb el següent: clau (piano), claudàtor (cor, família d'instruments), subclaudàtor o línia. Els canvis de clau a meitat d'obra es posen a les propietats del compàs.|Errenkada bakoitzeko azken zerrendak pentagrama hori hurrengoarekin lotzen du: giltza (pianoa), kortxetea (korua, instrumentu-familia), azpikortxetea edo lerroa. Lanaren erdiko giltza-aldaketak konpasaren propietateetan jartzen dira.
 Volumen|Volume|Volum|Bolumena
 Silenciar|Silenciar|Silenciar|Isilarazi
 Solo|Solo|Solo|Bakarka
@@ -3586,14 +3631,14 @@ function openTranspose(){
   box.querySelectorAll('input[name=tm]').forEach(r=>r.onchange=()=>{ const k=box.querySelector('input[name=tm]:checked').value==='key'; box.querySelector('#tInt').style.display=k?'none':''; box.querySelector('#tKey').style.display=k?'':'none'; });
 }
 function openInstruments(){
-  let draft=P.parts.map((p,i)=>({src:i, name:p.name, short:p.short, clef:p.clef, prog:p.prog, inst:p.inst, oct:p.oct, brace:p.brace, staff:p.staff||''}));
+  let draft=P.parts.map((p,i)=>({src:i, name:p.name, short:p.short, clef:p.clef, prog:p.prog, inst:p.inst, oct:p.oct, brace:p.brace, link:linkOf(i), staff:p.staff||''}));
   const box=dlg('Instrumentos', `<div id="insList" class="inslist"></div>
     <div class="frow addrow"><select id="insAdd">${INSTR.map(i=>opt(i.id,i.name+(i.pair?' (2 pentagramas)':''))).join('')}</select><button class="btn" id="insAddBtn">Añadir</button></div>
-    <p class="hint">Las llaves agrupan dos pentagramas (piano). Los cambios de clave a mitad de obra se ponen en las propiedades del compás.</p>`,
+    <p class="hint">La última lista de cada fila une ese pentagrama con el siguiente: llave (piano), corchete (coro, familia de instrumentos), subcorchete o línea. Los cambios de clave a mitad de obra se ponen en las propiedades del compás.</p>`,
   ()=>{ snapshot(); const n=nM();
     P.parts = draft.map(d=>{ let base;
       if(d.src!==null){ base=P.parts[d.src]; } else { base=mkParts(d.inst,null,n)[0]; }
-      return Object.assign(base,{name:d.name, short:d.short, clef:d.clef, prog:d.prog, inst:d.inst, oct:d.oct, brace:d.brace, staff:d.staff||undefined}); });
+      return Object.assign(base,{name:d.name, short:d.short, clef:d.clef, prog:d.prog, inst:d.inst, oct:d.oct, brace:d.link==='brace', link:d.link==='brace'?'':(d.link||''), staff:d.staff||undefined}); });
     if(!P.parts.length){ P.parts=mkParts('voz',null,n); }
     sel=null; range=null; view.part=-1; render(); refreshViewSel(); });
   const draw=()=>{ box.querySelector('#insList').innerHTML = draft.map((d,i)=>`<div class="insrow" data-i="${i}">
@@ -3602,21 +3647,22 @@ function openInstruments(){
       <select data-f="inst" title="Sonido">${INSTR.map(x=>opt(x.id,x.name,x.id===d.inst||(!d.inst&&x.prog===d.prog))).join('')}</select>
       <select data-f="clef" title="Clave">${Object.entries(CLEFS).map(([k,c])=>opt(k,c.name,k===d.clef)).join('')}</select>
       <select data-f="staff" title="Tipo de pentagrama">${opt('','5 líneas',!d.staff)}${opt('1','1 línea (ritmo)',d.staff==='1')}${opt('perc','percusión',d.staff==='perc')}</select>
-      <label class="chk" title="Unir con llave al siguiente"><input type="checkbox" data-f="brace" ${d.brace?'checked':''}>{</label>
+      <select data-f="link" title="Unión con el siguiente pentagrama" class="lk">${opt('','—',!d.link)}${opt('brace','{ Llave',d.link==='brace')}${opt('bracket','[ Corchete',d.link==='bracket')}${opt('square','⌐ Subcorchete',d.link==='square')}${opt('line','Línea vertical',d.link==='line')}</select>
       <button class="iconbtn" data-a="up" title="Subir"><svg class="ic"><use href="#i-arrow-up"/></svg></button>
       <button class="iconbtn" data-a="down" title="Bajar"><svg class="ic"><use href="#i-arrow-down"/></svg></button>
       <button class="iconbtn" data-a="rm" title="Quitar"><svg class="ic"><use href="#i-trash"/></svg></button></div>`).join(''); };
   draw();
   box.querySelector('#insList').addEventListener('input', e=>{ const r=e.target.closest('.insrow'); if(!r) return; const d=draft[+r.dataset.i], f=e.target.dataset.f;
-    if(f==='brace') d.brace=e.target.checked; else if(f==='inst'){ const ins=INSTR_BY[e.target.value]; d.inst=ins.id; d.prog=ins.prog; d.oct=ins.oct||0; } else d[f]=e.target.value; });
+    if(f==='inst'){ const ins=INSTR_BY[e.target.value]; d.inst=ins.id; d.prog=ins.prog; d.oct=ins.oct||0; } else d[f]=e.target.value; });
   box.querySelector('#insList').addEventListener('click', e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const i=+b.closest('.insrow').dataset.i;
     if(b.dataset.a==='up'&&i>0) [draft[i-1],draft[i]]=[draft[i],draft[i-1]];
     if(b.dataset.a==='down'&&i<draft.length-1) [draft[i+1],draft[i]]=[draft[i],draft[i+1]];
     if(b.dataset.a==='rm'){ if(draft[i].src!==null && !confirm('¿Quitar este pentagrama y todo su contenido?')) return; draft.splice(i,1); }
     draw(); });
   box.querySelector('#insAddBtn').onclick=()=>{ const ins=INSTR_BY[box.querySelector('#insAdd').value];
-    draft.push({src:null, name:tr(ins.name), short:ins.short, clef:ins.clef, prog:ins.prog, inst:ins.id, oct:ins.oct||0, brace:!!ins.pair, staff:ins.staff||''});
-    if(ins.pair) draft.push({src:null, name:'', short:'', clef:ins.pair, prog:ins.prog, inst:ins.id, oct:0, brace:false});
+    const pl=draft[draft.length-1]; if(pl && !pl.link && !ins.pair && pl.inst && INSTR_BY[pl.inst] && !INSTR_BY[pl.inst].pair) pl.link='bracket';
+    draft.push({src:null, name:tr(ins.name), short:ins.short, clef:ins.clef, prog:ins.prog, inst:ins.id, oct:ins.oct||0, brace:!!ins.pair, link:ins.pair?'brace':'', staff:ins.staff||''});
+    if(ins.pair) draft.push({src:null, name:'', short:'', clef:ins.pair, prog:ins.prog, inst:ins.id, oct:0, brace:false, link:''});
     draw(); };
 }
 function openMixer(){
@@ -4063,7 +4109,11 @@ async function fileCanvases(f, prog){
     const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise, out=[], n=Math.min(doc.numPages,16);
     for(let i=1;i<=n;i++){ prog(tr('Abriendo página')+' '+i+' / '+n); const pg=await doc.getPage(i), v0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:Math.min(5,2800/v0.width)});   /* ~340 ppp: as liñas finas dos PDF quedan nítidas */
       const cv=document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height; const c=cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,cv.width,cv.height);
-      await pg.render({canvasContext:c, viewport:vp}).promise; out.push(cv); }
+      await pg.render({canvasContext:c, viewport:vp}).promise;
+      /* texto real do PDF (título, autores, tempo, nomes dos instrumentos): só o que ten letras ou cifras */
+      try{ const tc=await pg.getTextContent(); cv.__text=tc.items.filter(it=>/[\p{L}\p{N}=]/u.test(it.str||'')).map(it=>{ const t=pdfjsLib.Util.transform(vp.transform, it.transform), hh=Math.hypot(t[2],t[3]);
+          return {s:it.str.trim(), x:t[4], y:t[5]-hh*.35, h:hh, w:(it.width||0)*vp.scale}; }); }catch(e){ cv.__text=[]; }
+      out.push(cv); }
     return out; }
   const url=URL.createObjectURL(f); try{ const im=new Image(); im.src=url; await im.decode();
     const k=Math.min(1, MAXS/Math.max(im.naturalWidth,im.naturalHeight)), cv=document.createElement('canvas'); cv.width=Math.round(im.naturalWidth*k); cv.height=Math.round(im.naturalHeight*k);
@@ -4075,7 +4125,7 @@ async function scanFiles(files, box){
     const cvs=[]; for(const f of files) cvs.push(...await fileCanvases(f, prog));
     const pages=[];
     for(let i=0;i<cvs.length;i++){ prog(tr('Leyendo página')+' '+(i+1)+' / '+cvs.length+'…'); await scanTick();
-      const A=OMR.analyze(canvasGray(cvs[i])); pages.push(A); }
+      const A=OMR.analyze(canvasGray(cvs[i])); const k=A.w/cvs[i].width; A.text=(cvs[i].__text||[]).map(t=>({s:t.s, x:t.x*k, y:t.y*k, h:t.h*k, w:t.w*k})); pages.push(A); }
     if(!pages.some(A=>A.staves.length)){ prog(''); pr.innerHTML=`<b>${escH(tr('No encontré pentagramas.'))}</b> ${escH(tr('Prueba con una foto más recta y con más luz, o con un PDF.'))}`; return; }
     // a lectura necesita a imaxe sen liñas (s): calculada en analyze; gardamos tamén a imaxe en grises para o panel
     const guess=OMR.transcribe(pages);
@@ -4088,41 +4138,99 @@ function systemThumb(A){ // imaxe do primeiro sistema para a confirmación
   const cv=document.createElement('canvas'); cv.width=x1-x0; cv.height=y1-y0; const c=cv.getContext('2d'), im=c.createImageData(cv.width,cv.height);
   for(let y=0;y<cv.height;y++) for(let x=0;x<cv.width;x++){ const v=A.g.data[(y+y0)*A.w+x+x0], i=(y*cv.width+x)*4; im.data[i]=im.data[i+1]=im.data[i+2]=v; im.data[i+3]=255; }
   c.putImageData(im,0,0); return cv.toDataURL('image/jpeg',.8); }
+/* ---- datos do PDF: título, autores, tempo e nomes dos pentagramas ---- */
+const INST_ALIAS={sop:'soprano sopran sopra sopranoa soprani sopranos s',alt:'alto contralto contralt altua altos contraltos a alt',ten:'tenor tenore tenorra tenors tenores tenori t',
+  bar:'baritono baritone bariton baritonoa bar',bajo:'bajo baixo baix bass basso baxua bajos baixos bassi baixu b bs',voz:'voz voice veu ahotsa canto solo vox',
+  piano:'piano pianoforte pno pf klavier',organo:'organo orgao orgue organ orgel org',arpa:'arpa harpa harp harfe',guit:'guitarra guitar gitarre chitarra gitarra guit gtr',
+  vln:'violin violi violino violine biolina vl vln',vla:'viola vla bratsche biola',vc:'violonchelo violoncello cello violoncel txeloa vc',cb:'contrabajo contrabaixo contrabaix kontrabaxua contrabass kontrabass cb',
+  fl:'flauta flute flauto flote fl',ob:'oboe oboea ob hautbois',cl:'clarinete clarinet clarinetto klarinete klarinette cl',fg:'fagot fagote bassoon fagotto fg bsn',sax:'saxofon saxophone saxo sax saxofoia',
+  tp:'trompeta trumpet tromba tronpeta trompette trp tp',tpa:'trompa horn corno tronpa cor hn',tbn:'trombon trombone tronboia tbn',tba:'tuba tba',perc:'percusion percussion percussio perkusioa perc'};
+const INST_OF={}; Object.entries(INST_ALIAS).forEach(([id,l])=>l.split(' ').forEach(w=>{ INST_OF[w]=id; }));
+const nrm=t=>(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[.:]/g,' ').replace(/\b(i{1,3}|iv|\d+)\b/g,' ').trim();
+function instFromName(t){ const n=nrm(t); if(!n) return ''; if(INST_OF[n.replace(/\s+/g,'')]) return INST_OF[n.replace(/\s+/g,'')]; const w=n.split(/\s+/)[0]; return INST_OF[w]||''; }
+function scanMeta(pages){ const M={names:[]}; const A=pages.find(a=>a.systems.length && a.text && a.text.length); if(!A) return M;
+  const sys=A.systems[0], S0=A.staves[sys[0]], sp=S0.sp, T=A.text;
+  // nomes: á esquerda do primeiro sistema, á altura de cada pentagrama
+  sys.forEach((si,k)=>{ const S=A.staves[si]; const c=T.filter(t=>t.x+t.w<=S.x0+sp && t.y>S.top-sp*1.2 && t.y<S.bot+sp*1.2 && /\p{L}/u.test(t.s)).sort((a,b)=>a.x-b.x); M.names[k]=c.map(t=>t.s).join(' ').trim(); });
+  if(pages.indexOf(A)===0){ const top=T.filter(t=>t.y<S0.top-sp*1.5);
+    // tempo: «= 69» (a figura é un símbolo musical)
+    const tm=top.map(t=>t.s).join(' ').match(/=\s*(\d{2,3})\b/); if(tm) M.tempo=+tm[1];
+    const words=top.filter(t=>/\p{L}{2,}/u.test(t.s) && !/^[A-G][♭♯b#]?(m|maj|min|dim|aug|sus|\d)*$/.test(t.s));
+    // liñas: xuntar os anacos á mesma altura
+    const lines=[]; words.sort((a,b)=>a.y-b.y||a.x-b.x).forEach(t=>{ const L=lines.find(l=>Math.abs(l.y-t.y)<t.h*.4 && Math.abs(l.h-t.h)<t.h*.3 && t.x-(l.x+l.w)<t.h*3); if(L){ L.s+=' '+t.s; L.w=t.x+t.w-L.x; } else lines.push({...t}); });
+    const big=lines.slice().sort((a,b)=>b.h-a.h); if(big[0]){ M.title=big[0].s; const sub=lines.find(l=>l!==big[0] && l.y>big[0].y && Math.abs(l.x+l.w/2-A.w/2)<A.w*.12 && l.h>big[big.length-1].h*1.05 && l.h<big[0].h); if(sub) M.subtitle=sub.s; }
+    lines.forEach(l=>{ if(l===big[0] || l.s===M.subtitle || /\d{2,3}\s*$/.test(l.s)&&/=/.test(l.s)) return; const s0=l.s;
+      if(/^(arr|arreg|arranx|arranj|harmoni|adapt)/i.test(s0)) M.arranger=s0.replace(/^[^:]*:\s*/,'').replace(/^arr\.?\s*/i,'').trim();
+      else if(/^(letra|lyrics|text|texto|words|testo|hitzak)/i.test(s0)) M.lyricist=s0.replace(/^[^:]*:\s*/,'').trim();
+      else if(l.x>A.w*.5 && !M.composer) M.composer=s0.replace(/^(m[uú]sica|music|musica)\s*:\s*/i,'').trim(); }); }
+  return M; }
+/* plantilla: instrumento de cada pentagrama ('' = pentagrama xenérico) */
+const SCAN_TPL={satb:{n:4,i:['sop','alt','ten','bajo'],c:['treble','treble','treble8','bass']}, satbp:{n:6,i:['sop','alt','ten','bajo','piano','piano'],c:['treble','treble','treble8','bass','treble','bass']},
+  sa:{n:2,i:['sop','alt'],c:['treble','treble']}, tb:{n:2,i:['ten','bajo'],c:['treble8','bass']}, vozp:{n:3,i:['voz','piano','piano'],c:['treble','treble','bass']}, piano:{n:2,i:['piano','piano'],c:['treble','bass']}};
+function guessInsts(n, clefs, names){ const byName=Array.from({length:n},(_,k)=>instFromName(names[k]));
+  if(byName.filter(Boolean).length>=Math.ceil(n/2)){ for(let k=0;k<n;k++) if(!byName[k] && byName[k-1]==='piano') byName[k]='piano'; return byName; }
+  const c=clefs.slice(0,n).join(',');
+  for(const t of Object.values(SCAN_TPL)) if(t.n===n && t.c.join(',')===c) return t.i.slice();
+  if(n===4 && c==='treble,treble,treble,bass') return SCAN_TPL.satb.i.slice();
+  return Array(n).fill(''); }
 function scanConfirm(OMR, pages, g){
-  const nm=g.parts[0]? g.parts[0].length : 0, thumb=systemThumb(pages.find(A=>A.systems.length));
-  const staffRows=n=>Array.from({length:n},(_,k)=>`<div class="frow"><label>${tr('Pentagrama')} ${k+1}</label><select data-clef="${k}">${SCAN_CLEFS.map(([v,l])=>opt(v,tr(l),(g.clefs[k]||'treble')===v)).join('')}</select></div>`).join('');
+  const nm=g.parts[0]? g.parts[0].length : 0, thumb=systemThumb(pages.find(A=>A.systems.length)), meta=scanMeta(pages);
+  let insts=guessInsts(g.nStaves, g.clefs, meta.names), clefs=g.clefs.slice();
+  const instSel=(k)=>`<select data-inst="${k}" title="Instrumento">${opt('','Pentagrama',!insts[k])}${INSTR.map(x=>opt(x.id,x.name,x.id===insts[k])).join('')}</select>`;
+  const staffRows=n=>Array.from({length:n},(_,k)=>`<div class="scrow"><label>${meta.names[k]?escH(meta.names[k]):tr('Pentagrama')+' '+(k+1)}</label>${instSel(k)}<select data-clef="${k}">${SCAN_CLEFS.map(([v,l])=>opt(v,tr(l),(clefs[k]||'treble')===v)).join('')}</select></div>`).join('');
+  const found=[meta.composer, meta.arranger&&('Arr.: '+meta.arranger), meta.tempo&&(tr('Tempo')+' '+meta.tempo)].filter(Boolean).join(' · ');
   const box=dlg('Revisa la estructura', `<p class="hint">${escH(tr('Confirma lo que ves en el original: a partir de esto Particol cuadra cada compás y marca lo que no encaja.'))}</p>
     ${thumb?`<img class="scan-thumb" src="${thumb}" alt="">`:''}
-    <div class="frow"><label>Pentagramas por sistema</label><input type="number" id="scN" min="1" max="12" value="${g.nStaves}" style="width:70px"></div>
+    <div class="frow"><label>Título</label><input type="text" id="scTitle" value="${escH(meta.title||'')}" placeholder="${escH(tr('Partitura escaneada'))}"></div>
+    ${found?`<p class="hint">${escH(found)}</p>`:''}
+    <div class="scrow"><label>Plantilla</label><select id="scTpl" style="grid-column:span 2">${opt('','Detectada',true)}${opt('satb','Coro SATB')}${opt('satbp','Coro SATB y piano')}${opt('sa','Voces blancas (2)')}${opt('tb','Voces graves (2)')}${opt('vozp','Voz y piano')}${opt('piano','Piano')}${opt('none','Pentagramas sin instrumento')}</select></div>
+    <div class="scrow"><label>Pentagramas por sistema</label><input type="number" id="scN" min="1" max="12" value="${g.nStaves}" style="width:70px"></div>
     <div id="scClefs">${staffRows(g.nStaves)}</div>
     <div class="frow"><label>Tonalidad</label><select id="scKey">${KEYS.map(k=>opt(k[2],k[1],k[2]===g.fifths)).join('')}</select></div>
     <div class="frow"><label>Compás</label><div class="pair"><input type="number" id="scNum" min="1" max="32" value="${g.time[0]}" style="width:64px"> / <select id="scDen">${[1,2,4,8,16].map(d=>opt(d,d,d===g.time[1])).join('')}</select></div></div>
     <p class="hint">${pages.length} ${tr(pages.length===1?'página':'páginas')} · ${nm} ${tr('compases')}</p>`,
-  b=>{ const n=Math.max(1,Math.min(12,+b.querySelector('#scN').value||1)), clefs=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-clef="${k}"]`); return s? s.value : 'treble'; });
-       const conf={staves:n, clefs, key:+b.querySelector('#scKey').value, time:[+b.querySelector('#scNum').value||4, +b.querySelector('#scDen').value||4]};
-       try{ scanBuild(OMR.transcribe(pages, conf), pages); }catch(e){ console.error(e); toast(tr('No se pudo leer la partitura')); } }, 'Crear partitura');
-  box.querySelector('#scN').oninput=e=>{ const n=Math.max(1,Math.min(12,+e.target.value||1)); box.querySelector('#scClefs').innerHTML=staffRows(n); };
+  b=>{ const n=Math.max(1,Math.min(12,+b.querySelector('#scN').value||1)), cl=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-clef="${k}"]`); return s? s.value : 'treble'; });
+       const ins=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-inst="${k}"]`); return s? s.value : ''; });
+       const conf={staves:n, clefs:cl, key:+b.querySelector('#scKey').value, time:[+b.querySelector('#scNum').value||4, +b.querySelector('#scDen').value||4]};
+       meta.title=b.querySelector('#scTitle').value.trim()||meta.title;
+       try{ scanBuild(OMR.transcribe(pages, conf), pages, {insts:ins, meta}); }catch(e){ console.error(e); toast(tr('No se pudo leer la partitura')); } }, 'Crear partitura');
+  const redraw=n=>{ box.querySelector('#scClefs').innerHTML=staffRows(n); };
+  box.querySelector('.actions').classList.add('stick');   /* «Crear partitura» sempre á vista no móbil */
+  box.querySelector('#scN').oninput=e=>{ const n=Math.max(1,Math.min(12,+e.target.value||1)); redraw(n); };
+  box.querySelector('#scTpl').onchange=e=>{ const v=e.target.value, t=SCAN_TPL[v];
+    if(t){ insts=t.i.slice(); clefs=t.c.slice(); box.querySelector('#scN').value=t.n; redraw(t.n); }
+    else if(v==='none'){ insts=insts.map(()=>''); redraw(+box.querySelector('#scN').value||1); }
+    else { insts=guessInsts(g.nStaves, g.clefs, meta.names); clefs=g.clefs.slice(); box.querySelector('#scN').value=g.nStaves; redraw(g.nStaves); } };
+  box.querySelector('#scClefs').addEventListener('change', e=>{ const k=e.target.dataset.inst, c=e.target.dataset.clef;
+    if(k!=null){ insts[+k]=e.target.value; const I=INSTR_BY[e.target.value]; if(I){ clefs[+k]= I.id==='ten'?'treble8' : (I.id==='piano'? (clefs[+k]||'treble') : I.clef); const cs=box.querySelector(`[data-clef="${k}"]`); if(cs && SCAN_CLEFS.some(x=>x[0]===clefs[+k])) cs.value=clefs[+k]; } }
+    if(c!=null) clefs[+c]=e.target.value; });
 }
-function scanBuild(T, pages){
+function scanBuild(T, pages, opt2){
   const n=T.parts.length, nm=Math.max(...T.parts.map(p=>p.length)); if(!nm){ toast(tr('No se pudo leer la partitura')); return; }
   const [num,den]=T.time, cap=num*4/den, B={w:4,h:2,q:1,'8':.5,'16':.25,'32':.125};
-  let parts;
-  const satb = n===4 && T.clefs[3]==='bass' && T.clefs.slice(0,3).every(c=>c==='treble'||c==='treble8') && T.clefs[2]==='treble8';
-  if(n===2 && T.clefs[0]==='treble' && T.clefs[1]==='bass'){ parts=mkParts('piano',null,nm); }
-  else if(satb){ parts=['sop','alt','ten','bajo'].map(id=>mkParts(id,null,nm)[0]); }   /* coro SATB: voces de verdade (o tenor soa unha 8.ª abaixo) */
-  else parts=T.clefs.map((c,k)=>{ const p=mkParts('piano', null, nm)[0]; p.clef=c; p.brace=false; p.name=tr('Pentagrama')+' '+(k+1); p.short=''; return p; });   /* son de piano: sen aviso de tesitura que se confunda coas marcas */
-  parts.forEach((p,k)=>{ const ck=T.clefs[k]||p.clef; if(ck==='treble8'){ p.clef='treble'; if(!satb){ p.oct=-1; p.inst='ten'; p.name=tr('Tenor'); } } else p.clef=ck; for(let m=0;m<nm;m++) p.measures[m]=((T.parts[k]||[])[m]||[]).map(e=>{
-      const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:false, arts:[]};
+  const o2=opt2||{}, meta=o2.meta||{}, insts=o2.insts||guessInsts(n, T.clefs, meta.names||[]);
+  /* un pentagrama por instrumento; o piano colle dous seguidos (con chave). Sen instrumento: son de piano e sen aviso de tesitura */
+  const parts=[];
+  for(let k=0;k<n;k++){ const id=insts[k];
+    if(id==='piano' && insts[k+1]==='piano'){ parts.push(...mkParts('piano',null,nm)); k++; continue; }
+    if(id && INSTR_BY[id]){ const p=mkParts(id,null,nm)[0]; if(INSTR_BY[id].pair){ p.brace=false; } parts.push(p); continue; }
+    const p=mkParts('piano', null, nm)[0]; p.brace=false; p.name=tr('Pentagrama')+' '+(k+1); p.short=''; parts.push(p); }
+  /* nome tal como vén no orixinal (p. ex. «Baixo», «Alto») */
+  (meta.names||[]).forEach((nmT,k)=>{ if(nmT && parts[k] && !(insts[k]==='piano' && insts[k-1]==='piano')) parts[k].name=nmT; });
+  parts.forEach((p,k)=>{ const ck=T.clefs[k]||p.clef; if(ck==='treble8'){ p.clef='treble'; if(!p.oct) p.oct=-1; } else p.clef=ck; for(let m=0;m<nm;m++) p.measures[m]=((T.parts[k]||[])[m]||[]).map(e=>{
+      const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:!!e.tie&&!e.rest, arts:[]};
       if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; }
       if(e.omr) x.omr=1; return x; });
     /* segunda voz (plicas cara abaixo) cando o recoñecedor separou dúas voces */
-    const V2=(T.parts2||[])[k]; if(V2 && V2.some(Boolean)) p.measures2=Array.from({length:nm},(_,m)=>(V2[m]||[]).map(e=>{ const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:false, arts:[]};
+    const V2=(T.parts2||[])[k]; if(V2 && V2.some(Boolean)) p.measures2=Array.from({length:nm},(_,m)=>(V2[m]||[]).map(e=>{ const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:!!e.tie&&!e.rest, arts:[]};
       if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; } if(e.omr) x.omr=1; return x; })); });
   const meas=Array.from({length:nm},()=>({})); new Set(T.flags).forEach(m=>{ if(meas[m]) meas[m].omr=1; });
   // anacrusa: primeiro compás máis curto en todos os pentagramas
   const used=m=>Math.max(...parts.map(p=>p.measures[m].reduce((a,x)=>a+B[x.dur]*(x.dots?1.5:1),0)));
   const u0=used(0); if(nm>1 && u0>0 && u0<cap-1e-6){ meas[0].len=u0; delete meas[0].omr; }
-  const P2={format:'ptc', version:4, title:tr('Partitura escaneada'), composer:'', style:'estandar', tempo:90, timeSig:{num,den}, keySig:KEY_OF_FIFTHS[T.fifths]||'C', meas, parts};
+  const compound = den>=8 && num%3===0 && num>3;   /* 6/8, 9/8, 12/8: pulso de negra con puntillo */
+  const P2={format:'ptc', version:4, title:meta.title||tr('Partitura escaneada'), subtitle:meta.subtitle||'', composer:meta.composer||'', arranger:meta.arranger||'', lyricist:meta.lyricist||'', style:'estandar',
+    tempo:meta.tempo||(compound?60:90), timeSig:{num,den}, keySig:KEY_OF_FIFTHS[T.fifths]||'C', meas, parts};
   SCAN.imgs=pages.map(A=>A.g); SCAN.boxes=T.boxes;
   P2.scan={boxes:T.boxes.map(b=>({m:b.m,k:b.k,page:b.page,x0:Math.round(b.x0),x1:Math.round(b.x1),y0:Math.round(b.y0),y1:Math.round(b.y1),sp:+b.sp.toFixed(1)})), pages:pages.length};
   loadProject(P2, tr('Partitura reconocida: revisa las marcas'));

@@ -143,6 +143,44 @@ function components(s, w, h, rx0, ry0, rx1, ry1, minArea, wantLab){
     out.push({id, n, x0:x0+rx0, x1:x1+rx0, y0:y0+ry0, y1:y1+ry0}); }
   const res=out.filter(c=>c.n>=(minArea||1)); if(wantLab){ res.lab=lab; res.W=W; } return res; }
 
+/* ligaduras (de unión e de expresión) e reguladores: trazos finos e longos. Bórranse antes de ler as notas
+   (o extremo dunha ligadura pegado á cabeza pecha un oco e parece unha branca) e gárdanse para marcar as ligaduras de unión */
+function removeArcs(s, w, h, staves){
+  if(!staves.length) return {s, arcs:[]};
+  const sp=staves.reduce((a,S)=>a+S.sp,0)/staves.length, T=Math.max(2, Math.round(sp*.34));
+  const thin=new Uint8Array(w*h);
+  for(let x=0;x<w;x++){ let y=0; while(y<h){ if(!s[y*w+x]){ y++; continue; } let y1=y; while(y1+1<h && s[(y1+1)*w+x]) y1++; if(y1-y+1<=T) for(let k=y;k<=y1;k++) thin[k*w+x]=1; y=y1+1; } }
+  const cs=components(thin,w,h,0,0,w,h,Math.round(sp*1.5),true), lab=cs.lab, kill=new Set(), arcs=[];
+  const xh=staves.map(S=>S.x0+sp*4);
+  cs.forEach(c=>{ const cw=c.x1-c.x0+1, ch=c.y1-c.y0+1; if(cw<sp*1.8 || ch>cw*.7 || ch>sp*3.5) return;
+    const S=staves.find(S=>c.y1>=S.top-sp*6 && c.y0<=S.bot+sp*6 && c.x0>=S.x0-2); if(S && c.x0<S.x0+sp*3.5 && cw<sp*3) return;   /* nada na cabeceira (anacos da clave) */
+    if(c.n>cw*T*1.3) return;   /* ten que ser fino de verdade: unha barra de unión non */
+    kill.add(c.id); arcs.push(c); });
+  if(!kill.size && !s) return {s, arcs, mask:null};
+  const out=s.slice(), mask=new Uint8Array(w*h); for(let i=0;i<w*h;i++) if(lab[i] && kill.has(lab[i])){ out[i]=0; mask[i]=1; }
+  /* restos da parte central (máis grosa) da ligadura: anacos baixos e enteiros dentro do seu percorrido */
+  const ey=Math.round(sp*.5);
+  arcs.forEach(a=>{ const X0=Math.max(0,a.x0-2), Y0=Math.max(0,a.y0-ey), X1=Math.min(w-1,a.x1+2), Y1=Math.min(h-1,a.y1+ey); const rs=components(out,w,h,X0,Y0,X1,Y1,1,true);
+    rs.forEach(r=>{ if(r.x0<=X0 || r.x1>=X1 || r.y0<=Y0 || r.y1>=Y1) return;   /* toca o bordo: segue fóra (cabeza, plica) */
+      if(r.y1-r.y0+1>sp*.6 || r.x1-r.x0+1>sp*2.5 || r.x1-r.x0+1<sp*.6 || (r.x1-r.x0+1)<(r.y1-r.y0+1)*1.6) return;   /* non os puntillos (redondos) */
+      for(let y=r.y0;y<=r.y1;y++) for(let x=r.x0;x<=r.x1;x++) if(rs.lab[(y-Y0)*rs.W+(x-X0)]===r.id){ out[y*w+x]=0; mask[y*w+x]=1; } }); });
+  /* anacos finos e planos soltos (ligadura que ía pola liña do pentagrama e quedou feita anacos): ningún símbolo que se lea é así */
+  { const rs=components(out,w,h,0,0,w,h,2,true);
+    rs.forEach(r=>{ const rw=r.x1-r.x0+1, rh=r.y1-r.y0+1; if(rh>sp*.32 || rw<sp*.5 || rw<rh*2.5) return;
+      const S=staves.find(S=>r.y1>=S.top-sp*4 && r.y0<=S.bot+sp*4); if(!S || r.x0<S.x0+sp*3.5) return;
+      for(let y=r.y0;y<=r.y1;y++) for(let x=r.x0;x<=r.x1;x++) if(rs.lab[y*rs.W+x]===r.id){ out[y*w+x]=0; mask[y*w+x]=1; } }); }
+  /* restos planos nos extremos da ligadura (onde tocaba unha liña) */
+  arcs.forEach(a=>{ [[a.x0-sp, a.x0+sp*1.5],[a.x1-sp*1.5, a.x1+sp]].forEach(([xa,xb])=>{
+    const X0=Math.max(0,Math.round(xa)), X1=Math.min(w-1,Math.round(xb)), Y0=Math.max(0,a.y0-ey), Y1=Math.min(h-1,a.y1+ey); const rs=components(out,w,h,X0,Y0,X1,Y1,1,true);
+    rs.forEach(r=>{ const rw=r.x1-r.x0+1, rh=r.y1-r.y0+1; if(r.x0<=X0 || r.x1>=X1 || r.y0<=Y0 || r.y1>=Y1 || rh>sp*.6 || rw<sp*.4 || rw<rh*1.6) return;
+      for(let y=r.y0;y<=r.y1;y++) for(let x=r.x0;x<=r.x1;x++) if(rs.lab[(y-Y0)*rs.W+(x-X0)]===r.id){ out[y*w+x]=0; mask[y*w+x]=1; } }); }); });
+  /* anaco entre dous tramos da mesma ligadura (onde cruzaba unha liña do pentagrama) */
+  const as=arcs.slice().sort((a,b)=>a.x0-b.x0);
+  for(let i=0;i<as.length;i++) for(let j=0;j<as.length;j++){ const a=as[i], c=as[j]; const gap=c.x0-a.x1; if(i===j || gap<2 || gap>sp*2.5 || Math.abs((a.y0+a.y1)/2-(c.y0+c.y1)/2)>sp) continue;
+    const X0=a.x1-1, X1=c.x0+1, Y0=Math.max(0,Math.min(a.y0,c.y0)-ey), Y1=Math.min(h-1,Math.max(a.y1,c.y1)+ey); const rs=components(out,w,h,X0,Y0,X1,Y1,1,true);
+    rs.forEach(r=>{ if(r.y0<=Y0 || r.y1>=Y1 || r.y1-r.y0+1>sp*.6) return; for(let y=r.y0;y<=r.y1;y++) for(let x=r.x0;x<=r.x1;x++) if(rs.lab[(y-Y0)*rs.W+(x-X0)]===r.id){ out[y*w+x]=0; mask[y*w+x]=1; } }); }
+  return {s:out, arcs, mask}; }
+
 /* ---------- análise da páxina ---------- */
 OMR.analyze = function(gray, opt){
   opt=opt||{}; const log=opt.log||(()=>{});
@@ -155,13 +193,14 @@ OMR.analyze = function(gray, opt){
   const ang=skewAngle(b,g.w,g.h); if(Math.abs(ang)>.05){ g=rotate(g,ang); b=binarize(g); ({lt,d}=staffMetrics(b,g.w,g.h)); }
   const w=g.w, h=g.h;
   const staves=findStaves(b,w,h,lt,d);
-  const s=removeLines(b,w,h,staves,lt);
+  const s0=removeLines(b,w,h,staves,lt), RA=removeArcs(s0,w,h,staves), s=RA.s;
+  let bn=b; if(RA.mask){ bn=b.slice(); for(let i=0;i<w*h;i++) if(RA.mask[i]) bn[i]=0; }   /* coas liñas pero sen ligaduras */
   // sistemas: pentagramas unidos por unha liña vertical ao comezo
   const systems=[]; let cur=null;
   staves.forEach((S,i)=>{ const P=staves[i-1]; let joined=false;
     if(P && cur){ for(let x=Math.min(S.x0,P.x0)-2;x<=Math.min(S.x0,P.x0)+Math.max(3,d*.6) && !joined;x++){ let ok=true; for(let y=Math.round(P.bot)+1;y<Math.round(S.top);y++) if(!b[y*w+x]){ ok=false; break; } if(ok) joined=true; } }
     if(joined) cur.push(i); else { cur=[i]; systems.push(cur); } });
-  return {g, b, s, w, h, lt, d, angle:ang, staves, systems}; };
+  return {g, b, bn, s, s0, arcs:RA.arcs, w, h, lt, d, angle:ang, staves, systems}; };
 
 /* ---------- símbolos dun pentagrama ---------- */
 const DIA0 = {treble:30, treble8:30, bass:18, alto:24, tenor:22, 'french':32, soprano:28, mezzo:26, baritone:20, percussion:30}; // índice diatónico da liña inferior
@@ -176,9 +215,12 @@ function headCandidates(A, S){
   const holeIds=new Set(hc.filter(c=>c.x0>0&&c.y0>0&&c.x1<W-1&&c.y1<H-1 && c.n<=sp*sp*0.75 && (c.x1-c.x0)<sp*1.1 && (c.y1-c.y0)<sp*0.85).map(c=>c.id));
   const holeMask=new Uint8Array(W*H); if(holeIds.size) for(let i=0;i<W*H;i++) if(lab[i] && holeIds.has(lab[i])) holeMask[i]=1;
   /* tamén os ocos coas liñas aínda postas: ao borrar a liña ábrese o aro das brancas que tocan unha liña */
-  { const Bb=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let x=0;x<W;x++) Bb[y*W+x]=A.b[(y+y0)*w+x+x0]?0:1;
+  { const Bb=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let x=0;x<W;x++) Bb[y*W+x]=(A.bn||A.b)[(y+y0)*w+x+x0]?0:1;
     const hb=components(Bb,W,H,0,0,W,H,1,true), lb=hb.lab, ids=new Set(hb.filter(c=>c.x0>0&&c.y0>0&&c.x1<W-1&&c.y1<H-1 && c.n<=sp*sp*.6 && (c.x1-c.x0+1)>=sp*.3 && (c.x1-c.x0)<sp*1.0 && (c.y1-c.y0)<sp*.75 && (c.y1-c.y0+1)>=sp*.15).map(c=>c.id));
-    if(ids.size) for(let i=0;i<W*H;i++) if(lb[i] && ids.has(lb[i])) holeMask[i]=1; }
+    /* pero non se, sen liñas, o oco forma parte dun oco pechado grande (o corchete dunha corchea coa plica abaixo, partido por unha liña) */
+    const byId={}; hc.forEach(c=>byId[c.id]=c); const bigEnc=new Set(hc.filter(c=>c.x0>0&&c.y0>0&&c.x1<W-1&&c.y1<H-1 && (c.y1-c.y0)>sp*.95).map(c=>c.id));
+    const bad=new Set(); if(bigEnc.size) for(let i=0;i<W*H;i++) if(lb[i] && ids.has(lb[i]) && lab[i] && bigEnc.has(lab[i])) bad.add(lb[i]);
+    if(ids.size) for(let i=0;i<W*H;i++) if(lb[i] && ids.has(lb[i]) && !bad.has(lb[i])) holeMask[i]=1; }
   const Ff=F.map((v,i)=>v||holeMask[i]?1:0);
   const IF=integral(Ff,W,H), IS=integral(F,W,H), IH=integral(holeMask,W,H);
   const cands=[]; const step=Math.max(1,Math.round(sp/8));
@@ -275,7 +317,9 @@ OMR.readStaff = function(A, S, si, hdr){
   /* puntillo: punto redondo, enteiro dentro da zona á dereita (non un anaco doutro símbolo) */
   const isDot=(xr, yc, rest)=>{ const X0=xr+sp*.15, X1=xr+sp*(rest?1.2:1.4), Y0=yc-sp*(rest?1.4:.85), Y1=yc+sp*(rest?.6:.6);
     const cs=components(s,w,h,X0-sp*.6,Y0-sp*.6,X1+sp*.6,Y1+sp*.6,2);
-    return cs.some(k=>{ const kw=k.x1-k.x0+1, kh=k.y1-k.y0+1; return k.x0>=X0 && k.x1<=X1 && k.y0>=Y0 && k.y1<=Y1 && kw>=sp*.28 && kh>=sp*.28 && kw<=sp*.62 && kh<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && k.n>=kw*kh*.55; }); };
+    return cs.some(k=>{ const kw=k.x1-k.x0+1, kh=k.y1-k.y0+1; if(!(k.x0>=X0 && k.x1<=X1 && k.y0>=Y0 && k.y1<=Y1 && kw>=sp*.28 && kh>=sp*.28 && kh<=sp*.62)) return false;
+      if(kw<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && k.n>=kw*kh*.55) return true;
+      return kw<=sp*.8 && kh>=sp*.36 && kw/kh<1.9 && k.n>=kw*kh*.45 && k.n>=sp*sp*.12; }); };   /* puntillo co arranque fino dunha ligadura pegado */
   const clef=hdr.clef; let startX=hdr.timeEnd+sp*.4;
   // cabezas
   let heads=headCandidates(A,S).filter(c=>c.x>startX);
@@ -286,26 +330,34 @@ OMR.readStaff = function(A, S, si, hdr){
   const ev=[];
   heads.forEach(c=>{
     const hwid=c.r-c.l, cx=(c.l+c.r)/2;
-    const up=vRun(s,w,h,c.r-Math.max(2,sp*.25),c.r+Math.max(1,sp*.12),c.y,-1), dn=vRun(s,w,h,c.l-Math.max(1,sp*.12),c.l+Math.max(2,sp*.25),c.y,1);
+    /* a plica pode unirse á cabeza un pouco por riba (ou por baixo) do centro: probar tamén desde aí */
+    const best=(a,b,off)=>b.len+off>a.len? {len:b.len+off, tip:b.tip} : a;
+    const o3=Math.round(sp*.35);
+    const up=best(vRun(s,w,h,c.r-Math.max(2,sp*.25),c.r+Math.max(1,sp*.12),c.y,-1), vRun(s,w,h,c.r-Math.max(2,sp*.25),c.r+Math.max(1,sp*.12),c.y-o3,-1), o3),
+          dn=best(vRun(s,w,h,c.l-Math.max(1,sp*.12),c.l+Math.max(2,sp*.25),c.y,1), vRun(s,w,h,c.l-Math.max(1,sp*.12),c.l+Math.max(2,sp*.25),c.y+o3,1), o3);
     let stem=null; if(up.len>=sp*2.4 && up.len>=dn.len) stem={dir:1, x:c.r, tip:up.tip, len:up.len}; else if(dn.len>=sp*2.4) stem={dir:-1, x:c.l, tip:dn.tip, len:dn.len};
     // flats na armadura ou alteracións: liña vertical á esquerda que sube → non é cabeza
     if(!stem){ const lu=vRun(s,w,h,c.l-1,c.l+Math.max(2,sp*.2),c.y,-1); if(lu.len>=sp*1.6 && !c.hollow) return;
       if(c.hollow && hwid<sp*1.28){ if(hwid<sp*1.08) return;   /* blanca con plica curta (dúas voces, notas agudas): aceptala */
         { let k=0, inS=false; for(let x=Math.round(c.l-sp*.4);x<=Math.round(c.r+sp*.4);x++){ let a=0; for(let y=Math.round(c.y-sp*1.2);y<=Math.round(c.y+sp*1.2);y++) if(s[y*w+x]) a++; const isS=a>=sp*2.2; if(isS&&!inS) k++; inS=isS; } if(k>=2) return; }   /* dous trazos verticais longos: sostido ou becuadro */
         const sh=sp*1.1, rd=vRun(s,w,h,c.r-Math.max(2,sp*.25),c.r+1,c.y,1).len, lu2=vRun(s,w,h,c.l-1,c.l+Math.max(2,sp*.25),c.y,-1).len;   /* sostido/becuadro: trazos nos dous lados */
-        if(up.len>=sp*1.9 && up.len>=dn.len && rd<sh && lu2<sh && dn.len<sh) stem={dir:1, x:c.r, tip:up.tip, len:up.len};
-        else if(dn.len>=sp*1.9 && lu2<sh && rd<sh && up.len<sh) stem={dir:-1, x:c.l, tip:dn.tip, len:dn.len}; else return; } }   /* redonda: cabeza máis ancha; un oco estreito sen plica é dunha alteración */
-    let beams=0;
-    if(stem){ // bandas preto da punta, aos dous lados da plica
-      const tip=stem.tip, toward=stem.dir>0? 1:-1, ya=tip, yb=tip+toward*Math.min(stem.len-sp*.8, sp*2.6), th=Math.max(2,Math.round(sp*.28));
-      const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=stem.x+off*sp; if(x<0||x>=w) continue; cnt.push(bands(s,w,x,ya,yb,th)); }
-      beams=Math.min(3, Math.max(0,...cnt)); }
+        if(up.len>=sp*1.9 && rd<sh && lu2<sh && (dn.len<sh || up.len>=sp*2.2)) stem={dir:1, x:c.r, tip:up.tip, len:up.len};
+        else if(dn.len>=sp*1.9 && lu2<sh && rd<sh && (up.len<sh || dn.len>=sp*2.2)) stem={dir:-1, x:c.l, tip:dn.tip, len:dn.len}; else return; } }   /* redonda: cabeza máis ancha; un oco estreito sen plica é dunha alteración */
+    const beamsOf=st=>{ // bandas preto da punta, aos dous lados da plica
+      const tip=st.tip, toward=st.dir>0? 1:-1, ya=tip, yb=tip+toward*Math.min(st.len-sp*.8, sp*2.6), th=Math.max(2,Math.round(sp*.28));
+      const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w) continue; cnt.push(bands(s,w,x,ya,yb,th)); }
+      return Math.min(3, Math.max(0,...cnt)); };
+    let beams=stem? beamsOf(stem) : 0;
     let dur = c.hollow ? (stem?'h':'w') : (['q','8','16','32'][beams]||'32');
+    /* cabeza compartida por dúas voces: plica cara arriba e outra cara abaixo */
+    let stem2=null, dur2=null;
+    if(stem){ if(stem.dir>0 && dn.len>=sp*2.4) stem2={dir:-1, x:c.l, tip:dn.tip, len:dn.len}; else if(stem.dir<0 && up.len>=sp*2.4) stem2={dir:1, x:c.r, tip:up.tip, len:up.len}; }
+    if(stem2){ const b2=beamsOf(stem2); dur2 = c.hollow ? 'h' : (['q','8','16','32'][b2]||'32'); }
     // puntillo: punto pequeno á dereita
     let dot=isDot(c.r, c.y)?1:0;
     const hm=(c.b-c.t+1)/sp, yc=(hm>=.8&&hm<=1.2)? (c.y+(c.t+c.b)/2)/2 : c.y;   /* centro da cabeza: a media co rectángulo de tinta corrixe o desenfoque */
     const pos=Math.round((S.bot-yc)/(sp/2)), dia=(DIA0[clef]||30)+pos;
-    ev.push({k:'n', x:cx, l:c.l, r:c.r, y:c.y, pos, dia, step:STEPS[((dia%7)+7)%7], oct:Math.floor(dia/7), dur, dots:dot, stem, beams, hollow:c.hollow, conf: c.dens });
+    ev.push({k:'n', x:cx, l:c.l, r:c.r, y:c.y, pos, dia, step:STEPS[((dia%7)+7)%7], oct:Math.floor(dia/7), dur, dots:dot, stem, beams, stem2, dur2, hollow:c.hollow, conf: c.dens });
   });
   // alteracións: compoñente á esquerda dunha cabeza
   ev.forEach(e=>{ const comps=components(s,w,h,e.l-sp*2.6,e.y-sp*2.6,e.l+sp*.2,e.y+sp*2.6,Math.round(sp*sp*.12));
@@ -347,6 +399,11 @@ OMR.readStaff = function(A, S, si, hdr){
     let hit=0, n=0; for(let k=1;k<10;k++){ const x=Math.round(a.stem.x+(c.stem.x-a.stem.x)*k/10), y=a.stem.tip+(c.stem.tip-a.stem.tip)*k/10; let any=0;
       for(let dy=-Math.round(sp*.35);dy<=Math.round(sp*.35);dy++) if(s[(Math.round(y)+dy)*w+x]){ any=1; break; } hit+=any; n++; }
     if(hit>=n*.9) a.beamNext=true; }
+  /* ligaduras de unión: un arco que vai dunha cabeza a outra á mesma altura (ou ao final do sistema) */
+  (A.arcs||[]).forEach(a=>{ if(a.y1<S.top-sp*3 || a.y0>S.bot+sp*3) return;
+    const nearY=e=>Math.min(Math.abs(e.y-a.y0),Math.abs(e.y-a.y1))<sp*1.3;
+    const L=ns.filter(e=>a.x0>=e.l-sp*.3 && a.x0<=e.r+sp*1.6 && nearY(e)), R=ns.filter(e=>a.x1>=e.l-sp*1.6 && a.x1<=e.r+sp*.3 && nearY(e));
+    L.forEach(e1=>{ const e2=R.find(e=>e!==e1 && e.x>e1.x && e.pos===e1.pos); if(e2 || (!R.length && a.x1>=S.x1-sp*2)) e1.tie=true; }); });
   const edges=[startX, ...BL.map(g=>(g.x0+g.x1)/2)]; if(edges[edges.length-1] < S.x1-sp*2) edges.push(S.x1);
   const meas=[]; for(let i=0;i+1<edges.length;i++){ const L=ev.filter(e=>e.x>edges[i] && e.x<edges[i+1]); meas.push({x0:edges[i], x1:edges[i+1], ev:L}); }
   return {clef, hdr, bars:BL, meas: meas.filter(m=>m.x1-m.x0>sp*1.5) }; };
@@ -383,11 +440,13 @@ OMR.transcribe = function(pages, conf){
   const parts=Array.from({length:nStaves},()=>[]), parts2=Array.from({length:nStaves},()=>[]), flags=[], boxes=[];
   const sumOf=L=>L.reduce((a,n)=>a+BEATS[n.dur]*(n.dots?1.5:1),0);
   const build=(evs,k)=>{ const L=[];
+    /* un silencio de redonda é o compás enteiro: se hai notas nesa voz, era outra cousa (anaco de ligadura sobre unha liña) */
+    if(evs.some(e=>e.k==='n')) evs=evs.filter(e=>!(e.k==='r' && e.dur==='w'));
     evs.forEach(e=>{ if(e.k==='r') L.push({rest:true, dur:e.dur, dots:e.dots, omr:e.conf<.75?'?':undefined});
       else { if(e.pos!=null){ const dia=(DIA0[clefs[k]]||30)+e.pos; e.step=STEPS[((dia%7)+7)%7]; e.oct=Math.floor(dia/7); }   /* clave votada entre todos os sistemas */
         // acordes: cabezas coa mesma plica (o puntillo pode verse só nunha delas)
         const prev=L[L.length-1]; if(prev && !prev.rest && prev._x!=null && Math.abs(prev._x-e.x)<e.r-e.l && prev.dur===e.dur){ (prev.chord=prev.chord||[]).push({step:e.step,oct:e.oct,acc:e.acc||null}); prev.dots=Math.max(prev.dots||0,e.dots||0); return; }
-        L.push({rest:false, step:e.step, oct:e.oct, acc:e.acc||null, dur:e.dur, dots:e.dots, _x:e.x, omr: e.conf<.86?'?':undefined}); } });
+        L.push({rest:false, step:e.step, oct:e.oct, acc:e.acc||null, dur:e.dur, dots:e.dots, tie:!!e.tie, _x:e.x, omr: e.conf<.86?'?':undefined}); } });
     /* silencio de redonda só no compás: compás enteiro de silencio (en calquera compás) */
     if(L.length===1 && L[0].rest && L[0].dur==='w' && !L[0].dots && Math.abs(cap-4)>1e-6) return [];
     L.forEach(n=>delete n._x); return L; };
@@ -396,11 +455,18 @@ OMR.transcribe = function(pages, conf){
       z.R.forEach((r,k)=>{ if(k>=nStaves) return; const M=r.meas[m], S=pages[z.pi].staves[z.sys[k]], ev=M?M.ev:[];
         let L=build(ev,k), L2=null; const ok=L=>!L.length || Math.abs(sumOf(L)-cap)<1e-6;
         /* dúas voces no mesmo pentagrama: plicas cara arriba (voz 1) e cara abaixo (voz 2) */
-        if(!ok(L) && ev.some(e=>e.stem&&e.stem.dir>0) && ev.some(e=>e.stem&&e.stem.dir<0)){
+        const dual=ev.some(e=>e.stem2);
+        if((!ok(L) || dual) && ((ev.some(e=>e.stem&&e.stem.dir>0) && ev.some(e=>e.stem&&e.stem.dir<0)) || dual)){
           const mid=(S.top+S.bot)/2, isV2=e=> e.k==='n' ? !!(e.stem && e.stem.dir<0) : e.y>mid+S.sp*.6;
-          ev.forEach(e=>{ if(e.k!=='n' || !isV2(e)) return; const o=ev.find(q=>q.k==='n' && !isV2(q) && Math.abs(q.x-e.x)<S.sp*1.2 && q.dur===e.dur); if(o) e.dots=Math.max(e.dots||0,o.dots||0); });   /* o puntillo vese nunha voz e non na outra */
-          const A1=build(ev.filter(e=>!isV2(e)),k), A2=build(ev.filter(isV2),k);
+          /* as cabezas con dúas plicas van ás dúas voces, cada unha coa súa figura */
+          const up=e=>e.stem2? Object.assign({},e,e.stem.dir>0?{}:{stem:e.stem2, dur:e.dur2, stem2:null}) : e, down=e=>e.stem2? Object.assign({},e,e.stem.dir<0?{}:{stem:e.stem2, dur:e.dur2, stem2:null}) : e;
+          const ev1=ev.filter(e=>e.stem2 || !isV2(e)).map(up), ev2=ev.filter(e=>e.stem2 || isV2(e)).map(down);
+          ev2.forEach(e=>{ if(e.k!=='n') return; const o=ev1.find(q=>q.k==='n' && Math.abs(q.x-e.x)<S.sp*1.2 && q.dur===e.dur); if(o) e.dots=Math.max(e.dots||0,o.dots||0); });   /* o puntillo vese nunha voz e non na outra */
+          const A1=build(ev1,k), A2=build(ev2,k);
           if(ok(A1) && ok(A2) && A1.length && A2.length){ L=A1; L2=A2; } }
+        /* puntillo perdido: se ao compás lle falta xusto o valor do puntillo dunha única figura, póñselle (en laranxa, dubidoso) */
+        const fixDot=X=>{ if(!X || ok(X)) return; const miss=cap-sumOf(X); if(miss<=0) return; const c=X.filter(n=>!n.dots && Math.abs(BEATS[n.dur]/2-miss)<1e-6); if(c.length===1){ c[0].dots=1; c[0].omr='?'; } };
+        fixDot(L); fixDot(L2);
         if(!ok(L) || (L2 && !ok(L2))) bad=true;
         parts[k].push(L); parts2[k][parts[k].length-1]=L2||undefined;
         if(M) boxes.push({m:mi, k, page:z.pi, x0:M.x0, x1:M.x1, y0:S.top, y1:S.bot, sp:S.sp}); });

@@ -25,13 +25,13 @@ node debug.js fixtures/f02-escaner.jpg saida.png   # imaxe co que ve o recoñece
 ```
 Regra: un cambio no motor só se sube se non empeora **limpa** nin **escaner** (notas, armadura, compás, compases).
 
-## Estado (0.16, 10 partituras)
+## Estado (0.17, 10 partituras)
 | tipo | armadura | compás | notas |
 |---|---|---|---|
 | limpa | 100 % | 90 % | 96,5 % |
 | escaner | 100 % | 90 % | 96,8 % (0.14: 89,2) |
-| foto | 100 % | 60 % | 69,1 % (0.14: 19,6) |
-| fotodura | 100 % | 10 % | 57,4 % (0.14: 19,8) |
+| foto | 100 % | 60 % | 70,7 % (0.14: 19,6) |
+| fotodura | 100 % | 30 % | 59,7 % (0.14: 19,8) |
 
 Comprobado tamén con outras 10 partituras sen usar para axustar (`make-fixtures.js 20` → f11–f20): escaner 91,7 → 95,7 %, foto 13 → 64 %, fotodura 11 → 57 %, limpa igual.
 O compás das fotos dedúcese das figuras lidas (a persoa confírmao antes de transcribir).
@@ -40,4 +40,4 @@ Que cambiou en 0.15: liñas de pentagrama grises/desenfocadas detectadas con med
 Falta para o 80 % en foto: corcheas que se perden, altura −1 en fotos desenfocadas con liñas negras grosas, perspectiva/curvatura (as probas aínda non a levan).
 
 ### Partitura real (0.16): coro SATB de 4 páxinas (LilyPond, 5 bemoles, 6/8, letra, cifrado, dúas voces por pentagrama)
-Estrutura 100 %: 16 pentagramas por páxina, 4 por sistema, claves sol / sol / sol 8 / fa, 5 bemoles nas 64 cabeceiras, 6/8 e os 92 compases. Notas: ~52 % dos compases cadran enteiros en todas as voces (antes 0: non vía o baixo nin a armadura). Non se sube ao repositorio (dereitos da canción); para probar outra real, pasar o PDF a PNG con `pdftoppm -scale-to-x 2800 -scale-to-y -1 -gray -png obra.pdf p` e ler con `OMR.analyze` + `OMR.transcribe`.
+Estrutura 100 %: 16 pentagramas por páxina, 4 por sistema, claves sol / sol / sol 8 / fa, 5 bemoles nas 64 cabeceiras, 6/8 e os 92 compases. Compases que cadran en todas as voces: 0.15 → 0; 0.16 → 52 %; 0.17 → 87 % no navegador (12 marcados de 92) e 95 % coa imaxe de pdftoppm. Non se sube ao repositorio (dereitos da canción); para probar outra real, pasar o PDF a PNG con `pdftoppm -scale-to-x 2800 -scale-to-y -1 -gray -png obra.pdf p` e ler con `OMR.analyze` + `OMR.transcribe`.
