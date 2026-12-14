@@ -37,11 +37,12 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - Liñas de pentagrama débiles (fotos): `binarize` busca tramos horizontais máis escuros ca o papel de enriba e de embaixo (media horizontal, contraste ∝ luz) e só os engade se faltan >15 % (as páxinas ben impresas quedan iguais); `b.lines` garda eses indicios para medir os extremos do pentagrama. Xiro bilineal.
 - Coro e piano: chave/corchete do sistema ignorado na cabeceira; `treble8` = sol con 8 (tenor: parte con `oct:-1`); 4 pentagramas sol/sol/sol8/fa → partes de voz SATB; dúas voces nun pentagrama sepáranse polas plicas (arriba → `measures`, abaixo → `measures2`); redonda soa = compás enteiro (baleiro). Os PDF ábrense a ~2800 px de ancho (escala ata ×5).
 - 0.17: `removeArcs` borra ligaduras e reguladores (trazos finos e longos) en `s` e `bn` (imaxe con liñas sen ligaduras) e garda `A.arcs` → `tie` nas notas; cabezas con dúas plicas (`stem2`/`dur2`) van ás dúas voces; `fixDot` pon o puntillo que falta se só hai unha figura posible. Do PDF lense con PDF.js o título, autores, tempo e nomes (`scanMeta`); `guessInsts` decide o instrumento de cada pentagrama polos nomes (gl/es/ca/eu/en/it/de) ou polas claves.
+- 0.19: compás lido das cifras (`OMR.readTime`: cada metade do compás → cifras recortadas → modelo máis próximo nunha grade 10×14 entre as fontes Bravura/Gonville/Petaluma, táboa `DIGITS` xerada con `tests/omr/make-digits.js`); votado entre pentagramas; se non se le con seguridade non se adiviña e úsase o deducido das figuras. `transcribe` devolve `timeSrc` ('cifras'|'figuras'|'conf').
 - Maquetación: `P.layout.gap` (entre pentagramas), `sgap` (entre sistemas), `bars` (auto|group|system|staff). Unión entre pentagramas: `p.brace` (chave) ou `p.link` (bracket|square|line|''); sen ningún `link` definido, comportamento antigo (chave no piano e corchete no resto).
 - Banco de probas e instrucións en `tests/omr/README.md`. Validar tamén con f11–f20 (`make-fixtures.js 20`) para non axustar en exceso. Non subir cambios do motor que empeoren limpa ou escaner.
 
 ## Probas
 - Os CDN poden estar bloqueados no contorno de probas: instalar as mesmas versións con npm e servilas con `page.route`; servir a app por http (non file://) e lanzar node con `LANG=C.UTF-8` (sen iso as descargas con acentos chámanse «download»).
 
-## Estado (0.18)
+## Estado (0.19)
 Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime).

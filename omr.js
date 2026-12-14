@@ -499,6 +499,35 @@ OMR.readStaff = function(A, S, si, hdr){
   const meas=[]; for(let i=0;i+1<edges.length;i++){ const L=ev.filter(e=>e.x>edges[i] && e.x<edges[i+1]); meas.push({x0:edges[i], x1:edges[i+1], ev:L}); }
   return {clef, hdr, bars:BL, meas: meas.filter(m=>m.x1-m.x0>sp*1.5) }; };
 
+/* ---------- cifras do compás ---------- */
+/* modelos das cifras 0–9 (Bravura, Gonville, Petaluma) xerados con tests/omr/make-digits.js: «ancho/alto:grade 10×14 de tinta 0–9» */
+const DIGITS={"0":["0.85:00288882000289449820179711797159950059958993003997999200299999920029999992002999999200299989930049975995006995179811897102896698200028997200","0.86:00257752000276116720179400597159920039937992002996899200299799920029999992002999899200299779920029965992003993179400597102761177200025665100","0.69:00588884000598107930199300398059800008937950000695992000059799200003979920000299992000029769500004963980000694079500199102993069400038977300"],"1":["0.57:00059999500028999960016999996004999999602887999960584599996085059999602005999960000599996000059999600005999960000599996000269999720489999998","0.59:00069999300039999950018899995006859999502815999950820599995030059999500005999950000599995000059999500005999950000599995000289999820389999998","0.35:00014788734568999998444545999900000399990000039999000003999900000499970000069996000006999600000699960000069996000006999600002899940000288772"],"2":["0.78:02568764102762258962796200699699971059999998206999799601899825520699850000398630001473100002684210041799997537599999999688568999839300599840","0.75:01568863001698579850399822898228981069950452006995000002898200000599500002798400015863200005843200003878986436799999999797778999725100258720","0.82:00379830000399998100386324820086000061007100027000100007400000005810000005930000003950000001860000010696520028399999779759546899724400024310"],"3":["0.75:02699974002882259950898600799389990069964997018993022127985000368993000001379971034101899659960069999999006999999600899759952599720599998510","0.67:01568865105897579972999601799889950069993651017996000227985100059983000000069961011002899637610049998995004999999501799847834799720156886510","0.66:67777777789999999997222222278200000059300000059400000059820000059999400029978993001520148400000001845100000492984223596059999996100368974000"],"4":["0.85:00079993000018997100002998320000499527000069827700018837970004952997002871299700583029970088777999772222499822000029970000015999410006999993","0.82:00059998200005999500000799611000189825500039823850005833895000650799500471099950162009995057555999746666699985000009995000003999710002899997","0.61:00001500000000550000000381000000184022000056003300038100330018400034148999888998876667874110000053000000005300000000530000000053000000005100"],"5":["0.72:39986679605999999950699999972067235321006512222000675789862067102799712100039995267401799889982079999999217998999613999558833799610489998510","0.69:39766666873999999995388999983046233332006325643100677668961022000289830000006997022000399948830039999996006998899503899515866998300036886300","0.70:00000023580001789998000599985200188220000049600000004998510000489996000000149910000000692000000048002200018500997568710099999820003688510000"],"6":["0.78:00268688400279416982179713999559950289837995003530999514531099978999619999318995999710599889950039996995003999289700599703883279820038889730","0.78:00036765200158522872059810599638960049956995001551899522200099987685109999303983899710299859970028992897002999059820299601585259610003787510","0.76:00003798200016999940006985342004972000001871000000493000000077000145519300399996800398546970178200288429300276597624589328999999500279986300"],"7":["0.80:21799510167699996139999999977885379999966001588793300002278100000059500000059920000028971000027995000006999300002899920000599982000059997000","0.74:55799620039999998458954899998771036664751000001681000000596000000699300000399610000399820000069970000039995000005999500001799930000299992000","0.82:84000001553862025996014677798000000079300000059500000009810000005940000001881000000495000000079100000029700000005950000000792000000187000000"],"8":["0.78:02589973002773225851795000049399600002959986300593799996586127999999510499999995385358999786000279989300003997950000299568410169711697679620","0.81:00368852000387336830189500288139972007933999820793279998587205999999503856999983881136999897000179998810003998595000289516853368510146886300","0.56:00368730000599999400696101670095000018109100003700963224870049999999710399866996188400049958100000788810000285996223597069999996100589752000"],"9":["0.80:03897862003897159720799502897199930079949994017996899503999759982699981699968997013541799703641079953899317982599933995028961696100378685100","0.78:00377751001585159610599202895089920079839992007996899200799838940289990157677999000122499915510059975994006983699501895027822585100256863000","0.56:00479985000598889961495100259565000000696600000389397433697805999995470025552064000000028220000006507100005820940137940069889830001699610000"]};
+const DIG=Object.entries(DIGITS).flatMap(([k,L])=>L.map(t=>{ const [a,g]=t.split(':'); return {k:+k, a:+a, g:Array.from(g,c=>+c/9)}; }));
+function digitGrid(s,w,x0,y0,x1,y1){ const bw=x1-x0+1, bh=y1-y0+1, g=[];
+  for(let j=0;j<14;j++) for(let i=0;i<10;i++){ let n=0,t=0; const ya=Math.floor(y0+j*bh/14), yb=Math.max(ya+1,Math.ceil(y0+(j+1)*bh/14)), xa=Math.floor(x0+i*bw/10), xb=Math.max(xa+1,Math.ceil(x0+(i+1)*bw/10));
+    for(let y=ya;y<yb;y++) for(let x=xa;x<xb;x++){ t++; if(s[y*w+x]) n++; } g.push(n/t); }
+  return g; }
+/* recoñecer unha cifra: o modelo máis próximo (forma e proporción); conf = distancia ao segundo díxito distinto */
+function readDigit(s,w,x0,y0,x1,y1){ const g=digitGrid(s,w,x0,y0,x1,y1), a=(x1-x0+1)/(y1-y0+1), best={};
+  DIG.forEach(T=>{ let e=0; for(let i=0;i<140;i++){ const v=g[i]-T.g[i]; e+=v*v; } e=e/140+.5*(a-T.a)*(a-T.a); if(best[T.k]==null || e<best[T.k]) best[T.k]=e; });
+  const L=Object.entries(best).sort((p,q)=>p[1]-q[1]); return {d:+L[0][0], e:L[0][1], m:L[1][1]-L[0][1]}; }
+/* número dunha metade do compás (unha ou dúas cifras, p. ex. 12) */
+function readNumber(A, S, box, ya, yb){ const {s,w}=A, sp=S.sp;
+  const cs=components(s,w,A.h,box.x0-2,ya,box.x1+3,yb,Math.max(3,Math.round(sp*sp*.08))).filter(c=>(c.y1-c.y0)>=sp*.6);
+  if(!cs.length) return null;
+  let x0=Math.min(...cs.map(c=>c.x0)), x1=Math.max(...cs.map(c=>c.x1)), y0=Math.min(...cs.map(c=>c.y0)), y1=Math.max(...cs.map(c=>c.y1));
+  const hh=y1-y0+1; if(hh<sp*1.2 || hh>sp*2.8) return null;
+  /* dúas cifras: máis ancho ca alto → partir pola columna con menos tinta no medio */
+  const parts=[]; if((x1-x0+1)>hh*1.12){ let bx=-1, bn=1e9; for(let x=Math.round(x0+(x1-x0)*.3);x<=Math.round(x0+(x1-x0)*.7);x++){ let n=0; for(let y=y0;y<=y1;y++) if(s[y*w+x]) n++; if(n<bn){ bn=n; bx=x; } }
+    parts.push([x0,bx-1],[bx+1,x1]); } else parts.push([x0,x1]);
+  const tight=(xa,xb)=>{ let a=y1, b=y0, l=xb, r=xa; for(let y=y0;y<=y1;y++) for(let x=xa;x<=xb;x++) if(s[y*w+x]){ if(y<a) a=y; if(y>b) b=y; if(x<l) l=x; if(x>r) r=x; } return r>=l? [l,a,r,b] : null; };
+  let v=0, conf=1e9; for(const [xa,xb] of parts){ const t=tight(xa,xb); if(!t) return null; const D=readDigit(s,w,...t); if(OMR._dbgDig) OMR._dbgDig(D,t); if(D.e>.15 || (D.e>.1 && D.m<.015)) return null;   /* borrosa ou dubidosa: mellor non ler */ v=v*10+D.d; conf=Math.min(conf,D.m); }
+  return {v, conf}; }
+OMR.readTime = function(A, S, box){ if(!box) return null; const sp=S.sp, mid=(S.top+S.bot)/2;
+  const n=readNumber(A,S,box,Math.round(S.top-sp*.7),Math.round(mid)), d=readNumber(A,S,box,Math.round(mid)+1,Math.round(S.bot+sp*.7));
+  if(!n || !d || n.v<1 || n.v>32 || ![1,2,4,8,16,32].includes(d.v)) return null;
+  return {num:n.v, den:d.v, conf:Math.min(n.conf,d.conf)}; };
+
 /* ---------- partitura enteira ---------- */
 const BEATS={w:4,h:2,q:1,'8':.5,'16':.25,'32':.125};
 const evBeats=e=>BEATS[e.dur]*(e.dots?1.5:1);
@@ -514,9 +543,11 @@ OMR.transcribe = function(pages, conf){
   const vote=a=>{ const c={}; a.forEach(v=>c[v]=(c[v]||0)+1); return Object.entries(c).sort((x,y)=>y[1]-x[1] || Math.abs(+y[0]||0)-Math.abs(+x[0]||0))[0]?.[0]; };   /* empate: mellor a lectura con alteracións */
   const fifths = conf.key!=null ? conf.key : +vote(staffReads.flatMap(z=>z.R.map(r=>r.hdr.fifths)));
   const clefs = conf.clefs || Array.from({length:nStaves},(_,k)=>vote(staffReads.map(z=>z.R[k]&&z.R[k].clef).filter(Boolean))||'treble');
-  // compás: o confirmado ou a suma máis frecuente dos compases
-  let time=conf.time;
-  if(!time){ const sums=staffReads.flatMap(z=>z.R.flatMap(r=>r.meas).map(m=>m.ev.reduce((a,e)=>a+evBeats(e),0))).map(v=>Math.round(v*4)/4);
+  // compás: o confirmado, o lido das cifras (votado entre pentagramas) ou a suma máis frecuente dos compases
+  let time=conf.time, timeSrc=time?'conf':null;
+  if(!time){ const rd=staffReads.flatMap(z=>z.R.map((r,k)=>r.hdr.time? OMR.readTime(pages[z.pi], pages[z.pi].staves[z.sys[k]], r.hdr.time) : null)).filter(Boolean);
+    const v=vote(rd.map(t=>t.num+'/'+t.den)); if(v){ time=v.split('/').map(Number); timeSrc='cifras'; } }
+  if(!time){ timeSrc='figuras'; const sums=staffReads.flatMap(z=>z.R.flatMap(r=>r.meas).map(m=>m.ev.reduce((a,e)=>a+evBeats(e),0))).map(v=>Math.round(v*4)/4);
     const best=+vote(sums.filter(v=>v>0)) || 4; time = {4:[4,4],3:[3,4],2:[2,4],1.5:[3,8],6:[6,4],2.5:[5,8],3.5:[7,8],4.5:[9,8],5:[5,4]}[best] || [best*4/4,4];
     /* 3/4 ou 6/8: en 6/8 as corcheas van unidas de tres en tres; en 3/4, de dúas, catro ou seis */
     if(best===3){ let three=0, other=0;
@@ -562,7 +593,7 @@ OMR.transcribe = function(pages, conf){
         parts[k].push(L); parts2[k][parts[k].length-1]=L2||undefined;
         if(M) boxes.push({m:mi, k, page:z.pi, x0:M.x0, x1:M.x1, y0:S.top, y1:S.bot, sp:S.sp}); });
       if(bad) flags.push(mi); } });
-  return {fifths, time, clefs, parts, parts2, flags, boxes, nStaves}; };
+  return {fifths, time, timeSrc, clefs, parts, parts2, flags, boxes, nStaves}; };
 
 OMR.helpers={dewarp, traceStaves, binarize, staffMetrics, findStaves, removeLines, components, resample, rotate, skewAngle, classifyHeader, barlines, headCandidates, BEATS};
 if(typeof module!=='undefined' && module.exports) module.exports=OMR; else root.OMR=OMR;

@@ -36,7 +36,9 @@ Regra: un cambio no motor só se sube se non empeora **limpa** nin **escaner** (
 
 Comprobado tamén con outras 10 partituras sen usar para axustar (`make-fixtures.js 20` → f11–f20): escaner 91,7 → 95,7 %, foto 13 → 64 %, fotodura 11 → 57 %, limpa igual.
 Páxina curvada (0.18): `dewarp` segue cada pentagrama en franxas de ~3 espazos (polinomio suave por pentagrama, descartando franxas que se afastan), estira só en vertical e despois corrixe a inclinación das plicas e barras (`verticalShear`). Non se aplica se as liñas xa están rectas (desvío < 0,4 espazos): limpa, escaner e foto quedan idénticas. Validación f11–f20: curva 0 → 84,5 %, o resto igual.
-O compás das fotos dedúcese das figuras lidas (a persoa confírmao antes de transcribir).
+O compás lese das cifras (0.19, `OMR.readTime`); se non se poden ler, dedúcese das figuras (a persoa confírmao antes de transcribir). Os modelos das cifras xéranse con `LANG=C.UTF-8 node make-digits.js` (precisa o servidor da app).
+
+0.19 (20 partituras, f01–f20), compás correcto: limpa 85 → 100 %, escaner 85 → 100 %, foto 65 → 95 %, fotodura 35 → 90 %, curva 75 → 95 %; notas iguais ou algo mellor. Nova liña `estrutura` no resumo (compases, armadura, compás e clave á vez).
 
 Que cambiou en 0.15: liñas de pentagrama grises/desenfocadas detectadas con media horizontal e contraste co papel de enriba e de embaixo (só se engaden se faltan moitas); xiro bilineal; pentagramas aínda que haxa unha «liña» falsa no medio; extremos do pentagrama aínda que as liñas estean entrecortadas; altura co centro da cabeza; bemoles só con barriga; clave partida ao borrar liñas.
 Falta para o 80 % en foto: corcheas que se perden, altura −1 en fotos desenfocadas con liñas negras grosas, perspectiva/curvatura (as probas aínda non a levan).

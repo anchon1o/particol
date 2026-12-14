@@ -33,7 +33,7 @@ for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.sp
     if((x.a||'')!==(y.acc||'')) err('alteración '+(x.a||'·')+'→'+(y.acc||'·'));
     if(x.d!==y.dur) err('figura '+x.d+'→'+y.dur); if((x.dt||0)!==(y.dots||0)){ err('puntillo '+(x.dt||0)+'→'+(y.dots||0)); if(process.env.WHERE) console.log('   puntillo',f,'c.'+(m+1),'nota',j+1,y.step+y.oct,y.dur); } }); }
   const acc=Math.max(0,1-ed/len), keyOk=T.fifths===KEYF[truth.key], timeOk=T.time[0]===truth.time[0]&&T.time[1]===truth.time[1], clefOk=T.clefs[0]===truth.clef, mOk=P.length===truth.measures.length;
-  add(kind+' notas',len-ed>0?len-ed:0,len); add(kind+' compases',mOk?1:0,1); add(kind+' armadura',keyOk?1:0,1); add(kind+' compás',timeOk?1:0,1); add(kind+' clave',clefOk?1:0,1);
+  add(kind+' notas',len-ed>0?len-ed:0,len); add(kind+' compases',mOk?1:0,1); add(kind+' armadura',keyOk?1:0,1); add(kind+' compás',timeOk?1:0,1); add(kind+' clave',clefOk?1:0,1); add(kind+' estrutura',(mOk&&keyOk&&timeOk&&clefOk)?1:0,1);   /* compases, armadura, compás e clave á vez */
   console.log(`${f.padEnd(16)} ${String(ms).padStart(5)} ms · pent ${A.staves.length} · comp ${P.length}/${truth.measures.length}${mOk?'':'✗'} · arm ${T.fifths}/${KEYF[truth.key]}${keyOk?'':'✗'} · ${T.time.join('/')}${timeOk?'':'✗('+truth.time.join('/')+')'} · ${T.clefs[0]}${clefOk?'':'✗'} · notas ${(acc*100).toFixed(0)}% · alturas ${pitchN?(pitchOk/pitchN*100).toFixed(0):'-'}% · ritmo ${len?(durOk/len*100).toFixed(0):'-'}% · d=${A.d.toFixed(1)} giro ${A.angle.toFixed(2)}°`);
   if(process.env.DEBUG){ for(let m=0;m<Math.min(4,truth.measures.length);m++) console.log('   ', m+1, 'ben:', truth.measures[m].map(tok).join(' '), ' | lido:', (P[m]||[]).map(tokP).join(' ')); }
 }
