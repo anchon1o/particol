@@ -36,6 +36,7 @@ Orde de traballo do OMR que pediu Antonio (2026-12-11): 1) endereitar; 2) estrut
 | 2026-10-10 | 0.9.1 | Silencio de redonda colgado da 4.ª liña |
 | 2026-10-11 | 0.10 | Formato .ptc; atril con PDF, anotacións e paso de páxina |
 | 2026-10-11 | 0.11 | Biblioteca local, listas de repertorio, atril compartido |
+| 2026-12-15 | 0.21 🧪 | Compás C (compasillo) e ¢ (partido) en Particol: elíxense en «Nova partitura» e no diálogo do compás (C → 4/4, ¢ → 2/2; ao cambiar as cifras quítase o símbolo), débuxanse na partitura, saen e entran en MusicXML (`symbol="common"/"cut"`), ábrense de MuseScore e o escaneado mantenos |
 | 2026-12-15 | 0.20 🧪 | Escanear: le C e ¢, os cambios de compás a metade da obra e as barras de repetición (pasan á partitura e soan); a clave de do xa non estraga o compás (notas en fotos de proba 70,7 → 79,4 %); a revisión di por que está marcado cada compás e o resumo da estrutura amosa cambios de compás e repeticións |
 | 2026-12-14 | 0.19 🧪 | Escanear: o compás lese das cifras impresas (antes adiviñábase polas figuras e fallaba moito en fotos: 2/2 saía 4/4, 6/8 saía 3/4). Acerto do compás nas 20 partituras de proba: foto 65 → 95 %, foto dura 35 → 90 %, limpa e escáner 100 %. Na revisión da estrutura indícase «Compás lido das cifras» ou un aviso para comprobalo |
 | 2026-12-12 | 0.18 🧪 | Escanear fotos de libro: a páxina curvada cara ao lombo e a foto tirada en perspectiva endereítanse antes de ler (cada pentagrama séguese en franxas e estírase só en vertical; despois enderéitanse plicas e barras). Nas fotos de proba curvadas as notas ben lidas pasan de 0 % a 89 % e os compases de 0 a 10 de 10; os escaneados e PDF non cambian. Aviso «Páxina curvada: endereitada» ao revisar a estrutura |
@@ -47,6 +48,7 @@ Orde de traballo do OMR que pediu Antonio (2026-12-11): 1) endereitar; 2) estrut
 | 2026-12-11 | 0.12 🧪 | Revisión xeral: o diálogo «Nova partitura» xa cabe no móbil (antes non se vía «Crear»); nomes de instrumento medidos coa letra real (xa non se cortan); barra final do primeiro sistema visible; silencios grises que completan os compases a medio escribir (en negro ao imprimir); a letra xa non perde sílabas ao escribir rápido e Escape/tocar fóra gardan a sílaba (como MuseScore); aviso claro se a rede bloquea o motor de partituras; descargas máis compatibles con Safari e Firefox |
 
 ## 📱 Para probar no móbil
+- Nova partitura → Compás → C (ou ¢): debe debuxarse o símbolo; no diálogo dun compás pódese pór ¢ a metade da obra.
 - Escanear unha partitura con repeticións e un cambio de compás (ou con C/¢): o resumo da revisión debe dicilos e a partitura creada levar as barras de repetición e o novo compás.
 - Escanear unha partitura en 2/2, 6/8 ou 3/8 (foto ou PDF): na revisión da estrutura debe saír «🔢 Compás lido das cifras» co compás correcto.
 - Escanear unha foto dun libro ou caderno aberto (páxina curvada cara ao lombo, sen aplanar): debe saír «Páxina curvada: endereitada» e no panel de revisión as liñas verse rectas.

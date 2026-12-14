@@ -591,9 +591,9 @@ OMR.transcribe = function(pages, conf){
   const fifths = conf.key!=null ? conf.key : +vote(staffReads.flatMap(z=>z.R.map(r=>r.hdr.fifths)));
   const clefs = conf.clefs || Array.from({length:nStaves},(_,k)=>vote(staffReads.map(z=>z.R[k]&&z.R[k].clef).filter(Boolean))||'treble');
   // compás: o confirmado, o lido das cifras (votado entre pentagramas) ou a suma máis frecuente dos compases
-  let time=conf.time, timeSrc=time?'conf':null;
+  let time=conf.time, timeSrc=time?'conf':null, timeSym=null;
   if(!time){ const rd=staffReads.flatMap(z=>z.R.map((r,k)=>r.hdr.time? OMR.readTime(pages[z.pi], pages[z.pi].staves[z.sys[k]], r.hdr.time) : null)).filter(Boolean);
-    const v=vote(rd.map(t=>t.num+'/'+t.den)); if(v){ time=v.split('/').map(Number); timeSrc='cifras'; } }
+    const v=vote(rd.map(t=>t.num+'/'+t.den+(t.sym?'/'+t.sym:''))); if(v){ const q=v.split('/'); time=[+q[0],+q[1]]; if(q[2]) timeSym=q.slice(2).join('/'); timeSrc='cifras'; } }
   if(!time){ timeSrc='figuras'; const sums=staffReads.flatMap(z=>z.R.flatMap(r=>r.meas).map(m=>m.ev.reduce((a,e)=>a+evBeats(e),0))).map(v=>Math.round(v*4)/4);
     const best=+vote(sums.filter(v=>v>0)) || 4; time = {4:[4,4],3:[3,4],2:[2,4],1.5:[3,8],6:[6,4],2.5:[5,8],3.5:[7,8],4.5:[9,8],5:[5,4]}[best] || [best*4/4,4];
     /* 3/4 ou 6/8: en 6/8 as corcheas van unidas de tres en tres; en 3/4, de dúas, catro ou seis */
@@ -620,7 +620,7 @@ OMR.transcribe = function(pages, conf){
     if(L.length===1 && L[0].rest && L[0].dur==='w' && !L[0].dots && Math.abs(cap-4)>1e-6) return [];
     L.forEach(n=>delete n._x); return L; };
   const times={}, reps={}, why={};
-  const voteT=L=>{ const v=vote(L.filter(Boolean).map(t=>t.num+'/'+t.den)); return v? v.split('/').map(Number) : null; };
+  const voteT=L=>{ const v=vote(L.filter(Boolean).map(t=>t.num+'/'+t.den+(t.sym?'/'+t.sym:''))); if(!v) return null; const q=v.split('/'); return q[2]? [+q[0],+q[1],q.slice(2).join('/')] : [+q[0],+q[1]]; };
   staffReads.forEach((z,zi)=>{ const nm=Math.max(...z.R.map(r=>r.meas.length));
     /* pentagramas do sistema con distinto número de compases: as barras non están claras */
     const nmDiff = z.R.slice(0,nStaves).some(r=>r.meas.length!==nm);
@@ -655,7 +655,7 @@ OMR.transcribe = function(pages, conf){
         if(M) boxes.push({m:mi, k, page:z.pi, x0:M.x0, x1:M.x1, y0:S.top, y1:S.bot, sp:S.sp}); });
       if(bad) W.unshift('sum');
       if(W.length){ flags.push(mi); why[mi]=W[0]; } } });
-  return {fifths, time, timeSrc, times, reps, why, clefs, parts, parts2, flags, boxes, nStaves}; };
+  return {fifths, time, timeSrc, timeSym, times, reps, why, clefs, parts, parts2, flags, boxes, nStaves}; };
 
 OMR.helpers={dewarp, traceStaves, binarize, staffMetrics, findStaves, removeLines, components, resample, rotate, skewAngle, classifyHeader, barlines, headCandidates, BEATS};
 if(typeof module!=='undefined' && module.exports) module.exports=OMR; else root.OMR=OMR;

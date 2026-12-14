@@ -523,7 +523,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
     <p style="text-align:center">Elige plantilla y datos iniciales. Todo se puede cambiar después.</p>
     <div class="row"><label>Título</label><input type="text" id="nTitle" value="Sin título"></div>
     <div class="row"><label>Plantilla</label><select id="nTemplate"></select></div>
-    <div class="row"><label>Compás</label><div class="pair"><input type="number" id="nNum" value="4" min="1" max="32"> / <select id="nDen"><option>2</option><option selected>4</option><option>8</option><option>16</option></select></div></div>
+    <div class="row"><label>Compás</label><div class="pair"><input type="number" id="nNum" value="4" min="1" max="32"> / <select id="nDen"><option>2</option><option selected>4</option><option>8</option><option>16</option></select> <select id="nSym" title="Símbolo de compás" aria-label="Símbolo de compás"><option value="">—</option><option value="C">C</option><option value="C|">¢</option></select></div></div>
     <div class="row"><label>Tonalidad</label><select id="nKey"></select></div>
     <div class="row"><label>Anacrusa</label><div class="pair"><select id="nPick"><option value="0">sin anacrusa</option><option value="0.5">corchea</option><option value="1">negra</option><option value="1.5">negra con puntillo</option><option value="2">blanca</option><option value="3">blanca con puntillo</option></select><label class="chk"><input type="checkbox" id="nShort" checked> acortar el último compás</label></div></div>
     <div class="row"><label>Compases</label><input type="number" id="nMeasures" value="16" min="1" max="500"></div>
@@ -721,6 +721,16 @@ function grpAt(m){ const x=P.meas[m]; if(x&&x.grp) return x.grp;
   for(let i=m;i>=0;i--){ const y=P.meas[i]||{}; if(y.grpFrom) return y.grpFrom; if(y.time) return y.time.grp || defaultGrp(y.time); }
   return P.timeSig.grp || defaultGrp(P.timeSig); }
 const grpTxt = g => g.join('+');
+/* C (compasillo) e ¢ (partido): `sym` só vale con 4/4 e 2/2 respectivamente */
+const tsSym = t => t && t.sym==='C' && t.num===4 && t.den===4 ? 'C' : t && t.sym==='C|' && t.num===2 && t.den===2 ? 'C|' : '';
+const tsVF = t => tsSym(t) || (t.num+'/'+t.den);
+const tsTxt = t => ({C:'C', 'C|':'¢'})[tsSym(t)] || (t.num+'/'+t.den);
+const tsSymSel = (id, t) => `<select id="${id}" title="${tr('Símbolo de compás')}" aria-label="${tr('Símbolo de compás')}"><option value="">—</option><option value="C"${tsSym(t)==='C'?' selected':''}>C</option><option value="C|"${tsSym(t)==='C|'?' selected':''}>¢</option></select>`;
+/* enlazar símbolo ↔ cifras nun diálogo: C → 4/4, ¢ → 2/2; cambiar as cifras quita o símbolo */
+function tsSymWire(root, nId, dId, sId){ const n=root.querySelector('#'+nId), d=root.querySelector('#'+dId), sy=root.querySelector('#'+sId); if(!n||!d||!sy) return;
+  sy.onchange=()=>{ if(sy.value==='C'){ n.value=4; d.value=4; } else if(sy.value==='C|'){ n.value=2; d.value=2; } };
+  const chk=()=>{ const t={num:+String(n.value).split('+').reduce((a,b)=>a+(+b||0),0), den:+d.value, sym:sy.value}; if(sy.value && !tsSym(t)) sy.value=''; };
+  n.addEventListener('input',chk); d.addEventListener('change',chk); }
 function grpPresets(t){ const n=t.num, d=t.den, list=[defaultGrp(t)];
   const add=g=>{ if(g.reduce((a,b)=>a+b,0)===n && !list.some(x=>x.join()===g.join())) list.push(g); };
   const perm=parts=>{ const res=new Set(); const go=(rest,acc)=>{ if(!rest.length){ res.add(acc.join(',')); return; } rest.forEach((v,i)=>go(rest.filter((_,j)=>j!==i),[...acc,v])); }; go(parts,[]); return [...res].map(s=>s.split(',').map(Number)); };
@@ -870,7 +880,7 @@ function newProject(o){
   if(typeof leaveCloud==='function') leaveCloud();
   const t=TEMPLATES[o.template]; const parts=[];
   t.parts.forEach((id,i)=>parts.push(...mkParts(id, t.names&&t.names[i], o.measures)));
-  P={format:'ptc', version:4, title:o.title, composer:'', style:'estandar', tempo:o.tempo, timeSig:{num:o.num,den:o.den}, keySig:o.key,
+  P={format:'ptc', version:4, title:o.title, composer:'', style:'estandar', tempo:o.tempo, timeSig:Object.assign({num:o.num,den:o.den}, tsSym(o)?{sym:o.sym}:{}), keySig:o.key,
     meas:Array.from({length:o.measures},()=>({})), parts};
   if(o.pickup){ P.meas[0].len=o.pickup; if(o.shortenLast && o.measures>1) P.meas[o.measures-1].len=Math.max(.25, fullCap(o.measures-1)-o.pickup); }
   sel=null; range=null; view.part=-1; history=[]; future=[]; render(); refreshViewSel();
@@ -1166,7 +1176,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.20 · 2026-12-15';
+const APP_VERSION = '0.21 · 2026-12-15';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1407,8 +1417,8 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
       const st=new VF.Stave(x, topLine-40, w);
       const ST=part.staff||'';
       if(ST==='1') try{ st.setConfigForLines([{visible:false},{visible:false},{visible:true},{visible:false},{visible:false}]); }catch(e){}
-      if(firstU){ if(ST==='perc') st.addClef('percussion'); else if(ST!=='1') st.addClef(clef,'default',part.oct===-1&&clef===part.clef?'8vb':undefined); if(!ST) st.addKeySignature(key); if(m===0||mx.time) st.addTimeSignature(t.num+'/'+t.den); }
-      else { if(!ST && clefAt(p,m-1)!==clef) st.addClef(clef,'small'); if(!ST && keyAt(m-1)!==key) st.addKeySignature(key, keyAt(m-1)); if(mx.time) st.addTimeSignature(t.num+'/'+t.den); }
+      if(firstU){ if(ST==='perc') st.addClef('percussion'); else if(ST!=='1') st.addClef(clef,'default',part.oct===-1&&clef===part.clef?'8vb':undefined); if(!ST) st.addKeySignature(key); if(m===0||mx.time) st.addTimeSignature(tsVF(t)); }
+      else { if(!ST && clefAt(p,m-1)!==clef) st.addClef(clef,'small'); if(!ST && keyAt(m-1)!==key) st.addKeySignature(key, keyAt(m-1)); if(mx.time) st.addTimeSignature(tsVF(t)); }
       if((mx.rep||'').includes('s')) st.setBegBarType(VF.Barline.type.REPEAT_BEGIN);
       if((me.rep||'').includes('e')) st.setEndBarType(VF.Barline.type.REPEAT_END);
       else if(lastPiece) st.setEndBarType(VF.Barline.type.END);
@@ -1883,7 +1893,7 @@ function exportXML(){
       const pb=(P.meas[m-1]||{}).brk; if(m>0 && pb) x+=`<print ${pb==='page'?'new-page':'new-system'}="yes"/>\n`;
       const at=[]; if(m===0) at.push(`<divisions>${DIV}</divisions>`);
       if(m===0||mx.key) at.push(`<key><fifths>${FIFTHS[keyAt(m)]||0}</fifths></key>`);
-      if(m===0||mx.time){ const t=timeAt(m); at.push(`<time><beats>${t.num}</beats><beat-type>${t.den}</beat-type></time>`); }
+      if(m===0||mx.time){ const t=timeAt(m); at.push(`<time${tsSym(t)==='C'?' symbol="common"':tsSym(t)==='C|'?' symbol="cut"':''}><beats>${t.num}</beats><beat-type>${t.den}</beat-type></time>`); }
       if(m===0 && g.length>1) at.push(`<staves>${g.length}</staves>`);
       g.forEach((pi,si)=>{ const part=P.parts[pi]; if(m===0||part.clefs[m]){ const c=CLEFS[clefAt(pi,m)]; at.push(`<clef${g.length>1?` number="${si+1}"`:''}><sign>${c.sign}</sign><line>${c.line}</line>${part.oct===-1&&clefAt(pi,m)===part.clef?'<clef-octave-change>-1</clef-octave-change>':''}</clef>`); } });
       if(at.length) x+=`<attributes>${at.join('')}</attributes>\n`;
@@ -2011,7 +2021,7 @@ function importXML(txt){
         const tag=el.tagName;
         if(tag==='attributes'){ const d=T(el,'divisions'); if(d) divisions=+d;
           const f=T(el,'key fifths'); if(f!==null){ const k=KEY_OF_FIFTHS[+f]||'C'; if(mi===0) keySig=k; else if(pi===0 && k!==curKey) meas[mi].key=k; curKey=k; }
-          const b=T(el,'time beats'), bt=T(el,'time beat-type'); if(b&&bt){ const t={num:+b,den:+bt}; if(mi===0) time=t; else if(pi===0) meas[mi].time=t; }
+          const b=T(el,'time beats'), bt=T(el,'time beat-type'); if(b&&bt){ const t={num:+b,den:+bt}, tsy=(el.querySelector('time')||{getAttribute:()=>null}).getAttribute('symbol'); if(tsy==='common') t.sym='C'; else if(tsy==='cut') t.sym='C|'; if(t.sym && !tsSym(t)) delete t.sym; if(mi===0) time=t; else if(pi===0) meas[mi].time=t; }
           kids(el,'clef').forEach(c=>{ const n=parseInt(c.getAttribute('number')||'1',10)-1, l=local[n]; if(!l) return; const sign=T(c,'sign'), line=T(c,'line');
             const cl = sign==='F'?'bass' : sign==='C'? ({'1':'soprano','2':'mezzo-soprano','4':'tenor','5':'baritone-c'}[line]||'alto') : sign==='percussion'?'percussion' : sign==='G'&&line==='1'?'french' : 'treble';
             if(mi===0){ l.clef=cl; if(T(c,'clef-octave-change')==='-1') l.oct=-1; } else if(cl!==clefAt0(l,mi)) l.clefs[mi]=cl; });
@@ -2158,7 +2168,7 @@ function importMSCX(txt, fname){
         Array.from(ve.children).forEach(el=>{ const tag=el.tagName;
           if(tag==='KeySig'){ const k=tx(el,'concertKey') ?? tx(el,'accidental') ?? tx(el,'key'); if(k!==null){ const ks=KEY_OF_FIFTHS[+k]||'C';
               if(mi===0 && pos===0){ if(first) keySig=ks; } else if(first && ks!==curKey) meas[mi].key=ks; curKey=ks; } }
-          else if(tag==='TimeSig'){ const n=+tx(el,'sigN'), d=+tx(el,'sigD'), tn=tx(el,'textN'); if(n&&d){ const ts={num:n,den:d}; if(tn&&tn.includes('+')){ const g=tn.split('+').map(Number); if(g.reduce((a,b)=>a+b,0)===n) ts.grp=g; } if(mi===0) time=ts; else if(first) meas[mi].time=ts; } }
+          else if(tag==='TimeSig'){ const n=+tx(el,'sigN'), d=+tx(el,'sigD'), tn=tx(el,'textN'); if(n&&d){ const ts={num:n,den:d}, st=+tx(el,'subtype'); if(st===1) ts.sym='C'; else if(st===2) ts.sym='C|'; if(ts.sym && !tsSym(ts)) delete ts.sym; if(tn&&tn.includes('+')){ const g=tn.split('+').map(Number); if(g.reduce((a,b)=>a+b,0)===n) ts.grp=g; } if(mi===0) time=ts; else if(first) meas[mi].time=ts; } }
           else if(tag==='Clef'){ const c=msClef(tx(el,'concertClefType')||tx(el,'subtype')||tx(el,'clefType')); if(c){
               if(mi===0 && pos===0){ part.clef=c.clef; part.oct=c.oct; } else { const m2=pos>0? mi+1 : mi; if(c.clef!==clefNow(m2-1)) part.clefs[m2]=c.clef; } } }
           else if(tag==='Tempo'){ const t=+tx(el,'tempo'), raw=textOf(el); if(t){ const bt0=({metNoteWhole:4,metNoteHalfUp:2,metNoteQuarterUp:1,metNote8thUp:.5,metNote16thUp:.25})[(raw.match(/metNote\w+/)||[''])[0]];
@@ -3230,6 +3240,7 @@ En la foto: la página entera, recta, con buena luz y sin sombras.|Na foto: a p�
 Funciona mejor con partituras impresas que con manuscritas.|Funciona mellor con partituras impresas que con manuscritas.|Funciona millor amb partitures impreses que amb manuscrites.|Hobeto dabil partitura inprimatuekin eskuz idatzitakoekin baino.
 Página curvada: enderezada antes de leer.|Páxina curvada: endereitada antes de ler.|Pàgina corbada: adreçada abans de llegir.|Orri kurbatua: irakurri aurretik zuzendua.
 Compás leído del original.|Compás lido do orixinal.|Compàs llegit de l'original.|Konpasa jatorrizkotik irakurria.
+Símbolo de compás|Símbolo de compás|Símbol de compàs|Konpas ikurra
 Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.|As barras non coinciden entre pentagramas: revisa onde empeza e acaba o compás.|Les barres no coincideixen entre pentagrames: revisa on comença i acaba el compàs.|Barrak ez datoz bat pentagramen artean: berrikusi non hasten eta amaitzen den konpasa.
 No cuadra con el compás.|Non cadra co compás.|No quadra amb el compàs.|Ez dator bat konpasarekin.
 Cambios de compás|Cambios de compás|Canvis de compàs|Konpas aldaketak
@@ -3565,7 +3576,7 @@ function status(){ if(!P) return; let t; const n=selNote();
   if(range) t=`<b>${tr('Selección')}</b> · c. ${range.m0+1}–${range.m1+1} · ${range.p1-range.p0+1} ${tr('pentagrama(s)')}`;
   else if(n){ const part=P.parts[sel.p], a=n.rest?[]:altsFor(sel.p,sel.v,sel.m)[sel.n];
     t=`<b>c. ${sel.m+1}</b> · ${part.name||tr('Pentagrama')+' '+(sel.p+1)}${extraVoices(part)||sel.v?' · '+tr('voz')+' '+(sel.v+1):''} · <b>${n.rest?tr('silencio'):pitchesOf(n).map((q,j)=>pname(q,a[j])).join(' ')}</b> · ${tr(DUR_NAMES[n.dur])}${n.dots?' '+tr('con puntillo'):''}${n.tup?' '+tr('(tresillo)'):''}`; }
-  else { const k=KEYS.find(x=>x[0]===P.keySig); t=`${nM()} ${tr('compases')} · ${P.timeSig.num}/${P.timeSig.den} · ${k?k[1]:P.keySig} · ${tr('voz')} ${tool.voice+1}${tool.chord?' · <b>'+tr('modo acorde')+'</b>':''}`; }
+  else { const k=KEYS.find(x=>x[0]===P.keySig); t=`${nM()} ${tr('compases')} · ${tsTxt(P.timeSig)} · ${k?k[1]:P.keySig} · ${tr('voz')} ${tool.voice+1}${tool.chord?' · <b>'+tr('modo acorde')+'</b>':''}`; }
   $('status').innerHTML=t; $('mstatus').innerHTML=t; }
 
 /* ---------- diálogos ---------- */
@@ -3579,7 +3590,7 @@ const opt=(v,l,s)=>`<option value="${v}"${s?' selected':''}>${l}</option>`;
 function openMeasureDlg(){
   const m=range?range.m0:sel?sel.m:0, p=curPart(), x=P.meas[m]||{}, t=timeAt(m), part=P.parts[p];
   const box=dlg(`Compás ${m+1}`, `
-    <div class="frow"><label>Compás</label><div class="pair"><input type="checkbox" id="mdT" ${m===0||x.time?'checked':''} ${m===0?'disabled':''}><input type="text" id="mdN" inputmode="numeric" style="width:76px" value="${t.grp?grpTxt(t.grp):t.num}" title="Escribe 5 o un compás aditivo como 3+2"> / <select id="mdD">${[1,2,4,8,16].map(d=>opt(d,d,d===t.den)).join('')}</select></div></div>
+    <div class="frow"><label>Compás</label><div class="pair"><input type="checkbox" id="mdT" ${m===0||x.time?'checked':''} ${m===0?'disabled':''}><input type="text" id="mdN" inputmode="numeric" style="width:76px" value="${t.grp?grpTxt(t.grp):t.num}" title="Escribe 5 o un compás aditivo como 3+2"> / <select id="mdD">${[1,2,4,8,16].map(d=>opt(d,d,d===t.den)).join('')}</select> ${tsSymSel('mdSy',t)}</div></div>
     <p class="hint" style="margin:-4px 0 10px 140px">Compás aditivo: escribe la agrupación en el numerador (3+2, 2+2+3…). Para casos puntuales usa los botones de barras sobre las notas.</p>
     <div class="frow"><label>Tonalidad</label><select id="mdK">${m>0?opt('','— sin cambio —',!x.key):''}${KEYS.map(k=>opt(k[0],k[1],(m===0?P.keySig:x.key)===k[0])).join('')}</select></div>
     <div class="frow"><label>Clave · ${part.name||'pentagrama '+(p+1)}</label><select id="mdC">${m>0?opt('','— sin cambio —',!part.clefs[m]):''}${Object.entries(CLEFS).map(([k,c])=>opt(k,c.name,(m===0?part.clef:part.clefs[m])===k)).join('')}</select></div>
@@ -3594,7 +3605,7 @@ function openMeasureDlg(){
     <div class="frow"><label>Después del compás</label><select id="mdB">${opt('','—',!x.brk)}${opt('line','Salto de sistema',x.brk==='line')}${opt('page','Salto de página',x.brk==='page')}</select></div>
     ${range&&range.m1>range.m0?`<p class="hint">Se aplica al compás ${m+1}; las casillas y repeticiones a todos los compases seleccionados no.</p>`:''}`,
   b=>{ snapshot(); const q=id=>b.querySelector('#'+id); const X=mt(m);
-    const nparts=String(q('mdN').value).split('+').map(v=>parseInt(v,10)).filter(v=>v>0), tn={num:Math.max(1,nparts.reduce((a,b)=>a+b,0)||4), den:+q('mdD').value}; if(nparts.length>1) tn.grp=nparts;
+    const nparts=String(q('mdN').value).split('+').map(v=>parseInt(v,10)).filter(v=>v>0), tn={num:Math.max(1,nparts.reduce((a,b)=>a+b,0)||4), den:+q('mdD').value}; if(nparts.length>1) tn.grp=nparts; else if(q('mdSy').value){ tn.sym=q('mdSy').value; if(!tsSym(tn)) delete tn.sym; }
     if(m===0) P.timeSig=tn; else if(q('mdT').checked) X.time=tn; else delete X.time;
     const k=q('mdK').value; if(m===0) P.keySig=k||P.keySig; else if(k && k!==keyAt(m-1)) X.key=k; else delete X.key;
     const c=q('mdC').value; if(m===0) part.clef=c||part.clef; else if(c && c!==clefAt(p,m-1)) part.clefs[m]=c; else delete part.clefs[m];
@@ -3610,7 +3621,7 @@ function openMeasureDlg(){
     const ln=+q('mdL').value; if(ln>0 && Math.abs(ln-fullCap(m))>1e-9) X.len=ln; else delete X.len;
     const br=q('mdB').value; if(br) X.brk=br; else delete X.brk;
     render(); });
-  const chk=box.querySelector('#mdT'); const sync=()=>{ ['mdN','mdD'].forEach(id=>box.querySelector('#'+id).disabled = m>0 && !chk.checked); }; chk.onchange=sync; sync();
+  tsSymWire(box,'mdN','mdD','mdSy'); const chk=box.querySelector('#mdT'); const sync=()=>{ ['mdN','mdD','mdSy'].forEach(id=>box.querySelector('#'+id).disabled = m>0 && !chk.checked); }; chk.onchange=sync; sync();
 }
 function openSplitDlg(kind){
   if(!measTargets()){ toast('Selecciona uno o más compases (⇧+clic para varios pentagramas)'); return; }
@@ -3796,7 +3807,8 @@ function initUI(){
     if(b.closest('#sheet') && d.modal) sheet(false); if(b.closest('#exportMenu')) $('exportMenu').classList.remove('open');
     if(!P && !['scan','scanRev','atril','lang','cloud','new','open','theme','palette','more','piano','samples','preview','metro','loop','darkPaper','rangeChk','names','colors','versions'].includes(b.dataset.tool)) return; d.run(); });
   $('nCancel').onclick=()=>{ if(P) $('newModal').hidden=true; };
-  $('nCreate').onclick=()=>{ newProject({title:$('nTitle').value.trim()||'Sin título', template:$('nTemplate').value, num:+$('nNum').value||4, den:+$('nDen').value, key:$('nKey').value, measures:Math.max(1,+$('nMeasures').value||8), tempo:+$('nTempo').value||100, pickup:+$('nPick').value||0, shortenLast:$('nShort').checked}); $('newModal').hidden=true; };
+  tsSymWire(document,'nNum','nDen','nSym');
+  $('nCreate').onclick=()=>{ newProject({title:$('nTitle').value.trim()||'Sin título', template:$('nTemplate').value, num:+$('nNum').value||4, den:+$('nDen').value, sym:$('nSym').value, key:$('nKey').value, measures:Math.max(1,+$('nMeasures').value||8), tempo:+$('nTempo').value||100, pickup:+$('nPick').value||0, shortenLast:$('nShort').checked}); $('newModal').hidden=true; };
   $('fileOpen').onchange=e=>{ if(e.target.files[0]) openFile(e.target.files[0]); e.target.value=''; $('newModal').hidden=true; };
   $('btnExport').onclick=e=>{ e.stopPropagation(); $('exportMenu').classList.toggle('open'); };
   document.addEventListener('click',e=>{ if(!$('exportMenu').contains(e.target)) $('exportMenu').classList.remove('open'); });
@@ -4197,16 +4209,17 @@ function scanConfirm(OMR, pages, g){
     <div class="scrow"><label>Pentagramas por sistema</label><input type="number" id="scN" min="1" max="12" value="${g.nStaves}" style="width:70px"></div>
     <div id="scClefs">${staffRows(g.nStaves)}</div>
     <div class="frow"><label>Tonalidad</label><select id="scKey">${KEYS.map(k=>opt(k[2],k[1],k[2]===g.fifths)).join('')}</select></div>
-    <div class="frow"><label>Compás</label><div class="pair"><input type="number" id="scNum" min="1" max="32" value="${g.time[0]}" style="width:64px"> / <select id="scDen">${[1,2,4,8,16].map(d=>opt(d,d,d===g.time[1])).join('')}</select></div></div>
+    <div class="frow"><label>Compás</label><div class="pair"><input type="number" id="scNum" min="1" max="32" value="${g.time[0]}" style="width:64px"> / <select id="scDen">${[1,2,4,8,16].map(d=>opt(d,d,d===g.time[1])).join('')}</select> ${tsSymSel('scSym',{num:g.time[0],den:g.time[1],sym:g.timeSym})}</div></div>
     <p class="hint" id="scTimeSrc">${g.timeSrc==='cifras'?'🔢 '+escH(tr('Compás leído del original.')):'⚠ '+escH(tr('No pude leer las cifras del compás: lo deduje de las figuras. Compruébalo.'))}</p>
-    <p class="hint">${pages.length} ${tr(pages.length===1?'página':'páginas')} · ${nm} ${tr('compases')}${Object.keys(g.times||{}).length?' · '+tr('Cambios de compás')+': '+Object.entries(g.times).map(([m,t])=>`${+m+1} (${t[0]}/${t[1]})`).join(', '):''}${Object.keys(g.reps||{}).length?' · '+(nr=>nr+' '+tr(nr===1?'repetición':'repeticiones'))(((Object.values(g.reps).join('').match(/e/g))||[]).length||1):''}</p>`,
+    <p class="hint">${pages.length} ${tr(pages.length===1?'página':'páginas')} · ${nm} ${tr('compases')}${Object.keys(g.times||{}).length?' · '+tr('Cambios de compás')+': '+Object.entries(g.times).map(([m,t])=>`${+m+1} (${tsTxt({num:t[0],den:t[1],sym:t[2]})})`).join(', '):''}${Object.keys(g.reps||{}).length?' · '+(nr=>nr+' '+tr(nr===1?'repetición':'repeticiones'))(((Object.values(g.reps).join('').match(/e/g))||[]).length||1):''}</p>`,
   b=>{ const n=Math.max(1,Math.min(12,+b.querySelector('#scN').value||1)), cl=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-clef="${k}"]`); return s? s.value : 'treble'; });
        const ins=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-inst="${k}"]`); return s? s.value : ''; });
-       const conf={staves:n, clefs:cl, key:+b.querySelector('#scKey').value, time:[+b.querySelector('#scNum').value||4, +b.querySelector('#scDen').value||4]};
+       const conf={staves:n, clefs:cl, key:+b.querySelector('#scKey').value, time:[+b.querySelector('#scNum').value||4, +b.querySelector('#scDen').value||4], sym:b.querySelector('#scSym').value};
        meta.title=b.querySelector('#scTitle').value.trim()||meta.title;
-       try{ scanBuild(OMR.transcribe(pages, conf), pages, {insts:ins, meta}); }catch(e){ console.error(e); toast(tr('No se pudo leer la partitura')); } }, 'Crear partitura');
+       try{ const T2=OMR.transcribe(pages, conf); T2.timeSym=conf.sym; scanBuild(T2, pages, {insts:ins, meta}); }catch(e){ console.error(e); toast(tr('No se pudo leer la partitura')); } }, 'Crear partitura');
   const redraw=n=>{ box.querySelector('#scClefs').innerHTML=staffRows(n); };
   box.querySelector('.actions').classList.add('stick');   /* «Crear partitura» sempre á vista no móbil */
+  tsSymWire(box,'scNum','scDen','scSym');
   box.querySelector('#scN').oninput=e=>{ const n=Math.max(1,Math.min(12,+e.target.value||1)); redraw(n); };
   box.querySelector('#scTpl').onchange=e=>{ const v=e.target.value, t=SCAN_TPL[v];
     if(t){ insts=t.i.slice(); clefs=t.c.slice(); box.querySelector('#scN').value=t.n; redraw(t.n); }
@@ -4237,14 +4250,14 @@ function scanBuild(T, pages, opt2){
       if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; } if(e.omr) x.omr=1; return x; })); });
   const meas=Array.from({length:nm},()=>({})); new Set(T.flags).forEach(m=>{ if(meas[m]){ meas[m].omr=1; const w=(T.why||{})[m]; if(w && w!=='sum') meas[m].omrWhy=w; } });
   /* estrutura lida: cambios de compás e repeticións */
-  Object.entries(T.times||{}).forEach(([m,t])=>{ if(meas[+m] && +m>0) meas[+m].time={num:t[0],den:t[1]}; });
+  Object.entries(T.times||{}).forEach(([m,t])=>{ if(meas[+m] && +m>0){ meas[+m].time={num:t[0],den:t[1]}; if(t[2] && tsSym({num:t[0],den:t[1],sym:t[2]})) meas[+m].time.sym=t[2]; } });
   Object.entries(T.reps||{}).forEach(([m,r])=>{ if(meas[+m]) meas[+m].rep=r; });
   // anacrusa: primeiro compás máis curto en todos os pentagramas
   const used=m=>Math.max(...parts.map(p=>p.measures[m].reduce((a,x)=>a+B[x.dur]*(x.dots?1.5:1),0)));
   const u0=used(0); if(nm>1 && u0>0 && u0<cap-1e-6){ meas[0].len=u0; delete meas[0].omr; }
   const compound = den>=8 && num%3===0 && num>3;   /* 6/8, 9/8, 12/8: pulso de negra con puntillo */
   const P2={format:'ptc', version:4, title:meta.title||tr('Partitura escaneada'), subtitle:meta.subtitle||'', composer:meta.composer||'', arranger:meta.arranger||'', lyricist:meta.lyricist||'', style:'estandar',
-    tempo:meta.tempo||(compound?60:90), timeSig:{num,den}, keySig:KEY_OF_FIFTHS[T.fifths]||'C', meas, parts};
+    tempo:meta.tempo||(compound?60:90), timeSig:Object.assign({num,den}, tsSym({num,den,sym:T.timeSym})?{sym:T.timeSym}:{}), keySig:KEY_OF_FIFTHS[T.fifths]||'C', meas, parts};
   SCAN.imgs=pages.map(A=>A.g); SCAN.boxes=T.boxes;
   P2.scan={boxes:T.boxes.map(b=>({m:b.m,k:b.k,page:b.page,x0:Math.round(b.x0),x1:Math.round(b.x1),y0:Math.round(b.y0),y1:Math.round(b.y1),sp:+b.sp.toFixed(1)})), pages:pages.length};
   loadProject(P2, tr('Partitura reconocida: revisa las marcas'));
