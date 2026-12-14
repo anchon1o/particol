@@ -6,10 +6,13 @@ const CASES=[ // [modelo, clave, armadura, compás]
   ['solo','treble','C',[4,4]], ['solo','treble','G',[3,4]], ['solo','bass','F',[4,4]], ['solo','treble','D',[2,4]],
   ['solo','treble','Bb',[6,8]], ['solo','treble','A',[4,4]], ['solo','bass','Eb',[3,4]], ['solo','treble','E',[4,4]],
   ['solo','alto','C',[4,4]], ['solo','treble','Ab',[2,2]] ];
-const GEN = function(seed, tpl, clef, key, num, den){
+const GEN = function(seed, tpl, clef, key, num, den, struct){
   let s=seed*9301+49297; const R=()=>{ s=(s*9301+49297)%233280; return s/233280; }; const pick=a=>a[Math.floor(R()*a.length)];
   newProject({title:'Proba '+seed, template:tpl, num, den, key, measures:12, tempo:90});
   P.parts.forEach(pt=>{ pt.clef=clef; pt.short=''; });
+  /* STRUCT=1: estrutura máis rica — C e ¢ en vez de 4/4 e 2/2, repetición nos compases 5–8 e cambio de compás no 9 */
+  if(struct){ P.meas[4].rep='s'; P.meas[7].rep='e'; P.meas[8].time = (num===3&&den===4)? {num:4,den:4} : {num:3,den:4};
+    const VF=Vex.Flow, A=VF.Stave.prototype.addTimeSignature; if(!A.__p){ VF.Stave.prototype.addTimeSignature=function(t,...r){ return A.call(this, t==='4/4'?'C':t==='2/2'?'C|':t, ...r); }; VF.Stave.prototype.addTimeSignature.__p=1; } }
   const RANGE={treble:[30,40], bass:[18,28], alto:[24,34]}[clef];                 // índices diatónicos (oitava*7+grao)
   const STEPS='cdefgab'; const D={w:4,h:2,q:1,'8':.5,'16':.25};
   P.parts.forEach(pt=>{ const V=VOICES(pt)[0]; let dia=Math.round((RANGE[0]+RANGE[1])/2);
@@ -25,7 +28,7 @@ const GEN = function(seed, tpl, clef, key, num, den){
         L.push(n); pos+=D[d]*(dt?1.5:1); }
       V[m]=L; } });
   render();
-  const truth={key, time:[num,den], clef, measures:VOICES(P.parts[0])[0].map(L=>L.map(n=>({r:n.rest?1:0, s:n.step, o:n.oct, a:n.acc||'', d:n.dur, dt:n.dots||0})))};
+  const truth={key, time:[num,den], clef, times:P.meas.map((x,i)=>x.time?[i,x.time.num,x.time.den]:null).filter(Boolean), reps:P.meas.map(x=>x.rep||''), measures:VOICES(P.parts[0])[0].map(L=>L.map(n=>({r:n.rest?1:0, s:n.step, o:n.oct, a:n.acc||'', d:n.dur, dt:n.dots||0})))};
   // debuxar como no PDF
   const host=document.createElement('div'); host.id='fxHost'; host.style.cssText='position:fixed;left:0;top:0;z-index:9999;background:#fff'; document.body.appendChild(host);
   applyStyle(true); const out=layout({host, parts:P.parts.map((_,i)=>i), PW:1040, mob:false, print:true, header:{title:P.title, composer:''}});
@@ -38,7 +41,7 @@ const GEN = function(seed, tpl, clef, key, num, den){
   for(let i=0;i<N;i++){ const [tpl,clef,key,[num,den]]=CASES[i%CASES.length];
     const {p,errs}=await openApp(b,{width:1100,height:1600},{deviceScaleFactor:2});
     await p.evaluate(()=>{ const m=document.querySelector('.modal-bg:not([hidden]) [data-dlg=cancel]'); if(m) m.click(); });
-    const r=await p.evaluate(`(${GEN})(${i+1},'${tpl}','${clef}','${key}',${num},${den})`);
+    const r=await p.evaluate(`(${GEN})(${i+1},'${tpl}','${clef}','${key}',${num},${den},${process.env.STRUCT?1:0})`);
     const svgs=await p.$$('#fxHost svg'); const svg=svgs[0];
     const clean=await svg.screenshot({type:'png'}); const id=String(i+1).padStart(2,'0');
     fs.writeFileSync(path.join(OUT,`f${id}-limpa.png`), clean);

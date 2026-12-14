@@ -15,6 +15,9 @@ cd tests/omr && LANG=C.UTF-8 node make-fixtures.js 10 fixtures
 ```
 Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escaner` (xiro 0,8°, ruído) e `foto` (xiro 2,3°, desenfoque, luz desigual, JPEG ~150 ppp); máis `fotodura` (~110 ppp) e `curva` (páxina de libro curvada cara ao lombo e en perspectiva, xiro 1,2°). As impares levan liñas de pentagrama negras (edición impresa) e as pares grises (PDF de Particol).
 
+## Estrutura (0.20)
+`STRUCT=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-struct` → C e ¢ en vez de 4/4 e 2/2, repetición nos compases 5–8 e cambio de compás no 9 (a solución leva `times` e `reps`). `node bench.js fixtures-struct` engade «cambios» e «repeticións» e os inclúe en «estrutura». Estado: limpa/escaner/curva 100 %, foto 80 %, fotodura 10 % (puntos de repetición borrosos).
+
 ## Medir
 ```bash
 node bench.js fixtures           # todo

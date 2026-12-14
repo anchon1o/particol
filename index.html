@@ -368,6 +368,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 #scanPanel .sr-img img{display:block;width:100%;height:auto}
 #scanPanel .sr-act{justify-content:center;margin:8px 0 4px}
 #scanPanel .sr-tip{margin:4px 0}
+#scanPanel .sr-why{margin:0 0 4px;color:#E5533D}
 #scanPanel .sr-all{width:100%;margin-top:4px}
 @media (max-width:640px){ #scanPanel{left:10px;right:10px;width:auto;bottom:130px} #scanPanel .sr-img{max-height:22vh} #scanPanel .sr-tip{display:none} }
 </style>
@@ -1165,7 +1166,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.19 · 2026-12-14';
+const APP_VERSION = '0.20 · 2026-12-15';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3228,7 +3229,12 @@ La imagen original solo está disponible en la sesión en que se escaneó.|A ima
 En la foto: la página entera, recta, con buena luz y sin sombras.|Na foto: a páxina enteira, recta, con boa luz e sen sombras.|A la foto: la pàgina sencera, recta, amb bona llum i sense ombres.|Argazkian: orri osoa, zuzen, argi onarekin eta itzalik gabe.
 Funciona mejor con partituras impresas que con manuscritas.|Funciona mellor con partituras impresas que con manuscritas.|Funciona millor amb partitures impreses que amb manuscrites.|Hobeto dabil partitura inprimatuekin eskuz idatzitakoekin baino.
 Página curvada: enderezada antes de leer.|Páxina curvada: endereitada antes de ler.|Pàgina corbada: adreçada abans de llegir.|Orri kurbatua: irakurri aurretik zuzendua.
-Compás leído de las cifras.|Compás lido das cifras.|Compàs llegit de les xifres.|Konpasa zifretatik irakurria.
+Compás leído del original.|Compás lido do orixinal.|Compàs llegit de l'original.|Konpasa jatorrizkotik irakurria.
+Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.|As barras non coinciden entre pentagramas: revisa onde empeza e acaba o compás.|Les barres no coincideixen entre pentagrames: revisa on comença i acaba el compàs.|Barrak ez datoz bat pentagramen artean: berrikusi non hasten eta amaitzen den konpasa.
+No cuadra con el compás.|Non cadra co compás.|No quadra amb el compàs.|Ez dator bat konpasarekin.
+Cambios de compás|Cambios de compás|Canvis de compàs|Konpas aldaketak
+repeticiones|repeticións|repeticions|errepikapen
+repetición|repetición|repetició|errepikapen
 No pude leer las cifras del compás: lo deduje de las figuras. Compruébalo.|Non puiden ler as cifras do compás: deducino das figuras. Compróbao.|No he pogut llegir les xifres del compàs: l'he deduït de les figures. Comprova-ho.|Ezin izan ditut konpasaren zifrak irakurri: figuretatik atera dut. Egiaztatu.
 Prueba con una foto más recta y con más luz, o con un PDF.|Proba cunha foto máis recta e con máis luz, ou cun PDF.|Prova amb una foto més recta i amb més llum, o amb un PDF.|Probatu argazki zuzenago eta argitsuago batekin, edo PDF batekin.
 Partitura reconocida: revisa las marcas|Partitura recoñecida: revisa as marcas|Partitura reconeguda: revisa les marques|Partitura ezagututa: berrikusi markak
@@ -4192,8 +4198,8 @@ function scanConfirm(OMR, pages, g){
     <div id="scClefs">${staffRows(g.nStaves)}</div>
     <div class="frow"><label>Tonalidad</label><select id="scKey">${KEYS.map(k=>opt(k[2],k[1],k[2]===g.fifths)).join('')}</select></div>
     <div class="frow"><label>Compás</label><div class="pair"><input type="number" id="scNum" min="1" max="32" value="${g.time[0]}" style="width:64px"> / <select id="scDen">${[1,2,4,8,16].map(d=>opt(d,d,d===g.time[1])).join('')}</select></div></div>
-    <p class="hint" id="scTimeSrc">${g.timeSrc==='cifras'?'🔢 '+escH(tr('Compás leído de las cifras.')):'⚠ '+escH(tr('No pude leer las cifras del compás: lo deduje de las figuras. Compruébalo.'))}</p>
-    <p class="hint">${pages.length} ${tr(pages.length===1?'página':'páginas')} · ${nm} ${tr('compases')}</p>`,
+    <p class="hint" id="scTimeSrc">${g.timeSrc==='cifras'?'🔢 '+escH(tr('Compás leído del original.')):'⚠ '+escH(tr('No pude leer las cifras del compás: lo deduje de las figuras. Compruébalo.'))}</p>
+    <p class="hint">${pages.length} ${tr(pages.length===1?'página':'páginas')} · ${nm} ${tr('compases')}${Object.keys(g.times||{}).length?' · '+tr('Cambios de compás')+': '+Object.entries(g.times).map(([m,t])=>`${+m+1} (${t[0]}/${t[1]})`).join(', '):''}${Object.keys(g.reps||{}).length?' · '+(nr=>nr+' '+tr(nr===1?'repetición':'repeticiones'))(((Object.values(g.reps).join('').match(/e/g))||[]).length||1):''}</p>`,
   b=>{ const n=Math.max(1,Math.min(12,+b.querySelector('#scN').value||1)), cl=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-clef="${k}"]`); return s? s.value : 'treble'; });
        const ins=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-inst="${k}"]`); return s? s.value : ''; });
        const conf={staves:n, clefs:cl, key:+b.querySelector('#scKey').value, time:[+b.querySelector('#scNum').value||4, +b.querySelector('#scDen').value||4]};
@@ -4229,7 +4235,10 @@ function scanBuild(T, pages, opt2){
     /* segunda voz (plicas cara abaixo) cando o recoñecedor separou dúas voces */
     const V2=(T.parts2||[])[k]; if(V2 && V2.some(Boolean)) p.measures2=Array.from({length:nm},(_,m)=>(V2[m]||[]).map(e=>{ const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:!!e.tie&&!e.rest, arts:[]};
       if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; } if(e.omr) x.omr=1; return x; })); });
-  const meas=Array.from({length:nm},()=>({})); new Set(T.flags).forEach(m=>{ if(meas[m]) meas[m].omr=1; });
+  const meas=Array.from({length:nm},()=>({})); new Set(T.flags).forEach(m=>{ if(meas[m]){ meas[m].omr=1; const w=(T.why||{})[m]; if(w && w!=='sum') meas[m].omrWhy=w; } });
+  /* estrutura lida: cambios de compás e repeticións */
+  Object.entries(T.times||{}).forEach(([m,t])=>{ if(meas[+m] && +m>0) meas[+m].time={num:t[0],den:t[1]}; });
+  Object.entries(T.reps||{}).forEach(([m,r])=>{ if(meas[+m]) meas[+m].rep=r; });
   // anacrusa: primeiro compás máis curto en todos os pentagramas
   const used=m=>Math.max(...parts.map(p=>p.measures[m].reduce((a,x)=>a+B[x.dur]*(x.dots?1.5:1),0)));
   const u0=used(0); if(nm>1 && u0>0 && u0<cap-1e-6){ meas[0].len=u0; delete meas[0].omr; }
@@ -4252,8 +4261,8 @@ function openScanReview(){
     p.addEventListener('click', e=>{ const b=e.target.closest('[data-sr]'); if(!b) return; const a=b.dataset.sr, F=scanFlags(), cm=sel?sel.m:0;
       if(a==='close'){ p.remove(); return; }
       if(a==='next'||a==='prev'){ const t = a==='next' ? (F.find(m=>m>cm) ?? F[0]) : ([...F].reverse().find(m=>m<cm) ?? F[F.length-1]); if(t==null){ toast(tr('No quedan compases por revisar')); return; } sel={p:sel?sel.p:0,v:0,m:t,n:0}; range=null; render(); }
-      if(a==='ok'){ if(!sel) return; snapshot(); delete P.meas[sel.m].omr; P.parts.forEach(pt=>VOICES(pt).forEach(v=>(v[sel.m]||[]).forEach(x=>delete x.omr))); const F2=scanFlags(); const t=F2.find(m=>m>sel.m) ?? F2[0]; if(t!=null) sel={p:sel.p,v:0,m:t,n:0}; render(); }
-      if(a==='all'){ if(!confirm(tr('¿Dar por revisada toda la partitura? Se quitan todas las marcas.'))) return; snapshot(); P.meas.forEach(x=>{ if(x) delete x.omr; }); P.parts.forEach(pt=>VOICES(pt).forEach(v=>v.forEach(M=>(M||[]).forEach(x=>delete x.omr)))); render(); } }); }
+      if(a==='ok'){ if(!sel) return; snapshot(); delete P.meas[sel.m].omr; delete P.meas[sel.m].omrWhy; P.parts.forEach(pt=>VOICES(pt).forEach(v=>(v[sel.m]||[]).forEach(x=>delete x.omr))); const F2=scanFlags(); const t=F2.find(m=>m>sel.m) ?? F2[0]; if(t!=null) sel={p:sel.p,v:0,m:t,n:0}; render(); }
+      if(a==='all'){ if(!confirm(tr('¿Dar por revisada toda la partitura? Se quitan todas las marcas.'))) return; snapshot(); P.meas.forEach(x=>{ if(x){ delete x.omr; delete x.omrWhy; } }); P.parts.forEach(pt=>VOICES(pt).forEach(v=>v.forEach(M=>(M||[]).forEach(x=>delete x.omr)))); render(); } }); }
   updateScanPanel(); }
 function updateScanPanel(){ const p=$('scanPanel'); if(!p || !P) return;
   const F=scanFlags(), m=sel?sel.m:(F[0]||0), bxs=(P.scan&&P.scan.boxes||[]).filter(b=>b.m===m);
@@ -4266,6 +4275,7 @@ function updateScanPanel(){ const p=$('scanPanel'); if(!p || !P) return;
   else img=`<div class="hint">${escH(tr(P.scan? 'La imagen original solo está disponible en la sesión en que se escaneó.' : 'Esta partitura no viene de un escaneado.'))}</div>`;
   const flagged=P.meas[m]&&P.meas[m].omr;
   p.innerHTML=`<div class="sr-h"><b>${escH(tr('Revisión'))}</b><span class="hint">${tr('Compás')} ${m+1} · ${F.length} ${escH(tr('por revisar'))}</span><button class="iconbtn" data-sr="close" aria-label="${escH(tr('Cerrar'))}">✕</button></div>
+    ${flagged?`<p class="hint sr-why">⚠ ${escH(tr(P.meas[m].omrWhy==='bars'?'Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.':'No cuadra con el compás.'))}</p>`:''}
     <div class="sr-img${flagged?' bad':''}">${img}</div>
     <div class="pair sr-act"><button class="btn" data-sr="prev" title="${escH(tr('Compás por revisar anterior'))}">◀</button><button class="btn primary" data-sr="ok" title="${escH(tr('Este compás está bien'))}">✓ ${escH(tr('Correcto'))}</button><button class="btn" data-sr="next" title="${escH(tr('Siguiente compás por revisar'))}">▶</button></div>
     <p class="hint sr-tip">${escH(tr('Corrige en el editor como siempre: en naranja, las notas dudosas; sombreados, los compases que no cuadran con el compás.'))}</p>
