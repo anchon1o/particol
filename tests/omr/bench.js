@@ -43,6 +43,8 @@ for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.sp
     add(kind+' repeticións',want===got?1:0,1); chOk=chOk&&want===got; }
   if(truth.voltas){ const want=truth.voltas.map((v,m)=>v?m+':'+v:'').filter(Boolean).join(','), got=Object.entries(T.voltas||{}).map(([m,v])=>m+':'+v).join(',');
     add(kind+' casillas',want===got?1:0,1); chOk=chOk&&want===got; }
+  if(truth.marks){ const want=truth.marks.map((v,m)=>v?m+':'+v:'').filter(Boolean).join(','), got=Object.entries(T.marks||{}).map(([m,v])=>m+':'+v).join(',');
+    add(kind+' sinais',want===got?1:0,1); if(process.env.WHERE && want!==got) console.log('   sinais',f,'ben:',want,'lido:',got); }
   add(kind+' estrutura',(mOk&&keyOk&&timeOk&&clefOk&&chOk)?1:0,1);   /* compases, armadura, compás, clave, cambios e repeticións á vez */   /* compases, armadura, compás e clave á vez */
   console.log(`${f.padEnd(16)} ${String(ms).padStart(5)} ms · pent ${A.staves.length} · comp ${P.length}/${truth.measures.length}${mOk?'':'✗'} · arm ${T.fifths}/${KEYF[truth.key]}${keyOk?'':'✗'} · ${T.time.join('/')}${timeOk?'':'✗('+truth.time.join('/')+')'} · ${T.clefs[0]}${clefOk?'':'✗'} · notas ${(acc*100).toFixed(0)}% · alturas ${pitchN?(pitchOk/pitchN*100).toFixed(0):'-'}% · ritmo ${len?(durOk/len*100).toFixed(0):'-'}% · d=${A.d.toFixed(1)} giro ${A.angle.toFixed(2)}°`);
   if(process.env.DEBUG){ for(let m=0;m<Math.min(4,truth.measures.length);m++) console.log('   ', m+1, 'ben:', truth.measures[m].map(tok).join(' '), ' | lido:', (P[m]||[]).map(tokP).join(' ')); }

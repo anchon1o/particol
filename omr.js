@@ -531,6 +531,8 @@ OMR.readStaff = function(A, S, si, hdr){
         const P=all.filter(k=>k.x0>=c.x0-2 && k.x1<=c.x0+sp*2.4 && k.y0>=mid-sp*1.5 && k.y1<=mid+sp*1.5), U={x0:Math.min(...P.map(k=>k.x0)),x1:Math.max(...P.map(k=>k.x1)),y0:Math.min(...P.map(k=>k.y0)),y1:Math.max(...P.map(k=>k.y1))};
         const sy=readSym(A,S,c)||(P.length>1&&readSym(A,S,U)); if(sy){ t=sy; box={x0:Math.min(c.x0,U.x0),x1:Math.max(c.x1,P.length>1?U.x1:c.x1)}; break; } } }
     if(t){ g.time=t; g.timeBox=box; for(let i=ev.length-1;i>=0;i--) if(ev[i].x>=box.x0-sp*.3 && ev[i].x<=box.x1+sp*.3) ev.splice(i,1); } });
+  /* as cifras dun cambio de compás borrosas (3 sobre 4) poden parecer unha barra: se cae dentro das cifras lidas, non é barra */
+  for(let i=BL.length-1;i>0;i--){ const p=BL[i-1], g=BL[i]; if(p.timeBox && g.x0>=p.timeBox.x0-sp*.3 && g.x1<=p.timeBox.x1+sp*.3) BL.splice(i,1); }
   const edges=[startX, ...BL.map(g=>(g.x0+g.x1)/2)], eb=[null, ...BL]; if(edges[edges.length-1] < S.x1-sp*2){ edges.push(S.x1); eb.push(null); }
   const meas=[]; for(let i=0;i+1<edges.length;i++){ const L=ev.filter(e=>e.x>edges[i] && e.x<edges[i+1]); meas.push({x0:edges[i], x1:edges[i+1], ev:L, bl:eb[i], br:eb[i+1]}); }
   return {clef, hdr, bars:BL, meas: meas.filter(m=>m.x1-m.x0>sp*1.5) }; };
@@ -596,17 +598,40 @@ function findVoltas(A, S){ const {b,w,h}=A, sp=S.sp, out=[];
     out.push({x0:l.x0, x1:l.x1, y:l.y0, n:num, closed:hr>=sp*.7}); });
   return out; }
 
+const MARKS={"segno":["0.69:02552000722879910370731993182094034056008951018373499857539504999982200227999940593476999337282015980056044049028139912707401996621800025510:3.12","0.70:02795000141627940062350273045038100027101871006234049724507800599920121103999500870543894043260017800172000182054037206326004972614200069830:2.64","0.91:00000000050000120043000289624000061465000027005200003923472000189727200362896000047435940000250076000161004500052753710034079820005000100000:2.69"],"coda":["0.91:00002300000000230000000477500000462355000084232910029323294036954549733595454963029423294000852339100037236400000377400000002300000000230000:4.17","0.81:00004300000001661000001789710000775587000394554920059255294047957759744795775974059155295003945549200077557700002888820000016610000000440000:2.11","1.12:00000300000000030000000003000000037960000018568300004303150035865768664474454643004003150000420343000028677000000267100000000200000000020000:3.78"]};
+const MK=Object.entries(MARKS).flatMap(([k,L])=>L.map(t=>{ const [a,g,hh]=t.split(':'); return {k, a:+a, g:Array.from(g,c=>+c/9), hh:+hh}; }));
+/* ---------- segno e coda na imaxe (fotos e escaneados: sen texto que ler) ---------- */
+/* por riba do pentagrama superior do sistema: un símbolo de 1,6–4,6 espazos que se parece aos modelos (tabla MARKS, tests/omr/make-marks.js)
+   máis que a calquera cifra ou ao C do compás. O segno leva dous puntos que poden ir soltos: xúntanse ao recadro. */
+function findMarks(A, S){ const s=A.b, w=A.w, sp=S.sp, out=[];
+  const ya=Math.max(0,Math.round(S.top-sp*6.5)), yb=Math.round(S.top-sp*.25);
+  const cs=components(s,w,A.h,S.x0-sp,ya,S.x1+sp,yb,Math.max(3,Math.round(sp*sp*.02)));
+  cs.forEach(c=>{ const hh=(c.y1-c.y0+1)/sp, ww=(c.x1-c.x0+1)/sp;
+    if(hh<1.6 || hh>4.6 || ww<.9 || ww>4) return; if(c.y1>=yb-1 || c.y0<=ya+1) return;   /* cortado polo bordo: unha plica ou outra cousa máis grande */
+    let x0=c.x0, x1=c.x1, y0=c.y0, y1=c.y1;
+    cs.forEach(d=>{ if(d===c) return; const dh=(d.y1-d.y0+1)/sp, dw=(d.x1-d.x0+1)/sp; if(dh>.75 || dw>.75 || dh<.15) return;
+      if(d.y0>=c.y0 && d.y1<=c.y1 && d.x0>=c.x0-sp*.8 && d.x1<=c.x1+sp*.8){ x0=Math.min(x0,d.x0); x1=Math.max(x1,d.x1); } });
+    const g=digitGrid(s,w,x0,y0,x1,y1), a=(x1-x0+1)/(y1-y0+1), err=T=>{ let e=0; for(let i=0;i<140;i++){ const v=g[i]-T.g[i]; e+=v*v; } return e/140+.5*(a-T.a)*(a-T.a); };
+    const best={}; MK.forEach(T=>{ const e=err(T); if(best[T.k]==null || e<best[T.k]) best[T.k]=e; });
+    let neg=1e9; DIGALL.forEach(T=>{ neg=Math.min(neg,err(T)); });   /* non debe parecer máis unha cifra (número de casilla, de compás…) */
+    const L=Object.entries(best).sort((p,q)=>p[1]-q[1]), k=L[0][0], e=L[0][1];
+    if(OMR._dbgMark) OMR._dbgMark({x:(c.x0-S.x0)/(S.x1-S.x0), hh, ww, k, e, m:L[1][1]-e, neg});
+    if(e>MARK_MAX || neg-e<MARK_NEG || L[1][1]-e<MARK_SEP) return;
+    out.push({k, x0, x1, y0, y1, e}); });
+  return out; }
+const MARK_MAX=.16, MARK_NEG=.01, MARK_SEP=.01;
+
 /* ---------- saltos e sinais desde o texto do PDF (D.C., D.S., Fine, To Coda, Coda, Segno) ---------- */
 const JUMP_RE=[[/d\.?\s*c\.?\s*al\s*fine/i,'dcfine'],[/d\.?\s*c\.?\s*al\s*coda/i,'dccoda'],[/d\.?\s*s\.?\s*al\s*fine/i,'dsfine'],[/d\.?\s*s\.?\s*al\s*coda/i,'dscoda'],
   [/^d\.?\s*c\.?$|^da\s*capo$/i,'dc'],[/^d\.?\s*s\.?$|^dal\s*segno$/i,'ds'],[/^fine\.?$/i,'fine'],[/^(to|al|a)\s*coda/i,'tocoda']];
 OMR.readJumps = function(pages, T){ const out={};
-  pages.forEach((A,pi)=>{ const TX=(A.text||[]).filter(t=>/\p{L}/u.test(t.s)); if(!TX.length) return;
+  pages.forEach((A,pi)=>{ const TX=(A.text||[]).filter(t=>/\p{L}|[\uE047\uE048\u{1D10B}\u{1D10C}]/u.test(t.s)); if(!TX.length) return;
     const B=(T.boxes||[]).filter(b=>b.page===pi); if(!B.length) return;
     /* xuntar anacos da mesma liña («D.C.» «al» «Fine») */
     const L=[]; TX.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(t=>{ const l=L.find(q=>Math.abs(q.y-t.y)<t.h*.4 && t.x-(q.x+q.w)<t.h*1.2 && t.x>=q.x); if(l){ l.s+=' '+t.s; l.w=t.x+t.w-l.x; } else L.push({...t}); });
     L.forEach(l=>{ const s=l.s.replace(/[\s ]+/g,' ').trim(); let jump=null, mark=null;
       for(const [re,k] of JUMP_RE) if(re.test(s)){ jump=k; break; }
-      if(!jump){ if(/^coda$/i.test(s)) mark='coda'; else if(/^segno$/i.test(s)) mark='segno'; }
+      if(!jump){ if(/^coda$|^[\uE048\u{1D10C}]$/iu.test(s)) mark='coda'; else if(/^segno$|^[\uE047\u{1D10B}]$/iu.test(s)) mark='segno'; }   /* tamén os glifos SMuFL/Unicode do segno e da coda no texto do PDF */
       if(!jump && !mark) return;
       /* compás: o recadro con esa x, o máis próximo en vertical (texto enriba ou debaixo do pentagrama) */
       const cx = jump ? l.x+l.w*.8 : l.x+l.w*.2, cy=l.y;   /* os saltos van ao final do compás; os sinais, ao comezo */
@@ -659,12 +684,12 @@ OMR.transcribe = function(pages, conf){
     /* silencio de redonda só no compás: compás enteiro de silencio (en calquera compás) */
     if(L.length===1 && L[0].rest && L[0].dur==='w' && !L[0].dots && Math.abs(cap-4)>1e-6) return [];
     L.forEach(n=>delete n._x); return L; };
-  const times={}, reps={}, why={}, mconf=[], voltas={};
+  const times={}, reps={}, why={}, mconf=[], voltas={}, marks={};
   const voteT=L=>{ const v=vote(L.filter(Boolean).map(t=>t.num+'/'+t.den+(t.sym?'/'+t.sym:''))); if(!v) return null; const q=v.split('/'); return q[2]? [+q[0],+q[1],q.slice(2).join('/')] : [+q[0],+q[1]]; };
   staffReads.forEach((z,zi)=>{ const nm=Math.max(...z.R.map(r=>r.meas.length));
     /* pentagramas do sistema con distinto número de compases: as barras non están claras */
     const nmDiff = z.R.slice(0,nStaves).some(r=>r.meas.length!==nm);
-    const VO=findVoltas(pages[z.pi], pages[z.pi].staves[z.sys[0]]);
+    const VO=findVoltas(pages[z.pi], pages[z.pi].staves[z.sys[0]]), MKS=findMarks(pages[z.pi], pages[z.pi].staves[z.sys[0]]);
     for(let m=0;m<nm;m++){ const mi=parts[0].length; let bad=false;
       /* cambio de compás: ao comezo do sistema (cabeceira) ou despois dunha barra; votado entre os pentagramas do sistema */
       const tR = m===0 ? (zi>0 ? voteT(z.R.slice(0,nStaves).map((r,k)=>r.hdr.time? OMR.readTime(pages[z.pi], pages[z.pi].staves[z.sys[k]], r.hdr.time) : null)) : null)
@@ -675,7 +700,9 @@ OMR.transcribe = function(pages, conf){
       const has=(f)=>rs.filter(f).length*2>=rs.length && rs.length>0;
       let rp=(has(r=>((r.meas[m].bl||{}).rep||'').includes('s'))?'s':'')+(has(r=>((r.meas[m].br||{}).rep||'').includes('e'))?'e':'');
       if(rp) reps[mi]=rp;
-      { const M0=z.R[0].meas[m]; if(M0){ const c=(M0.x0+M0.x1)/2, v=VO.find(q=>c>q.x0 && c<q.x1); if(v) voltas[mi]=v; } }
+      { const M0=z.R[0].meas[m]; if(M0){ const c=(M0.x0+M0.x1)/2, v=VO.find(q=>c>q.x0 && c<q.x1); if(v) voltas[mi]=v;
+          /* segno e coda van ao comezo do compás (pode saír un pouco á esquerda da barra) */
+          const sp0=pages[z.pi].staves[z.sys[0]].sp; MKS.forEach(q=>{ const cx=(q.x0+q.x1)/2; if(cx>=M0.x0-sp0*.8 && cx<M0.x1-sp0*.8 && !Object.values(marks).includes(q.k)) marks[mi]=q.k; }); } }
       const W=[]; if(nmDiff && nStaves>1) W.push('bars'); let cf=1;
       z.R.forEach((r,k)=>{ if(k>=nStaves) return; const M=r.meas[m], S=pages[z.pi].staves[z.sys[k]], ev=M?M.ev:[];
         let L=build(ev,k), L2=null; const ok=L=>!L.length || Math.abs(sumOf(L)-cap)<1e-6;
@@ -707,7 +734,7 @@ OMR.transcribe = function(pages, conf){
   const vk=Object.keys(voltas).map(Number).sort((a,b)=>a-b), vnum={}; let prev=null, k=0;
   vk.forEach(m=>{ const v=voltas[m]; if(prev && v===prev.v){ vnum[m]=prev.n; prev={v,n:prev.n,m}; return; }
     const adj=prev && (m===prev.m+1 || (m===prev.m+2 && (reps[m-1]||'').includes('e'))); k = adj? k+1 : 1;   /* despois do fin de repetición vén a seguinte casilla */ const n = v.n && (!adj || v.n===k) ? v.n : k; vnum[m]=n; k=n; prev={v,n,m}; });
-  return {fifths, time, timeSrc, timeSym, times, reps, voltas:vnum, why, conf:mconf, clefs, parts, parts2, flags, boxes, nStaves}; };
+  return {fifths, time, timeSrc, timeSym, times, reps, voltas:vnum, marks, why, conf:mconf, clefs, parts, parts2, flags, boxes, nStaves}; };
 
 OMR.helpers={dewarp, traceStaves, binarize, staffMetrics, findStaves, removeLines, components, resample, rotate, skewAngle, classifyHeader, barlines, headCandidates, BEATS};
 if(typeof module!=='undefined' && module.exports) module.exports=OMR; else root.OMR=OMR;

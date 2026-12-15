@@ -18,6 +18,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 ## Estrutura (0.20)
 `STRUCT=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-struct` → C e ¢ en vez de 4/4 e 2/2, repetición nos compases 5–8 con casillas 1.ª (8) e 2.ª (9), cambio de compás no 9, Fine no 4 e D.C. al Fine no 12 (a solución leva `times`, `reps`, `voltas` e `jumps`). O bench mide tamén «casillas» e a confianza («conf media ben/mal», «marcas: …»). `node bench.js fixtures-struct` engade «cambios» e «repeticións» e os inclúe en «estrutura». Estado: limpa/escaner/curva 100 %, foto 80 %, fotodura 10 % (puntos de repetición borrosos).
 
+0.23: `STRUCT=1` leva tamén segno no compás 2 e coda no 11 (a solución leva `marks`; o bench mide «sinais»). Os modelos do segno e da coda xéranse con `LANG=C.UTF-8 node make-marks.js`. Estado: sinais limpa/escaner/foto 100 %, curva 90 %, fotodura 50 %; sen falsos positivos en f01–f20.
+
 ## Medir
 ```bash
 node bench.js fixtures           # todo
