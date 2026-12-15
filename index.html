@@ -369,6 +369,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 #scanPanel .sr-act{justify-content:center;margin:8px 0 4px}
 #scanPanel .sr-tip{margin:4px 0}
 #scanPanel .sr-why{margin:0 0 4px;color:#E5533D}
+#scanPanel .sr-conf{font-weight:600}#scanPanel .sr-conf.lo{color:#E5533D}#scanPanel .sr-conf.mid{color:#E07A00}#scanPanel .sr-conf.hi{color:#2E9E5B}
 #scanPanel .sr-all{width:100%;margin-top:4px}
 @media (max-width:640px){ #scanPanel{left:10px;right:10px;width:auto;bottom:130px} #scanPanel .sr-img{max-height:22vh} #scanPanel .sr-tip{display:none} }
 </style>
@@ -1176,7 +1177,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.21 · 2026-12-15';
+const APP_VERSION = '0.22 · 2026-12-15';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1219,6 +1220,9 @@ function shownParts(){ const g=groups(); return view.part>=0 && g[view.part] ? g
 function applyStyle(forPrint){
   const s=STYLES[P.style]||STYLES.estandar;
   try{ VF.setMusicFont(s.font,'Bravura','Gonville','Custom'); }catch(e){}
+  /* segno: o de VexFlow 4.2.5 sae diminuto (categoría «segno» sen medidas na fonte) → debuxalo co tamaño normal */
+  if(VF.Repetition && !VF.Repetition.prototype.__segno){ VF.Repetition.prototype.__segno=1;
+    VF.Repetition.prototype.drawSignoFixed=function(st,x){ const y=st.getYForLine(0)-9+this.y_shift; VF.Glyph.renderGlyph(st.checkContext(), this.x+x+this.x_shift+4, y, 32, 'segno'); return this; }; }   /* xusto enriba da 5.ª liña: máis arriba sae do debuxo do sistema */
   const h=$('pages'); h.classList.toggle('dark', !forPrint && !!settings.darkPaper); h.dataset.fx=s.fx||''; h.style.setProperty('--paper',s.paper); h.style.setProperty('--ink',s.ink); h.style.setProperty('--lw',s.lw); h.dataset.cls=s.cls||'';
 }
 const hasMeta = (m, parts) => { const x=P.meas[m]; return !!(x && (x.rep||x.time||x.key||x.volta||x.mark||x.jump||x.text)) || parts.some(p=>P.parts[p].clefs[m]); };
@@ -1426,10 +1430,11 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
       if(pk===0){
         if(mx.volta){ const pv=(P.meas[m-1]||{}).volta, nv=(P.meas[u.m1+1]||{}).volta, b=pv!==mx.volta||firstU, e=nv!==mx.volta||k===sys.units.length-1, VT=VF.Volta.type;
           try{ st.setVoltaType(b&&e?VT.BEGIN_END:b?VT.BEGIN:e?VT.END:VT.MID, b? mx.volta+'.' : '', -2); }catch(err){} }
-        try{ if(mx.mark==='segno') st.setRepetitionTypeLeft(VF.Repetition.type.SEGNO_LEFT, 0);
-             if(mx.mark==='coda') st.setRepetitionTypeLeft(VF.Repetition.type.CODA_LEFT, 0);
+        /* VexFlow 4: setRepetitionType (setRepetitionTypeLeft/Right non existen: antes fallaba en silencio e non se debuxaban) */
+        try{ if(mx.mark==='segno') st.setRepetitionType(VF.Repetition.type.SEGNO_LEFT, 0);
+             if(mx.mark==='coda') st.setRepetitionType(VF.Repetition.type.CODA_LEFT, 0);
              const jt={fine:'FINE',tocoda:'TO_CODA',dc:'DC',dcfine:'DC_AL_FINE',dccoda:'DC_AL_CODA',ds:'DS',dsfine:'DS_AL_FINE',dscoda:'DS_AL_CODA'}[me.jump];
-             if(jt) st.setRepetitionTypeRight(VF.Repetition.type[jt], 0); }catch(err){}
+             if(jt) st.setRepetitionType(VF.Repetition.type[jt], 0); }catch(err){ console.warn(err); }
         if(mx.reh){ try{ st.setSection(mx.reh, -6, -10, 13, true); }catch(err){} }
         if(m===0 || mx.tempo){ const tk=tempoMark(m), bn=beatNote(tk.beat); try{ st.setTempo({name:mx.text||undefined, duration:bn[0], dots:bn[1], bpm:tk.bpm}, mx.reh?-18:-4); }catch(err){} }
         else if(mx.text){ try{ st.setText(mx.text, VF.Modifier.Position.ABOVE, {shift_y:-2, justification:VF.TextNote.Justification.LEFT}); }catch(err){} }
@@ -3240,6 +3245,9 @@ En la foto: la página entera, recta, con buena luz y sin sombras.|Na foto: a p�
 Funciona mejor con partituras impresas que con manuscritas.|Funciona mellor con partituras impresas que con manuscritas.|Funciona millor amb partitures impreses que amb manuscrites.|Hobeto dabil partitura inprimatuekin eskuz idatzitakoekin baino.
 Página curvada: enderezada antes de leer.|Páxina curvada: endereitada antes de ler.|Pàgina corbada: adreçada abans de llegir.|Orri kurbatua: irakurri aurretik zuzendua.
 Compás leído del original.|Compás lido do orixinal.|Compàs llegit de l'original.|Konpasa jatorrizkotik irakurria.
+casillas|casiñas|caselles|laukiak
+Cuadra, pero con muchas notas dudosas.|Cadra, pero con moitas notas dubidosas.|Quadra, però amb moltes notes dubtoses.|Bat dator, baina nota zalantzazko asko ditu.
+Confianza de la lectura|Confianza da lectura|Confiança de la lectura|Irakurketaren konfiantza
 Símbolo de compás|Símbolo de compás|Símbol de compàs|Konpas ikurra
 Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.|As barras non coinciden entre pentagramas: revisa onde empeza e acaba o compás.|Les barres no coincideixen entre pentagrames: revisa on comença i acaba el compàs.|Barrak ez datoz bat pentagramen artean: berrikusi non hasten eta amaitzen den konpasa.
 No cuadra con el compás.|Non cadra co compás.|No quadra amb el compàs.|Ez dator bat konpasarekin.
@@ -4211,7 +4219,7 @@ function scanConfirm(OMR, pages, g){
     <div class="frow"><label>Tonalidad</label><select id="scKey">${KEYS.map(k=>opt(k[2],k[1],k[2]===g.fifths)).join('')}</select></div>
     <div class="frow"><label>Compás</label><div class="pair"><input type="number" id="scNum" min="1" max="32" value="${g.time[0]}" style="width:64px"> / <select id="scDen">${[1,2,4,8,16].map(d=>opt(d,d,d===g.time[1])).join('')}</select> ${tsSymSel('scSym',{num:g.time[0],den:g.time[1],sym:g.timeSym})}</div></div>
     <p class="hint" id="scTimeSrc">${g.timeSrc==='cifras'?'🔢 '+escH(tr('Compás leído del original.')):'⚠ '+escH(tr('No pude leer las cifras del compás: lo deduje de las figuras. Compruébalo.'))}</p>
-    <p class="hint">${pages.length} ${tr(pages.length===1?'página':'páginas')} · ${nm} ${tr('compases')}${Object.keys(g.times||{}).length?' · '+tr('Cambios de compás')+': '+Object.entries(g.times).map(([m,t])=>`${+m+1} (${tsTxt({num:t[0],den:t[1],sym:t[2]})})`).join(', '):''}${Object.keys(g.reps||{}).length?' · '+(nr=>nr+' '+tr(nr===1?'repetición':'repeticiones'))(((Object.values(g.reps).join('').match(/e/g))||[]).length||1):''}</p>`,
+    <p class="hint">${pages.length} ${tr(pages.length===1?'página':'páginas')} · ${nm} ${tr('compases')}${Object.keys(g.times||{}).length?' · '+tr('Cambios de compás')+': '+Object.entries(g.times).map(([m,t])=>`${+m+1} (${tsTxt({num:t[0],den:t[1],sym:t[2]})})`).join(', '):''}${Object.keys(g.voltas||{}).length?' · '+tr('casillas')+' '+[...new Set(Object.values(g.voltas))].map(v=>v+'.ª').join(', '):''}${Object.keys(g.reps||{}).length?' · '+(nr=>nr+' '+tr(nr===1?'repetición':'repeticiones'))(((Object.values(g.reps).join('').match(/e/g))||[]).length||1):''}</p>`,
   b=>{ const n=Math.max(1,Math.min(12,+b.querySelector('#scN').value||1)), cl=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-clef="${k}"]`); return s? s.value : 'treble'; });
        const ins=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-inst="${k}"]`); return s? s.value : ''; });
        const conf={staves:n, clefs:cl, key:+b.querySelector('#scKey').value, time:[+b.querySelector('#scNum').value||4, +b.querySelector('#scDen').value||4], sym:b.querySelector('#scSym').value};
@@ -4249,9 +4257,13 @@ function scanBuild(T, pages, opt2){
     const V2=(T.parts2||[])[k]; if(V2 && V2.some(Boolean)) p.measures2=Array.from({length:nm},(_,m)=>(V2[m]||[]).map(e=>{ const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:!!e.tie&&!e.rest, arts:[]};
       if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; } if(e.omr) x.omr=1; return x; })); });
   const meas=Array.from({length:nm},()=>({})); new Set(T.flags).forEach(m=>{ if(meas[m]){ meas[m].omr=1; const w=(T.why||{})[m]; if(w && w!=='sum') meas[m].omrWhy=w; } });
+  (T.conf||[]).forEach((c,m)=>{ if(meas[m] && c<1) meas[m].omrC=Math.round(c*100); });   /* confianza do recoñecemento (%), só se non é total */
   /* estrutura lida: cambios de compás e repeticións */
   Object.entries(T.times||{}).forEach(([m,t])=>{ if(meas[+m] && +m>0){ meas[+m].time={num:t[0],den:t[1]}; if(t[2] && tsSym({num:t[0],den:t[1],sym:t[2]})) meas[+m].time.sym=t[2]; } });
   Object.entries(T.reps||{}).forEach(([m,r])=>{ if(meas[+m]) meas[+m].rep=r; });
+  Object.entries(T.voltas||{}).forEach(([m,v])=>{ if(meas[+m] && v) meas[+m].volta=Math.min(2,v); });   /* Particol: casillas 1.ª e 2.ª */
+  /* D.C., D.S., Fine, Coda… do texto do PDF */
+  try{ Object.entries(window.OMR && OMR.readJumps ? OMR.readJumps(pages,T) : {}).forEach(([m,j])=>{ const x=meas[+m]; if(!x) return; if(j.jump && JUMPS[j.jump]) x.jump=j.jump; if(j.mark) x.mark=j.mark; }); }catch(e){ console.warn(e); }
   // anacrusa: primeiro compás máis curto en todos os pentagramas
   const used=m=>Math.max(...parts.map(p=>p.measures[m].reduce((a,x)=>a+B[x.dur]*(x.dots?1.5:1),0)));
   const u0=used(0); if(nm>1 && u0>0 && u0<cap-1e-6){ meas[0].len=u0; delete meas[0].omr; }
@@ -4274,8 +4286,8 @@ function openScanReview(){
     p.addEventListener('click', e=>{ const b=e.target.closest('[data-sr]'); if(!b) return; const a=b.dataset.sr, F=scanFlags(), cm=sel?sel.m:0;
       if(a==='close'){ p.remove(); return; }
       if(a==='next'||a==='prev'){ const t = a==='next' ? (F.find(m=>m>cm) ?? F[0]) : ([...F].reverse().find(m=>m<cm) ?? F[F.length-1]); if(t==null){ toast(tr('No quedan compases por revisar')); return; } sel={p:sel?sel.p:0,v:0,m:t,n:0}; range=null; render(); }
-      if(a==='ok'){ if(!sel) return; snapshot(); delete P.meas[sel.m].omr; delete P.meas[sel.m].omrWhy; P.parts.forEach(pt=>VOICES(pt).forEach(v=>(v[sel.m]||[]).forEach(x=>delete x.omr))); const F2=scanFlags(); const t=F2.find(m=>m>sel.m) ?? F2[0]; if(t!=null) sel={p:sel.p,v:0,m:t,n:0}; render(); }
-      if(a==='all'){ if(!confirm(tr('¿Dar por revisada toda la partitura? Se quitan todas las marcas.'))) return; snapshot(); P.meas.forEach(x=>{ if(x){ delete x.omr; delete x.omrWhy; } }); P.parts.forEach(pt=>VOICES(pt).forEach(v=>v.forEach(M=>(M||[]).forEach(x=>delete x.omr)))); render(); } }); }
+      if(a==='ok'){ if(!sel) return; snapshot(); delete P.meas[sel.m].omr; delete P.meas[sel.m].omrWhy; delete P.meas[sel.m].omrC; P.parts.forEach(pt=>VOICES(pt).forEach(v=>(v[sel.m]||[]).forEach(x=>delete x.omr))); const F2=scanFlags(); const t=F2.find(m=>m>sel.m) ?? F2[0]; if(t!=null) sel={p:sel.p,v:0,m:t,n:0}; render(); }
+      if(a==='all'){ if(!confirm(tr('¿Dar por revisada toda la partitura? Se quitan todas las marcas.'))) return; snapshot(); P.meas.forEach(x=>{ if(x){ delete x.omr; delete x.omrWhy; delete x.omrC; } }); P.parts.forEach(pt=>VOICES(pt).forEach(v=>v.forEach(M=>(M||[]).forEach(x=>delete x.omr)))); render(); } }); }
   updateScanPanel(); }
 function updateScanPanel(){ const p=$('scanPanel'); if(!p || !P) return;
   const F=scanFlags(), m=sel?sel.m:(F[0]||0), bxs=(P.scan&&P.scan.boxes||[]).filter(b=>b.m===m);
@@ -4287,8 +4299,8 @@ function updateScanPanel(){ const p=$('scanPanel'); if(!p || !P) return;
     c.putImageData(im,0,0); img=`<img src="${cv.toDataURL('image/png')}" alt="">`; }
   else img=`<div class="hint">${escH(tr(P.scan? 'La imagen original solo está disponible en la sesión en que se escaneó.' : 'Esta partitura no viene de un escaneado.'))}</div>`;
   const flagged=P.meas[m]&&P.meas[m].omr;
-  p.innerHTML=`<div class="sr-h"><b>${escH(tr('Revisión'))}</b><span class="hint">${tr('Compás')} ${m+1} · ${F.length} ${escH(tr('por revisar'))}</span><button class="iconbtn" data-sr="close" aria-label="${escH(tr('Cerrar'))}">✕</button></div>
-    ${flagged?`<p class="hint sr-why">⚠ ${escH(tr(P.meas[m].omrWhy==='bars'?'Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.':'No cuadra con el compás.'))}</p>`:''}
+  p.innerHTML=`<div class="sr-h"><b>${escH(tr('Revisión'))}</b><span class="hint">${tr('Compás')} ${m+1}${P.meas[m]&&P.meas[m].omrC!=null?` · <span class="sr-conf ${P.meas[m].omrC<60?'lo':P.meas[m].omrC<85?'mid':'hi'}" title="${escH(tr('Confianza de la lectura'))}">${P.meas[m].omrC} %</span>`:''} · ${F.length} ${escH(tr('por revisar'))}</span><button class="iconbtn" data-sr="close" aria-label="${escH(tr('Cerrar'))}">✕</button></div>
+    ${flagged?`<p class="hint sr-why">⚠ ${escH(tr(P.meas[m].omrWhy==='bars'?'Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.':P.meas[m].omrWhy==='doubt'?'Cuadra, pero con muchas notas dudosas.':'No cuadra con el compás.'))}</p>`:''}
     <div class="sr-img${flagged?' bad':''}">${img}</div>
     <div class="pair sr-act"><button class="btn" data-sr="prev" title="${escH(tr('Compás por revisar anterior'))}">◀</button><button class="btn primary" data-sr="ok" title="${escH(tr('Este compás está bien'))}">✓ ${escH(tr('Correcto'))}</button><button class="btn" data-sr="next" title="${escH(tr('Siguiente compás por revisar'))}">▶</button></div>
     <p class="hint sr-tip">${escH(tr('Corrige en el editor como siempre: en naranja, las notas dudosas; sombreados, los compases que no cuadran con el compás.'))}</p>

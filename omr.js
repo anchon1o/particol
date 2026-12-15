@@ -575,8 +575,48 @@ OMR.readTime = function(A, S, box){ if(!box) return null; if(box.sym) return box
   if(!n || !d || n.v<1 || n.v>32 || ![1,2,4,8,16,32].includes(d.v)) return null;
   return {num:n.v, den:d.v, conf:Math.min(n.conf,d.conf)}; };
 
+/* ---------- casillas (1.ª / 2.ª vez) ---------- */
+/* raia fina e longa por riba do pentagrama, cun gancho curto cara abaixo á esquerda (e ás veces á dereita) e o número debaixo */
+function findVoltas(A, S){ const {b,w,h}=A, sp=S.sp, out=[];
+  const ya=Math.max(1,Math.round(S.top-sp*6.5)), yb=Math.round(S.top-sp*1.6), minL=sp*2.5;
+  const segs=[];
+  for(let y=ya;y<=yb;y++){ let x=S.x0; while(x<=S.x1){ if(!b[y*w+x]){ x++; continue; } let x2=x; while(x2+1<=S.x1 && (b[y*w+x2+1]||b[y*w+x2+2])) x2++;
+      if(x2-x>=minL) segs.push({y, x0:x, x1:x2}); x=x2+1; } }
+  /* xuntar filas seguidas do mesmo trazo */
+  const L=[]; segs.forEach(g=>{ const p=L.find(q=>g.y-q.y1<=1 && Math.min(q.x1,g.x1)-Math.max(q.x0,g.x0)>minL*.8); if(p){ p.y1=g.y; p.x0=Math.min(p.x0,g.x0); p.x1=Math.max(p.x1,g.x1); } else L.push({y0:g.y,y1:g.y,x0:g.x0,x1:g.x1}); });
+  L.forEach(l=>{ if(l.y1-l.y0+1>Math.max(2,sp*.28)) return;   /* fina: unha barra de unión é grosa */
+    /* baleiro xusto enriba e debaixo (non é o bordo dunha mancha) */
+    let fillA=0, fillB=0, n=0; for(let x=l.x0;x<=l.x1;x+=2){ n++; if(b[(l.y0-Math.round(sp*.4))*w+x]) fillA++; if(b[(l.y1+Math.round(sp*.4))*w+x]) fillB++; } if(fillA>n*.25 || fillB>n*.35) return;
+    const hook=x=>{ let best=0; for(let dx=-1;dx<=2;dx++){ let k=0; for(let y=l.y1+1;y<l.y1+sp*3;y++){ if(b[y*w+x+dx]) k++; else break; } best=Math.max(best,k); } return best; };
+    const hl=hook(l.x0), hr=hook(l.x1-2);
+    if(hl<sp*.7 || hl>sp*2.6 || l.y1+hl>S.top-sp*.4) return;   /* o gancho non chega ao pentagrama (unha plica si) */
+    /* número: primeira cifra debaixo da raia, á dereita do gancho */
+    const cs=components(b,w,h,l.x0+2,l.y1+2,l.x0+sp*3,l.y1+sp*2.2,2).filter(k=>(k.y1-k.y0)>=sp*.4 && k.x0>l.x0+1).sort((p,q)=>p.x0-q.x0);
+    let num=0; if(cs[0]){ const k=cs[0], a=(k.x1-k.x0+1)/(k.y1-k.y0+1); if(a<.45) num=1; else { const D=readDigit(b,w,k.x0,k.y0,k.x1,k.y1); if(D.e<.2 && D.d>=1 && D.d<=4) num=D.d; } }
+    out.push({x0:l.x0, x1:l.x1, y:l.y0, n:num, closed:hr>=sp*.7}); });
+  return out; }
+
+/* ---------- saltos e sinais desde o texto do PDF (D.C., D.S., Fine, To Coda, Coda, Segno) ---------- */
+const JUMP_RE=[[/d\.?\s*c\.?\s*al\s*fine/i,'dcfine'],[/d\.?\s*c\.?\s*al\s*coda/i,'dccoda'],[/d\.?\s*s\.?\s*al\s*fine/i,'dsfine'],[/d\.?\s*s\.?\s*al\s*coda/i,'dscoda'],
+  [/^d\.?\s*c\.?$|^da\s*capo$/i,'dc'],[/^d\.?\s*s\.?$|^dal\s*segno$/i,'ds'],[/^fine\.?$/i,'fine'],[/^(to|al|a)\s*coda/i,'tocoda']];
+OMR.readJumps = function(pages, T){ const out={};
+  pages.forEach((A,pi)=>{ const TX=(A.text||[]).filter(t=>/\p{L}/u.test(t.s)); if(!TX.length) return;
+    const B=(T.boxes||[]).filter(b=>b.page===pi); if(!B.length) return;
+    /* xuntar anacos da mesma liña («D.C.» «al» «Fine») */
+    const L=[]; TX.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(t=>{ const l=L.find(q=>Math.abs(q.y-t.y)<t.h*.4 && t.x-(q.x+q.w)<t.h*1.2 && t.x>=q.x); if(l){ l.s+=' '+t.s; l.w=t.x+t.w-l.x; } else L.push({...t}); });
+    L.forEach(l=>{ const s=l.s.replace(/[\s ]+/g,' ').trim(); let jump=null, mark=null;
+      for(const [re,k] of JUMP_RE) if(re.test(s)){ jump=k; break; }
+      if(!jump){ if(/^coda$/i.test(s)) mark='coda'; else if(/^segno$/i.test(s)) mark='segno'; }
+      if(!jump && !mark) return;
+      /* compás: o recadro con esa x, o máis próximo en vertical (texto enriba ou debaixo do pentagrama) */
+      const cx = jump ? l.x+l.w*.8 : l.x+l.w*.2, cy=l.y;   /* os saltos van ao final do compás; os sinais, ao comezo */
+      let best=null, bd=1e9; B.forEach(b=>{ if(cx<b.x0-b.sp*.5 || cx>b.x1+b.sp*.5) return; const d=cy<b.y0? b.y0-cy : cy>b.y1? cy-b.y1 : 0; if(d>b.sp*7) return; if(d<bd){ bd=d; best=b; } });
+      if(!best) return; const o=out[best.m]=out[best.m]||{}; if(jump) o.jump=jump; if(mark) o.mark=mark; }); });
+  return out; };
+
 /* ---------- partitura enteira ---------- */
 const BEATS={w:4,h:2,q:1,'8':.5,'16':.25,'32':.125};
+const CONF_LOW=.6;   /* por debaixo, o compás márcase para revisar aínda que cadre */
 const evBeats=e=>BEATS[e.dur]*(e.dots?1.5:1);
 
 /* transcribe: varias páxinas → partitura. conf: {key (quintas), time:[num,den], clefs:[...]} (opcional: o confirmado pola persoa) */
@@ -619,11 +659,12 @@ OMR.transcribe = function(pages, conf){
     /* silencio de redonda só no compás: compás enteiro de silencio (en calquera compás) */
     if(L.length===1 && L[0].rest && L[0].dur==='w' && !L[0].dots && Math.abs(cap-4)>1e-6) return [];
     L.forEach(n=>delete n._x); return L; };
-  const times={}, reps={}, why={};
+  const times={}, reps={}, why={}, mconf=[], voltas={};
   const voteT=L=>{ const v=vote(L.filter(Boolean).map(t=>t.num+'/'+t.den+(t.sym?'/'+t.sym:''))); if(!v) return null; const q=v.split('/'); return q[2]? [+q[0],+q[1],q.slice(2).join('/')] : [+q[0],+q[1]]; };
   staffReads.forEach((z,zi)=>{ const nm=Math.max(...z.R.map(r=>r.meas.length));
     /* pentagramas do sistema con distinto número de compases: as barras non están claras */
     const nmDiff = z.R.slice(0,nStaves).some(r=>r.meas.length!==nm);
+    const VO=findVoltas(pages[z.pi], pages[z.pi].staves[z.sys[0]]);
     for(let m=0;m<nm;m++){ const mi=parts[0].length; let bad=false;
       /* cambio de compás: ao comezo do sistema (cabeceira) ou despois dunha barra; votado entre os pentagramas do sistema */
       const tR = m===0 ? (zi>0 ? voteT(z.R.slice(0,nStaves).map((r,k)=>r.hdr.time? OMR.readTime(pages[z.pi], pages[z.pi].staves[z.sys[k]], r.hdr.time) : null)) : null)
@@ -634,7 +675,8 @@ OMR.transcribe = function(pages, conf){
       const has=(f)=>rs.filter(f).length*2>=rs.length && rs.length>0;
       let rp=(has(r=>((r.meas[m].bl||{}).rep||'').includes('s'))?'s':'')+(has(r=>((r.meas[m].br||{}).rep||'').includes('e'))?'e':'');
       if(rp) reps[mi]=rp;
-      const W=[]; if(nmDiff && nStaves>1) W.push('bars');
+      { const M0=z.R[0].meas[m]; if(M0){ const c=(M0.x0+M0.x1)/2, v=VO.find(q=>c>q.x0 && c<q.x1); if(v) voltas[mi]=v; } }
+      const W=[]; if(nmDiff && nStaves>1) W.push('bars'); let cf=1;
       z.R.forEach((r,k)=>{ if(k>=nStaves) return; const M=r.meas[m], S=pages[z.pi].staves[z.sys[k]], ev=M?M.ev:[];
         let L=build(ev,k), L2=null; const ok=L=>!L.length || Math.abs(sumOf(L)-cap)<1e-6;
         /* dúas voces no mesmo pentagrama: plicas cara arriba (voz 1) e cara abaixo (voz 2) */
@@ -651,11 +693,21 @@ OMR.transcribe = function(pages, conf){
         const fixDot=X=>{ if(!X || ok(X)) return; const miss=cap-sumOf(X); if(miss<=0) return; const c=X.filter(n=>!n.dots && Math.abs(BEATS[n.dur]/2-miss)<1e-6); if(c.length===1){ c[0].dots=1; c[0].omr='?'; } };
         fixDot(L); fixDot(L2);
         if(!ok(L) || (L2 && !ok(L2))) bad=true;
+        /* confianza do compás neste pentagrama: cadra?, notas dubidosas, nada lido (nin sequera o silencio) */
+        { const all=L.concat(L2||[]), nd=all.filter(n=>n.omr).length; let c=(!ok(L)||(L2&&!ok(L2)))? .35 : 1;
+          if(all.length) c*=1-.6*nd/all.length; if(!ev.length) c*=.55; cf=Math.min(cf,c); }
         parts[k].push(L); parts2[k][parts[k].length-1]=L2||undefined;
         if(M) boxes.push({m:mi, k, page:z.pi, x0:M.x0, x1:M.x1, y0:S.top, y1:S.bot, sp:S.sp}); });
       if(bad) W.unshift('sum');
+      if(nmDiff && nStaves>1) cf*=.6;
+      mconf[mi]=Math.round(cf*100)/100;
+      if(!W.length && cf<CONF_LOW) W.push('doubt');   /* cadra, pero con moitas dúbidas */
       if(W.length){ flags.push(mi); why[mi]=W[0]; } } });
-  return {fifths, time, timeSrc, timeSym, times, reps, why, clefs, parts, parts2, flags, boxes, nStaves}; };
+  /* número das casillas: o lido, ou pola orde (a primeira tras un inicio de repetición é a 1.ª, a seguinte a 2.ª…) */
+  const vk=Object.keys(voltas).map(Number).sort((a,b)=>a-b), vnum={}; let prev=null, k=0;
+  vk.forEach(m=>{ const v=voltas[m]; if(prev && v===prev.v){ vnum[m]=prev.n; prev={v,n:prev.n,m}; return; }
+    const adj=prev && (m===prev.m+1 || (m===prev.m+2 && (reps[m-1]||'').includes('e'))); k = adj? k+1 : 1;   /* despois do fin de repetición vén a seguinte casilla */ const n = v.n && (!adj || v.n===k) ? v.n : k; vnum[m]=n; k=n; prev={v,n,m}; });
+  return {fifths, time, timeSrc, timeSym, times, reps, voltas:vnum, why, conf:mconf, clefs, parts, parts2, flags, boxes, nStaves}; };
 
 OMR.helpers={dewarp, traceStaves, binarize, staffMetrics, findStaves, removeLines, components, resample, rotate, skewAngle, classifyHeader, barlines, headCandidates, BEATS};
 if(typeof module!=='undefined' && module.exports) module.exports=OMR; else root.OMR=OMR;

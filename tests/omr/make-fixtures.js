@@ -10,8 +10,8 @@ const GEN = function(seed, tpl, clef, key, num, den, struct){
   let s=seed*9301+49297; const R=()=>{ s=(s*9301+49297)%233280; return s/233280; }; const pick=a=>a[Math.floor(R()*a.length)];
   newProject({title:'Proba '+seed, template:tpl, num, den, key, measures:12, tempo:90});
   P.parts.forEach(pt=>{ pt.clef=clef; pt.short=''; });
-  /* STRUCT=1: estrutura máis rica — C e ¢ en vez de 4/4 e 2/2, repetición nos compases 5–8 e cambio de compás no 9 */
-  if(struct){ P.meas[4].rep='s'; P.meas[7].rep='e'; P.meas[8].time = (num===3&&den===4)? {num:4,den:4} : {num:3,den:4};
+  /* STRUCT=1: estrutura máis rica — C e ¢ en vez de 4/4 e 2/2, repetición nos compases 5–8 con casillas 1.ª (8) e 2.ª (9), cambio de compás no 9, Fine no 4 e D.C. al Fine no 12 */
+  if(struct){ P.meas[4].rep='s'; P.meas[7].rep='e'; P.meas[7].volta=1; P.meas[8].volta=2; P.meas[3].jump='fine'; P.meas[11].jump='dcfine'; P.meas[8].time = (num===3&&den===4)? {num:4,den:4} : {num:3,den:4};
     const VF=Vex.Flow, A=VF.Stave.prototype.addTimeSignature; if(!A.__p){ VF.Stave.prototype.addTimeSignature=function(t,...r){ return A.call(this, t==='4/4'?'C':t==='2/2'?'C|':t, ...r); }; VF.Stave.prototype.addTimeSignature.__p=1; } }
   const RANGE={treble:[30,40], bass:[18,28], alto:[24,34]}[clef];                 // índices diatónicos (oitava*7+grao)
   const STEPS='cdefgab'; const D={w:4,h:2,q:1,'8':.5,'16':.25};
@@ -28,7 +28,7 @@ const GEN = function(seed, tpl, clef, key, num, den, struct){
         L.push(n); pos+=D[d]*(dt?1.5:1); }
       V[m]=L; } });
   render();
-  const truth={key, time:[num,den], clef, times:P.meas.map((x,i)=>x.time?[i,x.time.num,x.time.den]:null).filter(Boolean), reps:P.meas.map(x=>x.rep||''), measures:VOICES(P.parts[0])[0].map(L=>L.map(n=>({r:n.rest?1:0, s:n.step, o:n.oct, a:n.acc||'', d:n.dur, dt:n.dots||0})))};
+  const truth={key, time:[num,den], clef, times:P.meas.map((x,i)=>x.time?[i,x.time.num,x.time.den]:null).filter(Boolean), reps:P.meas.map(x=>x.rep||''), voltas:P.meas.map(x=>x.volta||0), jumps:P.meas.map(x=>x.jump||''), measures:VOICES(P.parts[0])[0].map(L=>L.map(n=>({r:n.rest?1:0, s:n.step, o:n.oct, a:n.acc||'', d:n.dur, dt:n.dots||0})))};
   // debuxar como no PDF
   const host=document.createElement('div'); host.id='fxHost'; host.style.cssText='position:fixed;left:0;top:0;z-index:9999;background:#fff'; document.body.appendChild(host);
   applyStyle(true); const out=layout({host, parts:P.parts.map((_,i)=>i), PW:1040, mob:false, print:true, header:{title:P.title, composer:''}});

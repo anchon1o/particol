@@ -24,6 +24,7 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - Letra como MuseScore: espazo ou guión avanza; Escape e tocar fóra gardan a sílaba e saen.
 
 ## Debuxo
+- VexFlow 4.2.5: os saltos e sinais van con `stave.setRepetitionType` (non existen `setRepetitionTypeLeft/Right`); o segno debúxase cun `drawSignoFixed` propio porque o de VexFlow sae diminuto e fóra do debuxo do sistema.
 - No editor só se debuxan os sistemas visibles (máis ~⅓ de pantalla) e os que teñen a selección (`LZ`, `lazyFill`, `lazyDraw`); o resto, ao desprazarse e en `requestIdleCallback`. Imprimir, PDF, captura e atril debuxan todo.
 - As ligaduras de unión e as metades que cruzan de sistema calcúlanse desde a partitura (`stepPos`/`noteAt`), non da orde de debuxo; `state.seq` ten todas as notas na orde da partitura (`seqEntry`, `state.idx`). Calquera cambio no debuxo debe dar a mesma «pegada» de trazos debuxando en orde aleatoria.
 - Ao engadir comentarios nunha liña de código que continúa, usar /* */ e non //.
@@ -40,11 +41,12 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - 0.17: `removeArcs` borra ligaduras e reguladores (trazos finos e longos) en `s` e `bn` (imaxe con liñas sen ligaduras) e garda `A.arcs` → `tie` nas notas; cabezas con dúas plicas (`stem2`/`dur2`) van ás dúas voces; `fixDot` pon o puntillo que falta se só hai unha figura posible. Do PDF lense con PDF.js o título, autores, tempo e nomes (`scanMeta`); `guessInsts` decide o instrumento de cada pentagrama polos nomes (gl/es/ca/eu/en/it/de) ou polas claves.
 - 0.19: compás lido das cifras (`OMR.readTime`: cada metade do compás → cifras recortadas → modelo máis próximo nunha grade 10×14 entre as fontes Bravura/Gonville/Petaluma, táboa `DIGITS` xerada con `tests/omr/make-digits.js`); votado entre pentagramas; se non se le con seguridade non se adiviña e úsase o deducido das figuras. `transcribe` devolve `timeSrc` ('cifras'|'figuras'|'conf').
 - 0.20: `readSym` (C → 4/4, ¢ → 2/2) cos modelos `C`/`c` de `DIGITS`; a clave de do (barra grosa + resto) xúntase antes de buscar o compás; un «compás» ilexible que é unha barra enteira descártase. `readStaff` dá a cada barra `kind` (single|double|final|start|thick), `rep` ('e' puntos á esquerda, 's' á dereita; só en barras con raia grosa, dous puntos redondos á mesma x) e `time` (cifras ou C/¢ xusto despois); cada compás leva `bl`/`br`. `transcribe` devolve `times` {compás:[n,d]}, `reps` {compás:'s'|'e'|'se'} e `why` {compás:'sum'|'bars'}; en Particol → `meas[m].time`, `meas[m].rep`, `meas[m].omrWhy` (motivo no panel de revisión).
+- 0.22: `T.conf` (0–1 por compás; `CONF_LOW`=0,6 marca os que cadran con moitas dúbidas, `why`='doubt') → `meas[m].omrC` (%). `findVoltas` (raia fina por riba do pentagrama superior do sistema, con gancho que non chega ao pentagrama) → `T.voltas`; numeración pola cifra lida ou pola orde. `OMR.readJumps(pages,T)` le D.C./D.S./Fine/To Coda/Coda/Segno do texto do PDF (`A.text`) e asígnaos ao compás polo recadro máis próximo.
 - Maquetación: `P.layout.gap` (entre pentagramas), `sgap` (entre sistemas), `bars` (auto|group|system|staff). Unión entre pentagramas: `p.brace` (chave) ou `p.link` (bracket|square|line|''); sen ningún `link` definido, comportamento antigo (chave no piano e corchete no resto).
 - Banco de probas e instrucións en `tests/omr/README.md`. Validar tamén con f11–f20 (`make-fixtures.js 20`) para non axustar en exceso. Non subir cambios do motor que empeoren limpa ou escaner.
 
 ## Probas
 - Os CDN poden estar bloqueados no contorno de probas: instalar as mesmas versións con npm e servilas con `page.route`; servir a app por http (non file://) e lanzar node con `LANG=C.UTF-8` (sen iso as descargas con acentos chámanse «download»).
 
-## Estado (0.21)
+## Estado (0.22)
 Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime).
