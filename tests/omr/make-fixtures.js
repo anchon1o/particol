@@ -10,8 +10,8 @@ const GEN = function(seed, tpl, clef, key, num, den, struct){
   let s=seed*9301+49297; const R=()=>{ s=(s*9301+49297)%233280; return s/233280; }; const pick=a=>a[Math.floor(R()*a.length)];
   newProject({title:'Proba '+seed, template:tpl, num, den, key, measures:12, tempo:90});
   P.parts.forEach(pt=>{ pt.clef=clef; pt.short=''; });
-  /* STRUCT=1: estrutura máis rica — C e ¢ en vez de 4/4 e 2/2, repetición nos compases 5–8 con casillas 1.ª (8) e 2.ª (9), cambio de compás no 9, Fine no 4 e D.C. al Fine no 12; segno no 2 e coda no 11 */
-  if(struct){ P.meas[4].rep='s'; P.meas[7].rep='e'; P.meas[7].volta=1; P.meas[8].volta=2; P.meas[3].jump='fine'; P.meas[11].jump='dcfine'; P.meas[1].mark='segno'; P.meas[10].mark='coda'; P.meas[8].time = (num===3&&den===4)? {num:4,den:4} : {num:3,den:4};
+  /* STRUCT=1: estrutura máis rica — C e ¢ en vez de 4/4 e 2/2, repetición nos compases 5–8 con casillas 1.ª (8) e 2.ª (9), cambio de compás no 9, Fine no 4 e D.C. al Fine no 12 (pares: To Coda no 4 e D.S. al Coda no 12); segno no 2 e coda no 11 */
+  if(struct){ P.meas[4].rep='s'; P.meas[7].rep='e'; P.meas[7].volta=1; P.meas[8].volta=2; P.meas[3].jump= seed%2? 'fine' : 'tocoda'; P.meas[11].jump= seed%2? 'dcfine' : 'dscoda'; P.meas[1].mark='segno'; P.meas[10].mark='coda'; P.meas[8].time = (num===3&&den===4)? {num:4,den:4} : {num:3,den:4};
     const VF=Vex.Flow, A=VF.Stave.prototype.addTimeSignature; if(!A.__p){ VF.Stave.prototype.addTimeSignature=function(t,...r){ return A.call(this, t==='4/4'?'C':t==='2/2'?'C|':t, ...r); }; VF.Stave.prototype.addTimeSignature.__p=1; } }
   const RANGE={treble:[30,40], bass:[18,28], alto:[24,34]}[clef];                 // índices diatónicos (oitava*7+grao)
   const STEPS='cdefgab'; const D={w:4,h:2,q:1,'8':.5,'16':.25};

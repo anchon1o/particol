@@ -20,6 +20,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.23: `STRUCT=1` leva tamén segno no compás 2 e coda no 11 (a solución leva `marks`; o bench mide «sinais»). Os modelos do segno e da coda xéranse con `LANG=C.UTF-8 node make-marks.js`. Estado: sinais limpa/escaner/foto 100 %, curva 90 %, fotodura 50 %; sen falsos positivos en f01–f20.
 
+0.24: nas pares de `STRUCT=1` van «To Coda» no compás 4 e «D.S. al Coda» no 12 (nas impares, Fine e D.C. al Fine); o bench mide «saltos». Os modelos dos textos xéranse con `LANG=C.UTF-8 node make-words.js` (non precisa a app). Estado: saltos limpa/escaner/foto 100 %, curva 90 %, fotodura 70 % (os fallos son de compases mal contados); ningún salto falso en f01–f20.
+
 ## Medir
 ```bash
 node bench.js fixtures           # todo
