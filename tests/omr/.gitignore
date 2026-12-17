@@ -2,3 +2,4 @@ node_modules/
 fixtures/
 package-lock.json
 fixtures-struct/
+fixtures-ink/

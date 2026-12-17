@@ -361,6 +361,10 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 .scrow select{min-width:0;width:100%}
 .modal .actions.stick{position:sticky;bottom:-25px;background:var(--rail-2);padding:10px 0 14px;margin:8px 0 -14px;box-shadow:0 -10px 12px -8px rgba(0,0,0,.35)}
 @media (max-height:760px){ .scan-thumb{max-height:96px;margin:2px auto 6px} }
+.scink{display:flex;gap:10px;align-items:center;margin:6px 0 8px;padding:8px;border:1px solid var(--line);border-radius:10px}
+.scink img{width:84px;max-height:110px;object-fit:contain;border-radius:6px;background:#fff;flex:none}
+.scink .pair{gap:6px;flex-wrap:wrap;margin:4px 0}.scink .hint{margin:2px 0 0}
+#scanPanel .sr-ink{margin:0 0 4px;color:#C2185B}
 #scanPanel{position:fixed;right:16px;bottom:64px;width:min(420px,calc(100vw - 32px));background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 12px 12px;z-index:42}
 #scanPanel .sr-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}#scanPanel .sr-h .hint{flex:1}
 #scanPanel .sr-img{background:#fff;border-radius:8px;padding:4px;max-height:34vh;overflow:auto;border:2px solid transparent}
@@ -1177,7 +1181,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.24 · 2026-12-16';
+const APP_VERSION = '0.25 · 2026-12-17';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3248,6 +3252,14 @@ Compás leído del original.|Compás lido do orixinal.|Compàs llegit de l'origi
 casillas|casiñas|caselles|laukiak
 Cuadra, pero con muchas notas dudosas.|Cadra, pero con moitas notas dubidosas.|Quadra, però amb moltes notes dubtoses.|Bat dator, baina nota zalantzazko asko ditu.
 Confianza de la lectura|Confianza da lectura|Confiança de la lectura|Irakurketaren konfiantza
+Anotaciones en color|Anotacións a cor|Anotacions en color|Koloretako oharrak
+Omitir|Omitir|Ometre|Baztertu
+Leer como notas|Ler como notas|Llegir com a notes|Nota gisa irakurri
+Las anotaciones se leen como si fueran impresas.|As anotacións lense coma se fosen impresas.|Les anotacions es llegeixen com si fossin impreses.|Oharrak inprimatuak balira bezala irakurtzen dira.
+Se lee sin las anotaciones; los compases que las tienen quedan marcados para revisar.|Lese sen as anotacións; os compases que as teñen quedan marcados para revisar.|Es llegeix sense les anotacions; els compassos que en tenen queden marcats per revisar.|Oharrik gabe irakurtzen da; oharrak dituzten konpasak berrikusteko markatuta geratzen dira.
+Leyendo…|Lendo…|Llegint…|Irakurtzen…
+Anotación en color (leída como notas): compruébala.|Anotación a cor (lida como notas): compróbaa.|Anotació en color (llegida com a notes): comprova-la.|Koloretako oharra (nota gisa irakurria): egiaztatu.
+Anotación en color (no leída): mira si corrige algo.|Anotación a cor (non lida): mira se corrixe algo.|Anotació en color (no llegida): mira si corregeix alguna cosa.|Koloretako oharra (irakurri gabe): begiratu zerbait zuzentzen duen.
 Símbolo de compás|Símbolo de compás|Símbol de compàs|Konpas ikurra
 Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.|As barras non coinciden entre pentagramas: revisa onde empeza e acaba o compás.|Les barres no coincideixen entre pentagrames: revisa on comença i acaba el compàs.|Barrak ez datoz bat pentagramen artean: berrikusi non hasten eta amaitzen den konpasa.
 No cuadra con el compás.|Non cadra co compás.|No quadra amb el compàs.|Ez dator bat konpasarekin.
@@ -4152,15 +4164,26 @@ async function scanFiles(files, box){
   try{
     prog(tr('Preparando el reconocedor…')); const OMR=await loadOMR();
     const cvs=[]; for(const f of files) cvs.push(...await fileCanvases(f, prog));
-    const pages=[];
-    for(let i=0;i<cvs.length;i++){ prog(tr('Leyendo página')+' '+(i+1)+' / '+cvs.length+'…'); await scanTick();
-      const A=OMR.analyze(canvasGray(cvs[i])); const k=A.w/cvs[i].width; A.text=(cvs[i].__text||[]).map(t=>({s:t.s, x:t.x*k, y:t.y*k, h:t.h*k, w:t.w*k})); pages.push(A); }
+    SCAN.cvs=cvs; SCAN.inkMode='omit';
+    const pages=await scanAnalyze(OMR, cvs, 'omit', prog);
     if(!pages.some(A=>A.staves.length)){ prog(''); pr.innerHTML=`<b>${escH(tr('No encontré pentagramas.'))}</b> ${escH(tr('Prueba con una foto más recta y con más luz, o con un PDF.'))}`; return; }
     // a lectura necesita a imaxe sen liñas (s): calculada en analyze; gardamos tamén a imaxe en grises para o panel
     const guess=OMR.transcribe(pages);
     closeDlg(); scanConfirm(OMR, pages, guess);
   }catch(e){ console.error(e); pr.hidden=false; pr.textContent=tr('No se pudo leer la partitura')+(e&&e.message?': '+e.message:''); }
   finally{ SCAN.busy=false; } }
+/* ler as páxinas: a tinta de cor (anotacións) sepárase da impresa; mode 'omit' non a le, 'read' léa coma impresa */
+async function scanAnalyze(OMR, cvs, mode, prog){ const pages=[];
+  for(let i=0;i<cvs.length;i++){ prog(tr('Leyendo página')+' '+(i+1)+' / '+cvs.length+'…'); await scanTick();
+    const cv=cvs[i], d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data, R=OMR.inkGray(d, cv.width, cv.height, mode);
+    const A=OMR.analyze(R.g, {ink:R.ink.mask}); A.inkZ=R.ink.zones; const k=A.w/cv.width; A.text=(cv.__text||[]).map(t=>({s:t.s, x:t.x*k, y:t.y*k, h:t.h*k, w:t.w*k})); pages.push(A); }
+  return pages; }
+/* miniatura da páxina orixinal (en cor) coas anotacións recadradas */
+function inkThumb(pages){ const i=pages.findIndex(A=>A.inkZ&&A.inkZ.length), cv=SCAN.cvs&&SCAN.cvs[i]; if(!cv) return '';
+  const W=240, k=W/cv.width, t=document.createElement('canvas'); t.width=W; t.height=Math.round(cv.height*k); const c=t.getContext('2d');
+  c.fillStyle='#fff'; c.fillRect(0,0,t.width,t.height); c.drawImage(cv,0,0,t.width,t.height); c.lineWidth=2;
+  pages[i].inkZ.forEach(z=>{ c.strokeStyle=`rgb(${z.rgb.join(',')})`; c.strokeRect(z.x0*k-3,z.y0*k-3,(z.x1-z.x0)*k+6,(z.y1-z.y0)*k+6); });
+  return t.toDataURL('image/jpeg',.8); }
 function systemThumb(A){ // imaxe do primeiro sistema para a confirmación
   const sys=A.systems[0]; if(!sys) return ''; const S0=A.staves[sys[0]], S1=A.staves[sys[sys.length-1]], sp=S0.sp;
   const x0=Math.max(0,Math.round(S0.x0-sp)), x1=Math.min(A.w,Math.round(S0.x0+sp*26)), y0=Math.max(0,Math.round(S0.top-sp*4)), y1=Math.min(A.h,Math.round(S1.bot+sp*4));
@@ -4203,7 +4226,7 @@ function guessInsts(n, clefs, names){ const byName=Array.from({length:n},(_,k)=>
   if(n===4 && c==='treble,treble,treble,bass') return SCAN_TPL.satb.i.slice();
   return Array(n).fill(''); }
 function scanConfirm(OMR, pages, g){
-  const nm=g.parts[0]? g.parts[0].length : 0, thumb=systemThumb(pages.find(A=>A.systems.length)), meta=scanMeta(pages);
+  const nm=g.parts[0]? g.parts[0].length : 0, thumb=systemThumb(pages.find(A=>A.systems.length)), meta=scanMeta(pages), nInk=pages.reduce((a,A)=>a+((A.inkZ||[]).length),0);
   let insts=guessInsts(g.nStaves, g.clefs, meta.names), clefs=g.clefs.slice();
   const instSel=(k)=>`<select data-inst="${k}" title="Instrumento">${opt('','Pentagrama',!insts[k])}${INSTR.map(x=>opt(x.id,x.name,x.id===insts[k])).join('')}</select>`;
   const staffRows=n=>Array.from({length:n},(_,k)=>`<div class="scrow"><label>${meta.names[k]?escH(meta.names[k]):tr('Pentagrama')+' '+(k+1)}</label>${instSel(k)}<select data-clef="${k}">${SCAN_CLEFS.map(([v,l])=>opt(v,tr(l),(clefs[k]||'treble')===v)).join('')}</select></div>`).join('');
@@ -4213,6 +4236,9 @@ function scanConfirm(OMR, pages, g){
     <div class="frow"><label>Título</label><input type="text" id="scTitle" value="${escH(meta.title||'')}" placeholder="${escH(tr('Partitura escaneada'))}"></div>
     ${found?`<p class="hint">${escH(found)}</p>`:''}
     ${pages.some(A=>A.warp)?`<p class="hint">↺ ${escH(tr('Página curvada: enderezada antes de leer.'))}</p>`:''}
+    ${nInk?`<div class="scink"><img src="${inkThumb(pages)}" alt=""><div><b>🖍️ ${escH(tr('Anotaciones en color'))}: ${nInk}</b>
+      <div class="pair">${[['omit','Omitir'],['read','Leer como notas']].map(([v,l])=>`<button class="btn${SCAN.inkMode===v?' primary':''}" data-ink="${v}" aria-pressed="${SCAN.inkMode===v}">${escH(tr(l))}</button>`).join('')}</div>
+      <p class="hint">${escH(tr(SCAN.inkMode==='read'?'Las anotaciones se leen como si fueran impresas.':'Se lee sin las anotaciones; los compases que las tienen quedan marcados para revisar.'))}</p></div></div>`:''}
     <div class="scrow"><label>Plantilla</label><select id="scTpl" style="grid-column:span 2">${opt('','Detectada',true)}${opt('satb','Coro SATB')}${opt('satbp','Coro SATB y piano')}${opt('sa','Voces blancas (2)')}${opt('tb','Voces graves (2)')}${opt('vozp','Voz y piano')}${opt('piano','Piano')}${opt('none','Pentagramas sin instrumento')}</select></div>
     <div class="scrow"><label>Pentagramas por sistema</label><input type="number" id="scN" min="1" max="12" value="${g.nStaves}" style="width:70px"></div>
     <div id="scClefs">${staffRows(g.nStaves)}</div>
@@ -4226,6 +4252,11 @@ function scanConfirm(OMR, pages, g){
        meta.title=b.querySelector('#scTitle').value.trim()||meta.title;
        try{ const T2=OMR.transcribe(pages, conf); T2.timeSym=conf.sym; scanBuild(T2, pages, {insts:ins, meta}); }catch(e){ console.error(e); toast(tr('No se pudo leer la partitura')); } }, 'Crear partitura');
   const redraw=n=>{ box.querySelector('#scClefs').innerHTML=staffRows(n); };
+  /* anotacións a cor: omitilas ou lelas coma notas → volver ler as páxinas */
+  box.querySelectorAll('[data-ink]').forEach(b=>b.onclick=async()=>{ const v=b.dataset.ink; if(v===SCAN.inkMode || SCAN.busy || !SCAN.cvs) return; SCAN.busy=true;
+    box.querySelectorAll('[data-ink]').forEach(x=>x.disabled=true); b.textContent=tr('Leyendo…');
+    try{ SCAN.inkMode=v; const P2=await scanAnalyze(OMR, SCAN.cvs, v, ()=>{}); const g2=OMR.transcribe(P2); closeDlg(); scanConfirm(OMR, P2, g2); }
+    catch(e){ console.error(e); toast(tr('No se pudo leer la partitura')); } finally{ SCAN.busy=false; } });
   box.querySelector('.actions').classList.add('stick');   /* «Crear partitura» sempre á vista no móbil */
   tsSymWire(box,'scNum','scDen','scSym');
   box.querySelector('#scN').oninput=e=>{ const n=Math.max(1,Math.min(12,+e.target.value||1)); redraw(n); };
@@ -4258,6 +4289,8 @@ function scanBuild(T, pages, opt2){
       if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; } if(e.omr) x.omr=1; return x; })); });
   const meas=Array.from({length:nm},()=>({})); new Set(T.flags).forEach(m=>{ if(meas[m]){ meas[m].omr=1; const w=(T.why||{})[m]; if(w && w!=='sum') meas[m].omrWhy=w; } });
   (T.conf||[]).forEach((c,m)=>{ if(meas[m] && c<1) meas[m].omrC=Math.round(c*100); });   /* confianza do recoñecemento (%), só se non é total */
+  /* compases con anotacións a cor: marcados para que a persoa decida se corrixen algo */
+  try{ Object.keys(window.OMR && OMR.inkMeasures ? OMR.inkMeasures(pages,T) : {}).forEach(m=>{ const x=meas[+m]; if(!x) return; x.ink=1; if(!x.omr){ x.omr=1; x.omrWhy='ink'; } }); }catch(e){ console.warn(e); }
   /* estrutura lida: cambios de compás e repeticións */
   Object.entries(T.times||{}).forEach(([m,t])=>{ if(meas[+m] && +m>0){ meas[+m].time={num:t[0],den:t[1]}; if(t[2] && tsSym({num:t[0],den:t[1],sym:t[2]})) meas[+m].time.sym=t[2]; } });
   Object.entries(T.reps||{}).forEach(([m,r])=>{ if(meas[+m]) meas[+m].rep=r; });
@@ -4268,12 +4301,12 @@ function scanBuild(T, pages, opt2){
   try{ Object.entries(window.OMR && OMR.readJumps ? OMR.readJumps(pages,T) : {}).forEach(([m,j])=>{ const x=meas[+m]; if(!x) return; if(j.jump && JUMPS[j.jump]) x.jump=j.jump; if(j.mark) x.mark=j.mark; }); }catch(e){ console.warn(e); }
   // anacrusa: primeiro compás máis curto en todos os pentagramas
   const used=m=>Math.max(...parts.map(p=>p.measures[m].reduce((a,x)=>a+B[x.dur]*(x.dots?1.5:1),0)));
-  const u0=used(0); if(nm>1 && u0>0 && u0<cap-1e-6){ meas[0].len=u0; delete meas[0].omr; }
+  const u0=used(0); if(nm>1 && u0>0 && u0<cap-1e-6){ meas[0].len=u0; if(meas[0].ink) meas[0].omrWhy='ink'; else delete meas[0].omr; }
   const compound = den>=8 && num%3===0 && num>3;   /* 6/8, 9/8, 12/8: pulso de negra con puntillo */
   const P2={format:'ptc', version:4, title:meta.title||tr('Partitura escaneada'), subtitle:meta.subtitle||'', composer:meta.composer||'', arranger:meta.arranger||'', lyricist:meta.lyricist||'', style:'estandar',
     tempo:meta.tempo||(compound?60:90), timeSig:Object.assign({num,den}, tsSym({num,den,sym:T.timeSym})?{sym:T.timeSym}:{}), keySig:KEY_OF_FIFTHS[T.fifths]||'C', meas, parts};
-  SCAN.imgs=pages.map(A=>A.g); SCAN.boxes=T.boxes;
-  P2.scan={boxes:T.boxes.map(b=>({m:b.m,k:b.k,page:b.page,x0:Math.round(b.x0),x1:Math.round(b.x1),y0:Math.round(b.y0),y1:Math.round(b.y1),sp:+b.sp.toFixed(1)})), pages:pages.length};
+  SCAN.imgs=pages.map(A=>A.g); SCAN.inks=pages.map(A=>A.ink||null); SCAN.boxes=T.boxes;
+  P2.scan={boxes:T.boxes.map(b=>({m:b.m,k:b.k,page:b.page,x0:Math.round(b.x0),x1:Math.round(b.x1),y0:Math.round(b.y0),y1:Math.round(b.y1),sp:+b.sp.toFixed(1)})), pages:pages.length}; if(pages.some(A=>A.inkZ&&A.inkZ.length)) P2.scan.ink=SCAN.inkMode;
   loadProject(P2, tr('Partitura reconocida: revisa las marcas'));
   const nf=meas.filter(x=>x.omr).length; sel={p:0,v:0,m:Math.max(0,meas.findIndex(x=>x.omr)),n:0}; if(!parts[0].measures[sel.m].length) sel.n=0;
   render(); openScanReview(); if(nf) toast(nf===1? tr('1 compás por revisar') : nf+' '+tr('compases por revisar')); else toast(tr('Todos los compases cuadran: revisa las notas en naranja'));
@@ -4288,21 +4321,23 @@ function openScanReview(){
     p.addEventListener('click', e=>{ const b=e.target.closest('[data-sr]'); if(!b) return; const a=b.dataset.sr, F=scanFlags(), cm=sel?sel.m:0;
       if(a==='close'){ p.remove(); return; }
       if(a==='next'||a==='prev'){ const t = a==='next' ? (F.find(m=>m>cm) ?? F[0]) : ([...F].reverse().find(m=>m<cm) ?? F[F.length-1]); if(t==null){ toast(tr('No quedan compases por revisar')); return; } sel={p:sel?sel.p:0,v:0,m:t,n:0}; range=null; render(); }
-      if(a==='ok'){ if(!sel) return; snapshot(); delete P.meas[sel.m].omr; delete P.meas[sel.m].omrWhy; delete P.meas[sel.m].omrC; P.parts.forEach(pt=>VOICES(pt).forEach(v=>(v[sel.m]||[]).forEach(x=>delete x.omr))); const F2=scanFlags(); const t=F2.find(m=>m>sel.m) ?? F2[0]; if(t!=null) sel={p:sel.p,v:0,m:t,n:0}; render(); }
-      if(a==='all'){ if(!confirm(tr('¿Dar por revisada toda la partitura? Se quitan todas las marcas.'))) return; snapshot(); P.meas.forEach(x=>{ if(x){ delete x.omr; delete x.omrWhy; delete x.omrC; } }); P.parts.forEach(pt=>VOICES(pt).forEach(v=>v.forEach(M=>(M||[]).forEach(x=>delete x.omr)))); render(); } }); }
+      if(a==='ok'){ if(!sel) return; snapshot(); delete P.meas[sel.m].omr; delete P.meas[sel.m].omrWhy; delete P.meas[sel.m].omrC; delete P.meas[sel.m].ink; P.parts.forEach(pt=>VOICES(pt).forEach(v=>(v[sel.m]||[]).forEach(x=>delete x.omr))); const F2=scanFlags(); const t=F2.find(m=>m>sel.m) ?? F2[0]; if(t!=null) sel={p:sel.p,v:0,m:t,n:0}; render(); }
+      if(a==='all'){ if(!confirm(tr('¿Dar por revisada toda la partitura? Se quitan todas las marcas.'))) return; snapshot(); P.meas.forEach(x=>{ if(x){ delete x.omr; delete x.omrWhy; delete x.omrC; delete x.ink; } }); P.parts.forEach(pt=>VOICES(pt).forEach(v=>v.forEach(M=>(M||[]).forEach(x=>delete x.omr)))); render(); } }); }
   updateScanPanel(); }
 function updateScanPanel(){ const p=$('scanPanel'); if(!p || !P) return;
   const F=scanFlags(), m=sel?sel.m:(F[0]||0), bxs=(P.scan&&P.scan.boxes||[]).filter(b=>b.m===m);
   let img='';
-  if(bxs.length && SCAN.imgs[bxs[0].page]){ const G=SCAN.imgs[bxs[0].page], sp=bxs[0].sp||16;
+  if(bxs.length && SCAN.imgs[bxs[0].page]){ const G=SCAN.imgs[bxs[0].page], K=SCAN.inks&&SCAN.inks[bxs[0].page], sp=bxs[0].sp||16;
     const x0=Math.max(0,Math.min(...bxs.map(b=>b.x0))-sp*1.5), x1=Math.min(G.w,Math.max(...bxs.map(b=>b.x1))+sp*1.5), y0=Math.max(0,Math.min(...bxs.map(b=>b.y0))-sp*3.5), y1=Math.min(G.h,Math.max(...bxs.map(b=>b.y1))+sp*3.5);
     const cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(x1-x0)); cv.height=Math.max(1,Math.round(y1-y0)); const c=cv.getContext('2d'), im=c.createImageData(cv.width,cv.height);
-    for(let y=0;y<cv.height;y++) for(let x=0;x<cv.width;x++){ const v=G.data[(Math.round(y0)+y)*G.w+Math.round(x0)+x], i=(y*cv.width+x)*4; im.data[i]=im.data[i+1]=im.data[i+2]=v; im.data[i+3]=255; }
+    for(let y=0;y<cv.height;y++) for(let x=0;x<cv.width;x++){ const o=(Math.round(y0)+y)*G.w+Math.round(x0)+x, v=G.data[o], i=(y*cv.width+x)*4; im.data[i]=im.data[i+1]=im.data[i+2]=v; im.data[i+3]=255;
+      if(K && K[o]){ im.data[i]=v*.5+97; im.data[i+1]=v*.5+12; im.data[i+2]=v*.5+45; } }   /* anotacións a cor, velo maxenta (vese a impresión debaixo) */
     c.putImageData(im,0,0); img=`<img src="${cv.toDataURL('image/png')}" alt="">`; }
   else img=`<div class="hint">${escH(tr(P.scan? 'La imagen original solo está disponible en la sesión en que se escaneó.' : 'Esta partitura no viene de un escaneado.'))}</div>`;
   const flagged=P.meas[m]&&P.meas[m].omr;
   p.innerHTML=`<div class="sr-h"><b>${escH(tr('Revisión'))}</b><span class="hint">${tr('Compás')} ${m+1}${P.meas[m]&&P.meas[m].omrC!=null?` · <span class="sr-conf ${P.meas[m].omrC<60?'lo':P.meas[m].omrC<85?'mid':'hi'}" title="${escH(tr('Confianza de la lectura'))}">${P.meas[m].omrC} %</span>`:''} · ${F.length} ${escH(tr('por revisar'))}</span><button class="iconbtn" data-sr="close" aria-label="${escH(tr('Cerrar'))}">✕</button></div>
-    ${flagged?`<p class="hint sr-why">⚠ ${escH(tr(P.meas[m].omrWhy==='bars'?'Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.':P.meas[m].omrWhy==='doubt'?'Cuadra, pero con muchas notas dudosas.':'No cuadra con el compás.'))}</p>`:''}
+    ${flagged&&P.meas[m].omrWhy!=='ink'?`<p class="hint sr-why">⚠ ${escH(tr(P.meas[m].omrWhy==='bars'?'Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.':P.meas[m].omrWhy==='doubt'?'Cuadra, pero con muchas notas dudosas.':'No cuadra con el compás.'))}</p>`:''}
+    ${P.meas[m]&&P.meas[m].ink?`<p class="hint sr-ink">🖍️ ${escH(tr(P.scan&&P.scan.ink==='read'?'Anotación en color (leída como notas): compruébala.':'Anotación en color (no leída): mira si corrige algo.'))}</p>`:''}
     <div class="sr-img${flagged?' bad':''}">${img}</div>
     <div class="pair sr-act"><button class="btn" data-sr="prev" title="${escH(tr('Compás por revisar anterior'))}">◀</button><button class="btn primary" data-sr="ok" title="${escH(tr('Este compás está bien'))}">✓ ${escH(tr('Correcto'))}</button><button class="btn" data-sr="next" title="${escH(tr('Siguiente compás por revisar'))}">▶</button></div>
     <p class="hint sr-tip">${escH(tr('Corrige en el editor como siempre: en naranja, las notas dudosas; sombreados, los compases que no cuadran con el compás.'))}</p>

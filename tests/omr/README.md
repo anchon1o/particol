@@ -22,6 +22,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.24: nas pares de `STRUCT=1` van «To Coda» no compás 4 e «D.S. al Coda» no 12 (nas impares, Fine e D.C. al Fine); o bench mide «saltos». Os modelos dos textos xéranse con `LANG=C.UTF-8 node make-words.js` (non precisa a app). Estado: saltos limpa/escaner/foto 100 %, curva 90 %, fotodura 70 % (os fallos son de compases mal contados); ningún salto falso en f01–f20.
 
+0.25: anotacións a cor. `LANG=C.UTF-8 node make-ink.js fixtures fixtures-ink` (precisa `fixtures/`) debuxa en cada partitura un círculo vermello, unha nota e un «3» a bolígrafo azul, marcador amarelo, unha respiración e un «p» laranxa e un «2» vermello (catro compases, solución en `ink`) → `tinta` (PNG) e `tintafoto` (degradación «foto»). `bench.js` separa a tinta de cor con `OMR.inkGray` (`INK=omit` por defecto; `INK=read` lea coma impresa; `INK=off` como antes) e mide «anotacións atopadas» e «compases sen anotación falsa». Estado: tinta notas 87,3 → 96,5 % (igual ca sen anotacións), estrutura 90 → 100 %; tintafoto notas 72,8 → 80,7 %, estrutura 80 → 100 %; anotacións atopadas 100 %, falsas 0–1 de 80; f01–f10 sen cambios e sen anotacións falsas.
+
 ## Medir
 ```bash
 node bench.js fixtures           # todo

@@ -137,7 +137,7 @@ function shearX(g, deg){
   for(let y=0;y<h;y++){ const off=(y-h/2)*t, o=y*w; for(let x=0;x<w;x++){ const sx=x+off, x0=Math.floor(sx); if(x0<0||x0>=w-1) continue; const f=sx-x0; out[o+x]=d[o+x0]*(1-f)+d[o+x0+1]*f; } }
   return {w,h,data:out}; }
 
-function dewarp(g, b, lt, d){
+function dewarp(g, b, lt, d, k){
   const {w,h}=g, T=traceStaves(b,w,h,lt,d); if(!T.staves.length) return null;
   /* curva suave de cada pentagrama (polinomio de grao ≤3 por mínimos cadrados, descartando os puntos que se afastan:
      unha barra de unión ou unha liña adicional poden enganar unha franxa); constante fóra dos extremos */
@@ -162,7 +162,7 @@ function dewarp(g, b, lt, d){
   if(dev<Math.max(4,d*.4)) return null;   /* liñas xa rectas (escaneados, PDF) ou case: non tocar */
   /* destinos sen solaparse: cada pentagrama mantén a súa altura media e o seu espazo típico */
   for(let i=1;i<C.length;i++){ const P=C[i-1]; if(C[i].T<P.T+P.S*4+d) C[i].T=P.T+P.S*4+d; }
-  const out=new Uint8Array(w*h), src=g.data, ys=[], Ys=[];
+  const out=new Uint8Array(w*h), src=g.data, ys=[], Ys=[], kout=k? new Uint8Array(w*h) : null, ks=k? k.data : null;
   for(let x=0;x<w;x++){ ys.length=0; Ys.length=0;
     C.forEach(c=>{ ys.push(c.top[x], c.top[x]+4*c.sp[x]); Ys.push(c.T, c.T+4*c.S); });
     let k=0;
@@ -171,8 +171,9 @@ function dewarp(g, b, lt, d){
       else { const f=(Y-Ys[k])/(Ys[k+1]-Ys[k]||1); y=ys[k]+(ys[k+1]-ys[k])*f; }
       const y0=Math.floor(y), fy=y-y0; let v=255;
       if(y0>=0 && y0<h-1) v=src[y0*w+x]*(1-fy)+src[(y0+1)*w+x]*fy; else if(y0===h-1) v=src[y0*w+x];
-      out[Y*w+x]=v; } }
-  return {g:{w,h,data:out}, dev, staves:C.length}; }
+      out[Y*w+x]=v;
+      if(kout){ let kv=255; if(y0>=0 && y0<h-1) kv=ks[y0*w+x]*(1-fy)+ks[(y0+1)*w+x]*fy; else if(y0===h-1) kv=ks[y0*w+x]; kout[Y*w+x]=kv; } } }
+  return {g:{w,h,data:out}, k:kout?{w,h,data:kout}:null, dev, staves:C.length}; }
 
 /* ---------- pentagramas ---------- */
 function findStaves(b, w, h, lt, d){
@@ -273,14 +274,16 @@ function removeArcs(s, w, h, staves){
 OMR.analyze = function(gray, opt){
   opt=opt||{}; const log=opt.log||(()=>{});
   let g=gray;
+  /* anotacións a cor: a súa máscara (0 = tinta) segue os mesmos cambios ca a imaxe para saber despois en que compás están */
+  let K=opt.ink? {w:gray.w,h:gray.h,data:Uint8Array.from(opt.ink,v=>v?0:255)} : null;
   // 1) binarizar unha vez para medir e endereitar
   let b=binarize(g); let {lt,d}=staffMetrics(b,g.w,g.h);
   // 2) se a resolución é baixa, aumentala: os detalles (puntillos, corchetes) precisan ~14 px entre liñas
-  const want=16; if(d<want-2){ const f=Math.min(3, want/d); g=resample(g,f); b=binarize(g); ({lt,d}=staffMetrics(b,g.w,g.h)); log('escala ×'+f.toFixed(2)); }
-  else if(d>want*1.8){ const f=want*1.3/d; g=resample(g,f); b=binarize(g); ({lt,d}=staffMetrics(b,g.w,g.h)); }
-  const ang=skewAngle(b,g.w,g.h); if(Math.abs(ang)>.05){ g=rotate(g,ang); b=binarize(g); ({lt,d}=staffMetrics(b,g.w,g.h)); }
-  let warp=null; if(opt.dewarp!==false){ const D=dewarp(g,b,lt,d); if(D){ warp={dev:D.dev, staves:D.staves}; g=D.g; b=binarize(g);
-      const sh=verticalShear(b,g.w,g.h); if(Math.abs(sh)>.2){ g=shearX(g,sh); b=binarize(g); warp.shear=sh; }
+  const want=16; if(d<want-2){ const f=Math.min(3, want/d); g=resample(g,f); if(K) K=resample(K,f); b=binarize(g); ({lt,d}=staffMetrics(b,g.w,g.h)); log('escala ×'+f.toFixed(2)); }
+  else if(d>want*1.8){ const f=want*1.3/d; g=resample(g,f); if(K) K=resample(K,f); b=binarize(g); ({lt,d}=staffMetrics(b,g.w,g.h)); }
+  const ang=skewAngle(b,g.w,g.h); if(Math.abs(ang)>.05){ g=rotate(g,ang); if(K) K=rotate(K,ang); b=binarize(g); ({lt,d}=staffMetrics(b,g.w,g.h)); }
+  let warp=null; if(opt.dewarp!==false){ const D=dewarp(g,b,lt,d,K); if(D){ warp={dev:D.dev, staves:D.staves}; g=D.g; if(K) K=D.k; b=binarize(g);
+      const sh=verticalShear(b,g.w,g.h); if(Math.abs(sh)>.2){ g=shearX(g,sh); if(K) K=shearX(K,sh); b=binarize(g); warp.shear=sh; }
       ({lt,d}=staffMetrics(b,g.w,g.h)); log('páxina curvada: '+D.dev.toFixed(1)+' px'); } }
   const w=g.w, h=g.h;
   const staves=findStaves(b,w,h,lt,d);
@@ -291,7 +294,8 @@ OMR.analyze = function(gray, opt){
   staves.forEach((S,i)=>{ const P=staves[i-1]; let joined=false;
     if(P && cur){ for(let x=Math.min(S.x0,P.x0)-2;x<=Math.min(S.x0,P.x0)+Math.max(3,d*.6) && !joined;x++){ let ok=true; for(let y=Math.round(P.bot)+1;y<Math.round(S.top);y++) if(!b[y*w+x]){ ok=false; break; } if(ok) joined=true; } }
     if(joined) cur.push(i); else { cur=[i]; systems.push(cur); } });
-  return {g, b, bn, s, s0, arcs:RA.arcs, w, h, lt, d, angle:ang, warp, staves, systems}; };
+  let ink=null; if(K){ ink=new Uint8Array(w*h); for(let i=0;i<w*h;i++) if(K.data[i]<160) ink[i]=1; }
+  return {g, b, bn, s, s0, arcs:RA.arcs, w, h, lt, d, angle:ang, warp, staves, systems, ink}; };
 
 /* ---------- símbolos dun pentagrama ---------- */
 const DIA0 = {treble:30, treble8:30, bass:18, alto:24, tenor:22, 'french':32, soprano:28, mezzo:26, baritone:20, percussion:30}; // índice diatónico da liña inferior
@@ -668,6 +672,74 @@ OMR.readJumps = function(pages, T){ const out={};
       let best=null, bd=1e9; B.forEach(b=>{ if(cx<b.x0-b.sp*.5 || cx>b.x1+b.sp*.5) return; const d=cy<b.y0? b.y0-cy : cy>b.y1? cy-b.y1 : 0; if(d>b.sp*7) return; if(d<bd){ bd=d; best=b; } });
       if(!best) return; const o=out[best.m]=out[best.m]||{}; if(jump) o.jump=jump; if(mark) o.mark=mark; }); });
   return out; };
+
+/* ---------- anotacións a cor (lapis de cor, bolígrafo vermello/azul, marcador) ----------
+   A tinta impresa é negra ou gris (sen cor); a das anotacións ten cor. Primeiro igualamos a cor do papel
+   (luz cálida ou desigual das fotos: grade de bloques coa cor do papel de cada un) e despois marcamos os píxeles
+   con croma alto. O lapis de grafito non se pode separar pola cor. */
+OMR.colorInk = function(rgba, w, h){
+  const N=w*h, B=Math.max(24,Math.round(Math.max(w,h)/24)), gw=Math.ceil(w/B), gh=Math.ceil(h/B), PR=new Float32Array(gw*gh*3);
+  const lum=i=>rgba[i*4]*.3+rgba[i*4+1]*.59+rgba[i*4+2]*.11;
+  /* papel de cada bloque: media dos píxeles máis claros (≥ máximo − 30) */
+  for(let by=0;by<gh;by++) for(let bx=0;bx<gw;bx++){ const x0=bx*B, y0=by*B, x1=Math.min(w,x0+B), y1=Math.min(h,y0+B), st=Math.max(1,B>>4); let mx=0;
+    for(let y=y0;y<y1;y+=st) for(let x=x0;x<x1;x+=st){ const l=lum(y*w+x); if(l>mx) mx=l; }
+    let r=0,g=0,b=0,n=0; for(let y=y0;y<y1;y+=st) for(let x=x0;x<x1;x+=st){ const i=y*w+x; if(lum(i)>=mx-30){ r+=rgba[i*4]; g+=rgba[i*4+1]; b+=rgba[i*4+2]; n++; } }
+    const o=(by*gw+bx)*3; PR[o]=r/n; PR[o+1]=g/n; PR[o+2]=b/n; }
+  const paper=[0,1,2].map(c=>{ const v=[]; for(let i=0;i<gw*gh;i++) v.push(PR[i*3+c]); v.sort((a,b)=>a-b); return v[v.length>>1]; });
+  /* un bloque cuberto de marcador ou de tinta non é papel: usar a mediana */
+  for(let i=0;i<gw*gh;i++){ const o=i*3, l=PR[o]*.3+PR[o+1]*.59+PR[o+2]*.11, pl=paper[0]*.3+paper[1]*.59+paper[2]*.11, c=Math.max(PR[o],PR[o+1],PR[o+2])-Math.min(PR[o],PR[o+1],PR[o+2]), pc=Math.max(...paper)-Math.min(...paper);
+    if(l<pl*.7 || c>pc+40){ PR[o]=paper[0]; PR[o+1]=paper[1]; PR[o+2]=paper[2]; } }
+  const mask=new Uint8Array(N), chroma=new Uint8Array(N), vmax=new Uint8Array(N), pl=new Uint8Array(N);   /* pl: gris do papel nese punto */
+  for(let y=0;y<h;y++){ const fy=Math.max(0,Math.min(gh-1.001,(y+.5)/B-.5)), y0=Math.floor(fy), ay=fy-y0, y1=Math.min(gh-1,y0+1);
+    for(let x=0;x<w;x++){ const fx=Math.max(0,Math.min(gw-1.001,(x+.5)/B-.5)), x0=Math.floor(fx), ax=fx-x0, x1=Math.min(gw-1,x0+1), i=y*w+x; let mx=0, mn=255;
+      let L=0; for(let c=0;c<3;c++){ const p=(PR[(y0*gw+x0)*3+c]*(1-ax)+PR[(y0*gw+x1)*3+c]*ax)*(1-ay)+(PR[(y1*gw+x0)*3+c]*(1-ax)+PR[(y1*gw+x1)*3+c]*ax)*ay; L+=p*(c===0?.3:c===1?.59:.11);
+        const v=Math.min(255, rgba[i*4+c]*255/Math.max(60,p)); if(v>mx) mx=v; if(v<mn) mn=v; }
+      const ch=mx-mn; chroma[i]=ch; vmax[i]=mx; pl[i]=Math.min(255,L); if(ch>=55 && ch>=mx*.3 && mx>=45) mask[i]=1; } }
+  /* zonas: celas de 8 px con tinta, xuntadas (cada anotación, un recadro); fóra o ruído */
+  const C=8, cw=Math.ceil(w/C), chh=Math.ceil(h/C), cell=new Uint16Array(cw*chh);
+  for(let i=0;i<N;i++) if(mask[i]) cell[((i/w|0)/C|0)*cw+((i%w)/C|0)]++;
+  const lab=new Int32Array(cw*chh).fill(-1), zones=[];
+  for(let s=0;s<cw*chh;s++){ if(cell[s]<3 || lab[s]>=0) continue; const z={x0:1e9,y0:1e9,x1:-1,y1:-1,px:0,cells:[]}, st=[s]; lab[s]=zones.length;
+    while(st.length){ const q=st.pop(), qx=q%cw, qy=q/cw|0; z.cells.push(q); z.px+=cell[q]; z.x0=Math.min(z.x0,qx*C); z.y0=Math.min(z.y0,qy*C); z.x1=Math.max(z.x1,qx*C+C); z.y1=Math.max(z.y1,qy*C+C);
+      for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){ const nx=qx+dx, ny=qy+dy; if(nx<0||ny<0||nx>=cw||ny>=chh) continue; const o=ny*cw+nx; if(cell[o]>=3 && lab[o]<0){ lab[o]=zones.length; st.push(o); } } }
+    zones.push(z); }
+  const minPx=Math.max(40, N/40000), keep=[];
+  zones.forEach(z=>{ if(z.px>=minPx){ keep.push(z); return; } z.cells.forEach(q=>{ const qx=q%cw, qy=q/cw|0; for(let y=qy*C;y<Math.min(h,qy*C+C);y++) for(let x=qx*C;x<Math.min(w,qx*C+C);x++) mask[y*w+x]=0; }); });
+  /* cor media de cada zona (para amosala) */
+  /* cor media de cada zona e o seu brillo típico (canle máis clara, coa cor do papel igualada) */
+  keep.forEach(z=>{ let r=0,g=0,b=0,n=0; const H=new Uint32Array(256); for(let y=z.y0;y<Math.min(h,z.y1);y++) for(let x=z.x0;x<Math.min(w,z.x1);x++){ const i=y*w+x; if(mask[i]){ r+=rgba[i*4]; g+=rgba[i*4+1]; b+=rgba[i*4+2]; n++; H[vmax[i]]++; } }
+    let acc=0, med=255; for(let v=255;v>=0;v--){ acc+=H[v]; if(acc>=n*.5){ med=v; break; } }
+    z.rgb=n?[r/n|0,g/n|0,b/n|0]:[200,0,0]; z.med=med; z.x1=Math.min(w,z.x1); z.y1=Math.min(h,z.y1); delete z.cells;
+    z.hl = n>=(z.x1-z.x0)*(z.y1-z.y0)*.4 && med>=200 && n>=Math.max(3000,N/3000); });   /* marcador: zona chea e clara */
+  /* borde (antialias, JPEG): 1 px arredor con algo de cor tamén é anotación */
+  if(keep.length){ const m2=mask.slice(); for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const i=y*w+x; if(mask[i]||chroma[i]<22) continue; if(mask[i-1]||mask[i+1]||mask[i-w]||mask[i+w]) m2[i]=1; } mask.set(m2); }
+  let n=0; for(let i=0;i<N;i++) n+=mask[i];
+  /* valor para «omitir»: o gris do papel; pero onde a tinta de cor é moito máis escura ca no resto da súa zona, debaixo hai
+     impresión (unha barra ou liña que cruza o bolígrafo, as liñas baixo o marcador): queda a súa canle máis clara */
+  /* o marcador é transparente: en toda a zona vale a canle máis clara */
+  let clean=null; if(keep.length){ clean=pl.slice(); keep.forEach(z=>{ const lim=z.hl? 256 : z.med*.75; for(let y=Math.max(0,z.y0-2);y<Math.min(h,z.y1+2);y++) for(let x=Math.max(0,z.x0-2);x<Math.min(w,z.x1+2);x++){ const i=y*w+x; if(mask[i] && vmax[i]<lim) clean[i]=vmax[i]*pl[i]/255; } }); }
+  return {mask: keep.length?mask:null, clean, zones:keep, n, paper}; };
+/* gris para ler: 'omit' → a tinta de cor pásase a papel; 'read' → lese como a impresa */
+OMR.inkGray = function(rgba, w, h, mode){
+  const g=new Uint8Array(w*h); for(let i=0;i<w*h;i++) g[i]=(rgba[i*4]*.3+rgba[i*4+1]*.59+rgba[i*4+2]*.11)|0;
+  const K=OMR.colorInk(rgba,w,h); if(K.mask && mode!=='read') for(let i=0;i<w*h;i++) if(K.mask[i]) g[i]=K.clean[i];
+  return {g:{w,h,data:g}, ink:K}; };
+/* píxeles de anotación en cada compás (recadro do compás ± 3 espazos por riba e por baixo) → {compás: px} */
+OMR.inkMeasures = function(pages, T){ const res={};
+  pages.forEach((A,pi)=>{ if(!A.ink) return; const B=(T.boxes||[]).filter(b=>b.page===pi); if(!B.length) return; const w=A.w, h=A.h, sp=B[0].sp||16;
+    /* zonas: celas de ~½ espazo con tinta, xuntadas; cada zona vai aos compases que teñen polo menos un 20 % dela */
+    const C=Math.max(4,Math.round(sp/2)), cw=Math.ceil(w/C), ch=Math.ceil(h/C), cell=new Uint32Array(cw*ch);
+    for(let y=0;y<h;y++){ const o=y*w, r=(y/C|0)*cw; for(let x=0;x<w;x++) if(A.ink[o+x]) cell[r+(x/C|0)]++; }
+    const lab=new Int32Array(cw*ch).fill(-1);
+    for(let s0=0;s0<cw*ch;s0++){ if(!cell[s0] || lab[s0]>=0) continue; const st=[s0], cs=[]; let tot=0; lab[s0]=s0;
+      while(st.length){ const q=st.pop(), qx=q%cw, qy=q/cw|0; cs.push(q); tot+=cell[q];
+        for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){ const nx=qx+dx, ny=qy+dy; if(nx<0||ny<0||nx>=cw||ny>=ch) continue; const o=ny*cw+nx; if(cell[o] && lab[o]<0){ lab[o]=s0; st.push(o); } } }
+      if(tot<Math.max(25,sp*sp*.5)) continue;
+      const per={}; cs.forEach(q=>{ const cx=(q%cw+.5)*C, cy=((q/cw|0)+.5)*C;
+        let best=null, bd=1e9; B.forEach(b=>{ if(cx<b.x0-b.sp*.3 || cx>b.x1+b.sp*.3) return; const d=cy<b.y0? b.y0-cy : cy>b.y1? cy-b.y1 : 0; if(d>b.sp*4.5) return; if(d<bd){ bd=d; best=b; } });
+        if(best) per[best.m]=(per[best.m]||0)+cell[q]; });
+      Object.entries(per).forEach(([m,n])=>{ if(n>=tot*.2 && n>=Math.max(20,sp*sp*.3)) res[m]=(res[m]||0)+n; }); } });
+  return res; };
 
 /* ---------- partitura enteira ---------- */
 const BEATS={w:4,h:2,q:1,'8':.5,'16':.25,'32':.125};

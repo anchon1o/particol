@@ -4,6 +4,8 @@ const fs=require('fs'), path=require('path'); const OMR=require('../../omr.js');
 const {PNG}=require('pngjs'); const jpeg=require('jpeg-js');
 const DIR=path.resolve(process.argv[2]||path.join(__dirname,'fixtures')), FILT=process.argv[3]||'';
 function load(f){ const buf=fs.readFileSync(f); let w,h,d; if(f.endsWith('.png')){ const p=PNG.sync.read(buf); w=p.width; h=p.height; d=p.data; } else { const j=jpeg.decode(buf,{useTArray:true}); w=j.width; h=j.height; d=j.data; }
+  /* anotacións a cor (0.25): INK=omit (por defecto: a tinta de cor non se le) | read (lese como a impresa) | off (sen separar, como antes) */
+  const mode=process.env.INK||'omit'; if(mode!=='off'){ const R=OMR.inkGray(d,w,h,mode); R.g.ink=R.ink; return R.g; }
   const g=new Uint8Array(w*h); for(let i=0;i<w*h;i++) g[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)|0; return {w,h,data:g}; }
 const tok=n=>n.r||n.rest? 'r'+n.d+(n.dt?'.':'') : (n.s||n.step)+(n.o??n.oct)+(n.a||'')+':'+n.d+(n.dt?'.':'');
 const tokP=n=>n.rest? 'r'+n.dur+(n.dots?'.':'') : n.step+n.oct+(n.acc||'')+':'+n.dur+(n.dots?'.':'');
@@ -20,7 +22,7 @@ function align(a,b){ // alineación por programación dinámica; devolve pares [
   return out.reverse(); }
 const tot={}; const add=(k,ok,n)=>{ tot[k]=tot[k]||[0,0]; tot[k][0]+=ok; tot[k][1]+=n; };
 for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.split('-')[0]+'.json'))); const kind=f.split('-')[1].split('.')[0];
-  const t0=Date.now(); let A, T; try{ A=OMR.analyze(load(path.join(DIR,f))); T=OMR.transcribe([A]); }catch(e){ console.log(f,'ERRO',e.stack.split('\n').slice(0,3).join(' | ')); continue; }
+  const t0=Date.now(); let A, T; try{ const G=load(path.join(DIR,f)); A=OMR.analyze(G,{ink:G.ink&&G.ink.mask}); T=OMR.transcribe([A]); }catch(e){ console.log(f,'ERRO',e.stack.split('\n').slice(0,3).join(' | ')); continue; }
   const ms=Date.now()-t0, P=T.parts[0]||[];
   let ed=0, len=0, pitchOk=0, pitchN=0, durOk=0;
   const nm=Math.min(P.length, truth.measures.length);
@@ -47,6 +49,9 @@ for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.sp
     add(kind+' sinais',want===got?1:0,1); if(process.env.WHERE && want!==got) console.log('   sinais',f,'ben:',want,'lido:',got); }
   if(truth.jumps){ const want=truth.jumps.map((v,m)=>v?m+':'+v:'').filter(Boolean).join(','), got=Object.entries(T.jumps||{}).map(([m,v])=>m+':'+v).join(',');
     add(kind+' saltos',want===got?1:0,1); if(process.env.WHERE && want!==got) console.log('   saltos',f,'ben:',want,'lido:',got); }
+  { const got=Object.keys(OMR.inkMeasures([A],T)).map(Number).sort((a,b)=>a-b), want=truth.ink||[];   /* anotacións a cor: compases atopados e falsos */
+    if(want.length) add(kind+' anotacións atopadas',want.filter(m=>got.includes(m)).length,want.length); add(kind+' compases sen anotación falsa',truth.measures.length-want.length-got.filter(m=>!want.includes(m)).length,truth.measures.length-want.length);
+    if(process.env.WHERE && JSON.stringify(got)!==JSON.stringify(want)) console.log('   anotacións',f,'ben:',want.join(','),'lido:',got.join(',')); }
   add(kind+' estrutura',(mOk&&keyOk&&timeOk&&clefOk&&chOk)?1:0,1);   /* compases, armadura, compás, clave, cambios e repeticións á vez */   /* compases, armadura, compás e clave á vez */
   console.log(`${f.padEnd(16)} ${String(ms).padStart(5)} ms · pent ${A.staves.length} · comp ${P.length}/${truth.measures.length}${mOk?'':'✗'} · arm ${T.fifths}/${KEYF[truth.key]}${keyOk?'':'✗'} · ${T.time.join('/')}${timeOk?'':'✗('+truth.time.join('/')+')'} · ${T.clefs[0]}${clefOk?'':'✗'} · notas ${(acc*100).toFixed(0)}% · alturas ${pitchN?(pitchOk/pitchN*100).toFixed(0):'-'}% · ritmo ${len?(durOk/len*100).toFixed(0):'-'}% · d=${A.d.toFixed(1)} giro ${A.angle.toFixed(2)}°`);
   if(process.env.DEBUG){ for(let m=0;m<Math.min(4,truth.measures.length);m++) console.log('   ', m+1, 'ben:', truth.measures[m].map(tok).join(' '), ' | lido:', (P[m]||[]).map(tokP).join(' ')); }
