@@ -26,6 +26,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.27: correccións a man. `LANG=C.UTF-8 node make-corr.js fixtures fixtures-corr` escribe a bolígrafo azul dúas cabezas na columna de notas impresas (2.ª ou 3.ª por riba ou por baixo; a solución leva a nota corrixida, `corr`) → `corr` (PNG) e `corrfoto`. Medir con `INK=read node bench.js fixtures-corr`. Estado: corr notas 91,5 → 96,5 %, corrfoto 74,9 → 79 % (como sen anotacións); f01–f10 e `fixtures-ink` en modo omitir idénticos; `INK=read` en `fixtures-ink`: tinta 87,3 → 92,8 %, tintafoto 73,1 → 72,6 %.
 
+0.31: notas riscadas. `LANG=C.UTF-8 STRIKE=1 node make-corr.js fixtures fixtures-tach` risca a bolígrafo azul dúas notas impresas (raia ou X; a solución leva un silencio da mesma figura) → `tach` e `tachfoto`. Medir con `INK=read node bench.js fixtures-tach`. Estado: tach notas 93,1 → 96,3 %, tachfoto 77 → 78,3 % (moitas raias finas pérdense ao degradar a foto); f01–f10, `fixtures-corr` e `fixtures-ink` (omitir e ler) idénticas.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir
