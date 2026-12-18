@@ -719,10 +719,15 @@ OMR.colorInk = function(rgba, w, h){
   /* o marcador é transparente: en toda a zona vale a canle máis clara */
   let clean=null; if(keep.length){ clean=pl.slice(); keep.forEach(z=>{ const lim=z.hl? 256 : z.med*.75; for(let y=Math.max(0,z.y0-2);y<Math.min(h,z.y1+2);y++) for(let x=Math.max(0,z.x0-2);x<Math.min(w,z.x1+2);x++){ const i=y*w+x; if(mask[i] && vmax[i]<lim) clean[i]=vmax[i]*pl[i]/255; } }); }
   return {mask: keep.length?mask:null, clean, zones:keep, n, paper}; };
-/* gris para ler: 'omit' → a tinta de cor pásase a papel; 'read' → lese como a impresa */
+/* gris para ler: 'omit' → a tinta de cor pásase a papel; 'read' → lese como a impresa;
+   {read:[zonas]} → só esas zonas (índices de K.zones, recadro ± 3 px) se len; o resto omítese */
 OMR.inkGray = function(rgba, w, h, mode){
   const g=new Uint8Array(w*h); for(let i=0;i<w*h;i++) g[i]=(rgba[i*4]*.3+rgba[i*4+1]*.59+rgba[i*4+2]*.11)|0;
-  const K=OMR.colorInk(rgba,w,h); if(K.mask && mode!=='read') for(let i=0;i<w*h;i++) if(K.mask[i]) g[i]=K.clean[i];
+  const K=OMR.colorInk(rgba,w,h);
+  if(K.mask && mode!=='read'){ const R=mode && mode.read ? new Set(mode.read) : null; let keep=null;
+    if(R && R.size){ keep=new Uint8Array(w*h); K.zones.forEach((z,j)=>{ if(!R.has(j)) return;
+      for(let y=Math.max(0,z.y0-3);y<Math.min(h,z.y1+3);y++) keep.fill(1, y*w+Math.max(0,z.x0-3), y*w+Math.min(w,z.x1+3)); }); }
+    for(let i=0;i<w*h;i++) if(K.mask[i] && !(keep && keep[i])) g[i]=K.clean[i]; }
   return {g:{w,h,data:g}, ink:K}; };
 /* píxeles de anotación en cada compás (recadro do compás ± 3 espazos por riba e por baixo) → {compás: px} */
 OMR.inkMeasures = function(pages, T){ const res={};
