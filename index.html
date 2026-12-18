@@ -1187,7 +1187,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.26 · 2026-12-18';
+const APP_VERSION = '0.27 · 2026-12-18';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3264,11 +3264,13 @@ Leer como notas|Ler como notas|Llegir com a notes|Nota gisa irakurri
 Las anotaciones se leen como si fueran impresas.|As anotacións lense coma se fosen impresas.|Les anotacions es llegeixen com si fossin impreses.|Oharrak inprimatuak balira bezala irakurtzen dira.
 Se lee sin las anotaciones; los compases que las tienen quedan marcados para revisar.|Lese sen as anotacións; os compases que as teñen quedan marcados para revisar.|Es llegeix sense les anotacions; els compassos que en tenen queden marcats per revisar.|Oharrik gabe irakurtzen da; oharrak dituzten konpasak berrikusteko markatuta geratzen dira.
 Leyendo…|Lendo…|Llegint…|Irakurtzen…
+Una nota en color sobre o bajo una impresa la corrige.|Unha nota a cor enriba ou debaixo dunha impresa corríxea.|Una nota en color damunt o sota d'una nota impresa la corregeix.|Inprimatutako baten gainean edo azpian koloretan idatzitako notak zuzentzen du.
 Toca cada anotación para leerla (✓) u omitirla (✕).|Toca cada anotación para lela (✓) ou omitila (✕).|Toca cada anotació per llegir-la (✓) o ometre-la (✕).|Ukitu ohar bakoitza irakurtzeko (✓) edo baztertzeko (✕).
 Solo se leen las anotaciones marcadas con ✓.|Só se len as anotacións marcadas con ✓.|Només es llegeixen les anotacions marcades amb ✓.|✓ duten oharrak bakarrik irakurtzen dira.
 Volver a leer|Volver ler|Tornar a llegir|Berriro irakurri
 Anotación|Anotación|Anotació|Oharra
 Anotación en color: comprueba si se leyó u omitió bien.|Anotación a cor: comproba se se leu ou se omitiu ben.|Anotació en color: comprova si s'ha llegit o omès bé.|Koloretako oharra: egiaztatu ondo irakurri edo baztertu den.
+Nota corregida a mano: se leyó la escrita en color en lugar de la impresa. Compruébala.|Nota corrixida a man: lese a escrita a cor no canto da impresa. Compróbaa.|Nota corregida a mà: s'ha llegit l'escrita en color en lloc de la impresa. Comprova-la.|Eskuz zuzendutako nota: inprimatutakoaren ordez koloretan idatzia irakurri da. Egiaztatu.
 Anotación en color (leída como notas): compruébala.|Anotación a cor (lida como notas): compróbaa.|Anotació en color (llegida com a notes): comprova-la.|Koloretako oharra (nota gisa irakurria): egiaztatu.
 Anotación en color (no leída): mira si corrige algo.|Anotación a cor (non lida): mira se corrixe algo.|Anotació en color (no llegida): mira si corregeix alguna cosa.|Koloretako oharra (irakurri gabe): begiratu zerbait zuzentzen duen.
 Símbolo de compás|Símbolo de compás|Símbol de compàs|Konpas ikurra
@@ -4188,7 +4190,7 @@ async function scanAnalyze(OMR, cvs, mode, prog){ const pages=[];
   for(let i=0;i<cvs.length;i++){ prog(tr('Leyendo página')+' '+(i+1)+' / '+cvs.length+'…'); await scanTick();
     const md= mode==='mix' ? {read:((SCAN.inkRead||[])[i])||[]} : mode;   /* 'mix': só as anotacións escollidas (✓) de cada páxina */
     const cv=cvs[i], d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data, R=OMR.inkGray(d, cv.width, cv.height, md);
-    const A=OMR.analyze(R.g, {ink:R.ink.mask}); A.inkZ=R.ink.zones; const k=A.w/cv.width; A.text=(cv.__text||[]).map(t=>({s:t.s, x:t.x*k, y:t.y*k, h:t.h*k, w:t.w*k})); pages.push(A); }
+    const A=OMR.analyze(R.g, {ink:R.ink.mask, hand:R.ink.hand}); A.inkZ=R.ink.zones; const k=A.w/cv.width; A.text=(cv.__text||[]).map(t=>({s:t.s, x:t.x*k, y:t.y*k, h:t.h*k, w:t.w*k})); pages.push(A); }
   return pages; }
 /* miniatura da páxina orixinal (en cor) coas anotacións recadradas */
 function inkThumb(pages){ const i=pages.findIndex(A=>A.inkZ&&A.inkZ.length), cv=SCAN.cvs&&SCAN.cvs[i]; if(!cv) return '';
@@ -4261,7 +4263,7 @@ function scanConfirm(OMR, pages, g){
     ${nInk?`<div class="scink"><img src="${inkThumb(pages)}" alt=""><div><b>🖍️ ${escH(tr('Anotaciones en color'))}: ${nInk}</b>
       <div class="pair">${[['omit','Omitir'],['read','Leer como notas']].map(([v,l])=>`<button class="btn${SCAN.inkMode===v?' primary':''}" data-ink="${v}" aria-pressed="${SCAN.inkMode===v}">${escH(tr(l))}</button>`).join('')}</div>
       <p class="hint">${escH(tr(SCAN.inkMode==='read'?'Las anotaciones se leen como si fueran impresas.':SCAN.inkMode==='mix'?'Solo se leen las anotaciones marcadas con ✓.':'Se lee sin las anotaciones; los compases que las tienen quedan marcados para revisar.'))}</p></div></div>
-      ${nInk>1?`<p class="hint">${escH(tr('Toca cada anotación para leerla (✓) u omitirla (✕).'))}</p><div class="inkz">${inkChips(pages)}</div><button class="btn primary" id="scInkGo" hidden>↻ ${escH(tr('Volver a leer'))}</button>`:''}`:''}
+      ${nInk>1?`<p class="hint">${escH(tr('Toca cada anotación para leerla (✓) u omitirla (✕).')+' '+tr('Una nota en color sobre o bajo una impresa la corrige.'))}</p><div class="inkz">${inkChips(pages)}</div><button class="btn primary" id="scInkGo" hidden>↻ ${escH(tr('Volver a leer'))}</button>`:''}`:''}
     <div class="scrow"><label>Plantilla</label><select id="scTpl" style="grid-column:span 2">${opt('','Detectada',true)}${opt('satb','Coro SATB')}${opt('satbp','Coro SATB y piano')}${opt('sa','Voces blancas (2)')}${opt('tb','Voces graves (2)')}${opt('vozp','Voz y piano')}${opt('piano','Piano')}${opt('none','Pentagramas sin instrumento')}</select></div>
     <div class="scrow"><label>Pentagramas por sistema</label><input type="number" id="scN" min="1" max="12" value="${g.nStaves}" style="width:70px"></div>
     <div id="scClefs">${staffRows(g.nStaves)}</div>
@@ -4303,7 +4305,7 @@ function scanBuild(T, pages, opt2){
   const [num,den]=T.time, cap=num*4/den, B={w:4,h:2,q:1,'8':.5,'16':.25,'32':.125};
   const o2=opt2||{}, meta=o2.meta||{}, insts=o2.insts||guessInsts(n, T.clefs, meta.names||[]);
   /* un pentagrama por instrumento; o piano colle dous seguidos (con chave). Sen instrumento: son de piano e sen aviso de tesitura */
-  const parts=[];
+  const parts=[], fixM=new Set();   /* fixM: compases cunha nota corrixida a man (cabeza de cor na columna dunha impresa) */
   for(let k=0;k<n;k++){ const id=insts[k];
     if(id==='piano' && insts[k+1]==='piano'){ parts.push(...mkParts('piano',null,nm)); k++; continue; }
     if(id && INSTR_BY[id]){ const p=mkParts(id,null,nm)[0]; if(INSTR_BY[id].pair){ p.brace=false; } parts.push(p); continue; }
@@ -4313,14 +4315,15 @@ function scanBuild(T, pages, opt2){
   parts.forEach((p,k)=>{ const ck=T.clefs[k]||p.clef; if(ck==='treble8'){ p.clef='treble'; if(!p.oct) p.oct=-1; } else p.clef=ck; for(let m=0;m<nm;m++) p.measures[m]=((T.parts[k]||[])[m]||[]).map(e=>{
       const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:!!e.tie&&!e.rest, arts:[]};
       if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; }
-      if(e.omr) x.omr=1; return x; });
+      if(e.omr) x.omr=1; if(e.fix) fixM.add(m); return x; });
     /* segunda voz (plicas cara abaixo) cando o recoñecedor separou dúas voces */
     const V2=(T.parts2||[])[k]; if(V2 && V2.some(Boolean)) p.measures2=Array.from({length:nm},(_,m)=>(V2[m]||[]).map(e=>{ const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:!!e.tie&&!e.rest, arts:[]};
-      if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; } if(e.omr) x.omr=1; return x; })); });
+      if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; } if(e.omr) x.omr=1; if(e.fix) fixM.add(m); return x; })); });
   const meas=Array.from({length:nm},()=>({})); new Set(T.flags).forEach(m=>{ if(meas[m]){ meas[m].omr=1; const w=(T.why||{})[m]; if(w && w!=='sum') meas[m].omrWhy=w; } });
   (T.conf||[]).forEach((c,m)=>{ if(meas[m] && c<1) meas[m].omrC=Math.round(c*100); });   /* confianza do recoñecemento (%), só se non é total */
   /* compases con anotacións a cor: marcados para que a persoa decida se corrixen algo */
   try{ Object.keys(window.OMR && OMR.inkMeasures ? OMR.inkMeasures(pages,T) : {}).forEach(m=>{ const x=meas[+m]; if(!x) return; x.ink=1; if(!x.omr){ x.omr=1; x.omrWhy='ink'; } }); }catch(e){ console.warn(e); }
+  fixM.forEach(m=>{ const x=meas[m]; if(!x) return; x.fix=1; x.ink=1; if(!x.omr){ x.omr=1; x.omrWhy='ink'; } });
   /* estrutura lida: cambios de compás e repeticións */
   Object.entries(T.times||{}).forEach(([m,t])=>{ if(meas[+m] && +m>0){ meas[+m].time={num:t[0],den:t[1]}; if(t[2] && tsSym({num:t[0],den:t[1],sym:t[2]})) meas[+m].time.sym=t[2]; } });
   Object.entries(T.reps||{}).forEach(([m,r])=>{ if(meas[+m]) meas[+m].rep=r; });
@@ -4351,8 +4354,8 @@ function openScanReview(){
     p.addEventListener('click', e=>{ const b=e.target.closest('[data-sr]'); if(!b) return; const a=b.dataset.sr, F=scanFlags(), cm=sel?sel.m:0;
       if(a==='close'){ p.remove(); return; }
       if(a==='next'||a==='prev'){ const t = a==='next' ? (F.find(m=>m>cm) ?? F[0]) : ([...F].reverse().find(m=>m<cm) ?? F[F.length-1]); if(t==null){ toast(tr('No quedan compases por revisar')); return; } sel={p:sel?sel.p:0,v:0,m:t,n:0}; range=null; render(); }
-      if(a==='ok'){ if(!sel) return; snapshot(); delete P.meas[sel.m].omr; delete P.meas[sel.m].omrWhy; delete P.meas[sel.m].omrC; delete P.meas[sel.m].ink; P.parts.forEach(pt=>VOICES(pt).forEach(v=>(v[sel.m]||[]).forEach(x=>delete x.omr))); const F2=scanFlags(); const t=F2.find(m=>m>sel.m) ?? F2[0]; if(t!=null) sel={p:sel.p,v:0,m:t,n:0}; render(); }
-      if(a==='all'){ if(!confirm(tr('¿Dar por revisada toda la partitura? Se quitan todas las marcas.'))) return; snapshot(); P.meas.forEach(x=>{ if(x){ delete x.omr; delete x.omrWhy; delete x.omrC; delete x.ink; } }); P.parts.forEach(pt=>VOICES(pt).forEach(v=>v.forEach(M=>(M||[]).forEach(x=>delete x.omr)))); render(); } }); }
+      if(a==='ok'){ if(!sel) return; snapshot(); delete P.meas[sel.m].omr; delete P.meas[sel.m].omrWhy; delete P.meas[sel.m].omrC; delete P.meas[sel.m].ink; delete P.meas[sel.m].fix; P.parts.forEach(pt=>VOICES(pt).forEach(v=>(v[sel.m]||[]).forEach(x=>delete x.omr))); const F2=scanFlags(); const t=F2.find(m=>m>sel.m) ?? F2[0]; if(t!=null) sel={p:sel.p,v:0,m:t,n:0}; render(); }
+      if(a==='all'){ if(!confirm(tr('¿Dar por revisada toda la partitura? Se quitan todas las marcas.'))) return; snapshot(); P.meas.forEach(x=>{ if(x){ delete x.omr; delete x.omrWhy; delete x.omrC; delete x.ink; delete x.fix; } }); P.parts.forEach(pt=>VOICES(pt).forEach(v=>v.forEach(M=>(M||[]).forEach(x=>delete x.omr)))); render(); } }); }
   updateScanPanel(); }
 function updateScanPanel(){ const p=$('scanPanel'); if(!p || !P) return;
   const F=scanFlags(), m=sel?sel.m:(F[0]||0), bxs=(P.scan&&P.scan.boxes||[]).filter(b=>b.m===m);
@@ -4367,7 +4370,7 @@ function updateScanPanel(){ const p=$('scanPanel'); if(!p || !P) return;
   const flagged=P.meas[m]&&P.meas[m].omr;
   p.innerHTML=`<div class="sr-h"><b>${escH(tr('Revisión'))}</b><span class="hint">${tr('Compás')} ${m+1}${P.meas[m]&&P.meas[m].omrC!=null?` · <span class="sr-conf ${P.meas[m].omrC<60?'lo':P.meas[m].omrC<85?'mid':'hi'}" title="${escH(tr('Confianza de la lectura'))}">${P.meas[m].omrC} %</span>`:''} · ${F.length} ${escH(tr('por revisar'))}</span><button class="iconbtn" data-sr="close" aria-label="${escH(tr('Cerrar'))}">✕</button></div>
     ${flagged&&P.meas[m].omrWhy!=='ink'?`<p class="hint sr-why">⚠ ${escH(tr(P.meas[m].omrWhy==='bars'?'Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.':P.meas[m].omrWhy==='doubt'?'Cuadra, pero con muchas notas dudosas.':'No cuadra con el compás.'))}</p>`:''}
-    ${P.meas[m]&&P.meas[m].ink?`<p class="hint sr-ink">🖍️ ${escH(tr(P.scan&&P.scan.ink==='read'?'Anotación en color (leída como notas): compruébala.':P.scan&&P.scan.ink==='mix'?'Anotación en color: comprueba si se leyó u omitió bien.':'Anotación en color (no leída): mira si corrige algo.'))}</p>`:''}
+    ${P.meas[m]&&P.meas[m].fix?`<p class="hint sr-ink">✏️ ${escH(tr('Nota corregida a mano: se leyó la escrita en color en lugar de la impresa. Compruébala.'))}</p>`:P.meas[m]&&P.meas[m].ink?`<p class="hint sr-ink">🖍️ ${escH(tr(P.scan&&P.scan.ink==='read'?'Anotación en color (leída como notas): compruébala.':P.scan&&P.scan.ink==='mix'?'Anotación en color: comprueba si se leyó u omitió bien.':'Anotación en color (no leída): mira si corrige algo.'))}</p>`:''}
     <div class="sr-img${flagged?' bad':''}">${img}</div>
     <div class="pair sr-act"><button class="btn" data-sr="prev" title="${escH(tr('Compás por revisar anterior'))}">◀</button><button class="btn primary" data-sr="ok" title="${escH(tr('Este compás está bien'))}">✓ ${escH(tr('Correcto'))}</button><button class="btn" data-sr="next" title="${escH(tr('Siguiente compás por revisar'))}">▶</button></div>
     <p class="hint sr-tip">${escH(tr('Corrige en el editor como siempre: en naranja, las notas dudosas; sombreados, los compases que no cuadran con el compás.'))}</p>

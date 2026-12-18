@@ -22,7 +22,7 @@ function align(a,b){ // alineación por programación dinámica; devolve pares [
   return out.reverse(); }
 const tot={}; const add=(k,ok,n)=>{ tot[k]=tot[k]||[0,0]; tot[k][0]+=ok; tot[k][1]+=n; };
 for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.split('-')[0]+'.json'))); const kind=f.split('-')[1].split('.')[0];
-  const t0=Date.now(); let A, T; try{ const G=load(path.join(DIR,f)); A=OMR.analyze(G,{ink:G.ink&&G.ink.mask}); T=OMR.transcribe([A]); }catch(e){ console.log(f,'ERRO',e.stack.split('\n').slice(0,3).join(' | ')); continue; }
+  const t0=Date.now(); let A, T; try{ const G=load(path.join(DIR,f)); A=OMR.analyze(G,{ink:G.ink&&G.ink.mask, hand:G.ink&&G.ink.hand}); T=OMR.transcribe([A]); }catch(e){ console.log(f,'ERRO',e.stack.split('\n').slice(0,3).join(' | ')); continue; }
   const ms=Date.now()-t0, P=T.parts[0]||[];
   let ed=0, len=0, pitchOk=0, pitchN=0, durOk=0;
   const nm=Math.min(P.length, truth.measures.length);

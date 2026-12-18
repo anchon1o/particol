@@ -24,6 +24,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.25: anotacións a cor. `LANG=C.UTF-8 node make-ink.js fixtures fixtures-ink` (precisa `fixtures/`) debuxa en cada partitura un círculo vermello, unha nota e un «3» a bolígrafo azul, marcador amarelo, unha respiración e un «p» laranxa e un «2» vermello (catro compases, solución en `ink`) → `tinta` (PNG) e `tintafoto` (degradación «foto»). `bench.js` separa a tinta de cor con `OMR.inkGray` (`INK=omit` por defecto; `INK=read` lea coma impresa; `INK=off` como antes) e mide «anotacións atopadas» e «compases sen anotación falsa». Estado: tinta notas 87,3 → 96,5 % (igual ca sen anotacións), estrutura 90 → 100 %; tintafoto notas 72,8 → 80,7 %, estrutura 80 → 100 %; anotacións atopadas 100 %, falsas 0–1 de 80; f01–f10 sen cambios e sen anotacións falsas.
 
+0.27: correccións a man. `LANG=C.UTF-8 node make-corr.js fixtures fixtures-corr` escribe a bolígrafo azul dúas cabezas na columna de notas impresas (2.ª ou 3.ª por riba ou por baixo; a solución leva a nota corrixida, `corr`) → `corr` (PNG) e `corrfoto`. Medir con `INK=read node bench.js fixtures-corr`. Estado: corr notas 91,5 → 96,5 %, corrfoto 74,9 → 79 % (como sen anotacións); f01–f10 e `fixtures-ink` en modo omitir idénticos; `INK=read` en `fixtures-ink`: tinta 87,3 → 92,8 %, tintafoto 73,1 → 72,6 %.
+
 ## Medir
 ```bash
 node bench.js fixtures           # todo
