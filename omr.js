@@ -860,25 +860,52 @@ function pencilInk(rgba, w, h, pl, chroma, mask){
   /* foto borrosa: os trazos finos impresos (plicas, números de compás) tamén quedan grises e non se distinguen do lapis.
      Medida: píxeles grises pegados á tinta escura por cada píxel escuro (nítido ≲ 0,45; foto ≳ 0,75) */
   let ne=0, ndk=0; for(let i=0;i<N;i++){ if(dk[i]) ndk++; else if(v[i]<Tg && !c[i]) ne++; }
-  if(!nc || ne>ndk*.55) return null;
+  if(!nc) return null; const blur=ne>ndk*.55;
+  /* 0.33: foto borrosa. Os trazos finos impresos quedan grises coma o lapis: os que son liñas (barras, plicas, liñas do
+     pentagrama partidas) quítanse pola forma (máis abaixo); o espazo entre liñas (sp) mídese coas carreiras verticais */
+  let sp=0; if(blur){ const HW=new Uint32Array(80), HB=new Uint32Array(12);
+    for(let x=0;x<w;x+=3){ let run=0, on0=false; for(let y=0;y<h;y++){ const o=v[y*w+x]<Tg; if(o===on0) run++; else { if(on0){ if(run<12) HB[run]++; } else if(run<80) HW[run]++; run=1; on0=o; } } }
+    let bw=0, bb=1; for(let r=5;r<80;r++) if(HW[r]>HW[bw]) bw=r; for(let r=1;r<12;r++) if(HB[r]>HB[bb]) bb=r;
+    sp=bw+bb; if(sp<14 || HW[bw]<20) return null; }   /* pouca resolución (≲ 110 ppp): non se distingue */
   /* liñas longas (as do pentagrama impresas en gris): seguidas co ángulo da páxina, axustándose ±1 px en cada paso
      (páxina curvada) e pasando por debaixo das figuras impresas; fóra */
-  const ang=skewAngle(c,w,h), t=Math.tan(ang*Math.PI/180), L=Math.max(60,w/10), gap=3, ys=new Int32Array(w), on=(x,y)=>y>=0&&y<h&&(c[y*w+x]||v[y*w+x]<Tg);
+  const ang=skewAngle(blur?Uint8Array.from(v,x=>x<Tg?1:0):c,w,h), t=Math.tan(ang*Math.PI/180), L=Math.max(60,w/10), gap=blur?6:3, ys=new Int32Array(w), on=(x,y)=>y>=0&&y<h&&(c[y*w+x]||v[y*w+x]<Tg);
   const T0=Math.ceil(Math.abs(t)*w/2)+1;
   for(let y0=-T0;y0<h+T0;y0++){ let st=-1, last=-1, yc=y0-(w/2)*t, drift=0, lastAdj=-1e9;
-    const flush=()=>{ if(st>=0 && last-st>=L) for(let x=st;x<=last;x++){ const y=ys[x]; for(let dy=-2;dy<=2;dy++){ const yy=y+dy; if(yy>=0&&yy<h) c[yy*w+x]=0; } } st=-1; drift=0; };
+    /* foto borrosa: só se hai outra liña paralela a un espazo (pentagrama); a parte plana dun círculo a lapis non a ten */
+    const par=()=>{ if(!blur) return true; let a=0, b=0; for(let x=st;x<=last;x++){ const y=ys[x]; let ha=0, hb=0; for(let e=-1;e<=1;e++){ if(on(x,y-sp+e)) ha=1; if(on(x,y+sp+e)) hb=1; } a+=ha; b+=hb; } return Math.max(a,b)>=(last-st+1)*.5; };
+    const flush=()=>{ if(st>=0 && last-st>=L && par()) for(let x=st;x<=last;x++){ const y=ys[x]; for(let dy=-2;dy<=2;dy++){ const yy=y+dy; if(yy>=0&&yy<h) c[yy*w+x]=0; } } st=-1; drift=0; };
     for(let x=0;x<w;x++){ yc+=t; let y=Math.round(yc+drift), hit=on(x,y);
       /* axuste lento (≤ 1 px cada 10): segue a curva da páxina pero non un círculo a lapis */
       if(!hit && st>=0 && x-lastAdj>=10){ if(on(x,y-1)){ y--; drift--; hit=true; lastAdj=x; } else if(on(x,y+1)){ y++; drift++; hit=true; lastAdj=x; } }
       ys[x]=y; if(hit){ if(st<0||x-last>gap){ flush(); st=x; } last=x; } else if(st>=0 && x-last>gap){ flush(); } }
     flush(); }
+  /* foto borrosa: verticais rectas de ≥ 2,5 espazos (barras, plicas; tamén cruzan as liñas e as cabezas escuras), seguidas
+     co ángulo da páxina ±1 px; fóra (unha plica a lapis tamén se vai, pero a súa cabeza queda) */
+  if(blur){ const Lv=sp*2.5, xs=new Int32Array(h), T1=Math.ceil(Math.abs(t)*h/2)+1;
+    for(let x0=-T1;x0<w+T1;x0++){ let st=-1, last=-1, xc=x0+(h/2)*t, drift=0, lastAdj=-1e9; const onv=(x,y)=>x>=0&&x<w&&(c[y*w+x]||v[y*w+x]<Tg);
+      const flush=()=>{ if(st>=0 && last-st>=Lv) for(let y=st;y<=last;y++){ const x=xs[y]; for(let dx=-2;dx<=2;dx++){ const xx=x+dx; if(xx>=0&&xx<w) c[y*w+xx]=0; } } st=-1; drift=0; };
+      for(let y=0;y<h;y++){ xc-=t; let x=Math.round(xc+drift), hit=onv(x,y);
+        if(!hit && st>=0 && y-lastAdj>=10){ if(onv(x-1,y)){ x--; drift--; hit=true; lastAdj=y; } else if(onv(x+1,y)){ x++; drift++; hit=true; lastAdj=y; } }
+        xs[y]=x; if(hit){ if(st<0||y-last>2){ flush(); st=y; } last=y; } else if(st>=0 && y-last>2) flush(); }
+      flush(); } }
   /* restos de liñas (anacos longos e rectos en horizontal: a recta axustada pasa a < 1,5 px de todo) e puntos soltos: fóra */
   const CC=components(c,w,h,0,0,w,h,1,true);
-  CC.forEach(q=>{ const bw=q.x1-q.x0+1, bh=q.y1-q.y0+1; if(q.n>=10 && bw<bh*5) return;
+  CC.forEach(q=>{ const bw=q.x1-q.x0+1, bh=q.y1-q.y0+1;
+    /* foto borrosa: anacos de liña do pentagrama (baixos), de barra ou plica (estreitos) e cousas pequenas (números de compás): fóra */
+    const bad = blur && (q.n<sp*sp*.55 || (bh<=sp*.45 && bw<=sp*3) || (bw<=sp*.45 && bh<=sp*2.5));
     const own=(x,y)=>CC.lab[y*CC.W+x]===q.id;
-    if(q.n>=10){ let n=0,sx=0,sy=0,sxx=0,sxy=0; for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)){ n++; sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; }
+    /* foto borrosa: casillas 1.ª/2.ª e os seus anacos (raia co ángulo da páxina e ganchos verticais nos extremos):
+       ≥ 75 % dos píxeles na franxa máis chea (± ¼ de espazo) ou nos extremos */
+    let rect=false; if(blur && !bad && bw>=sp*1.5){ const Hr=new Map(); let best=0, r0=0;
+      for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)){ const r=Math.round(y-t*x); const k=(Hr.get(r)||0)+1; Hr.set(r,k); }
+      const tol=Math.max(2.5,sp*.25); Hr.forEach((_,r)=>{ let a=0; for(let e=-Math.floor(tol);e<=Math.floor(tol);e++) a+=Hr.get(r+e)||0; if(a>best){ best=a; r0=r; } });
+      let near=0; for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y) && (Math.abs(y-t*x-r0)<=tol || x<=q.x0+sp*.3 || x>=q.x1-sp*.3)) near++;
+      rect = near>=q.n*.75; }
+    if(!bad && !rect && q.n>=10 && bw<bh*5) return;
+    if(!bad && !rect && q.n>=10){ let n=0,sx=0,sy=0,sxx=0,sxy=0; for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)){ n++; sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; }
       const m=(n*sxy-sx*sy)/Math.max(1e-9,n*sxx-sx*sx), b0=(sy-m*sx)/n; let r=0; for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)) r+=(y-m*x-b0)**2;
-      if(Math.sqrt(r/n)>1.5) return; }
+      if(Math.sqrt(r/n)>1.5 && !rect) return; }
     for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)) c[y*w+x]=0; });
   /* o lapis pegado á impresión (dentro dos R px que se deixaron fóra): crece uns pasos polos grises veciños, para que non
      queden restos que parezan corchetes ou alteracións */

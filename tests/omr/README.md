@@ -30,6 +30,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.32: lapis de grafito. `LANG=C.UTF-8 PENCIL=1 node make-ink.js fixtures fixtures-lapis` debuxa as mesmas anotacións ca `make-ink.js` (sen marcador) en gris grafito con gran → `lapis` (PNG) e `lapisfoto`. Medir con `node bench.js fixtures-lapis`. Estado: lapis notas 83,8 → 92,4 % (igual ca a limpa), estrutura 85 → 95 %, anotacións atopadas 0 → 100 % sen ningunha falsa; lapisfoto igual ca antes (nas fotos borrosas o lapis non se separa). f01–f20 limpa/escáner/foto/fotodura idénticas, curva notas 83,5 → 86,8 % (restos das liñas grises curvadas); `fixtures-ink`, `-corr` e `-tach` idénticas.
 
+0.33: lapis en fotos borrosas (lapisfoto): anotacións atopadas 0 → 86,7 %, notas 61,1 → 68,6 %, estrutura 70 → 80 %, compases sen anotación falsa 93,3 %. f01–f20 (todas), `fixtures-ink` (omitir e ler), `-corr`, `-tach`, `-struct` e `-key` idénticas. Ollo: as casillas de `fixtures-struct` en foto son o primeiro que se rompe se o lapis en fotos colle de máis.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir
