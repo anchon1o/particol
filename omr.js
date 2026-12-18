@@ -372,6 +372,7 @@ function classifyHeader(A, S, xEnd){
   const {s,w,h}=A, sp=S.sp; const comps=components(s,w,h,S.x0+1,S.top-sp*4,xEnd,S.bot+sp*4,Math.round(sp*sp*.15))
     .filter(c=>c.y1>=S.top-sp*.5 && c.y0<=S.bot+sp*.5)
     .filter(c=>!(c.x0<S.x0+sp*2.5 && (c.x1-c.x0)<sp*2.2 && (c.y0<S.top-sp*2.6 || c.y1>S.bot+sp*2.6)))   /* chave/corchete do sistema e raia inicial que une pentagramas (coro, piano): non é clave */
+    .filter(c=>!(c.x0<S.x0+sp*.8 && (c.x1-c.x0)<sp*.9 && (c.y1-c.y0)<sp*2.5))   /* anaco da chave do piano partido no escaneado (unha clave é máis alta) */
     .sort((a,b)=>a.x0-b.x0);
   // fusionar pezas da mesma columna (puntos da clave de fa, díxitos do compás)
   const small=c=>(c.x1-c.x0)<sp*.6 && (c.y1-c.y0)<sp*.6;
@@ -395,8 +396,14 @@ function classifyHeader(A, S, xEnd){
       .find(c=>c.y0>S.bot+sp*.9 && (c.y1-c.y0)>=sp*.45 && (c.y1-c.y0)<=sp*1.4 && (c.x1-c.x0)>=sp*.3 && (c.x1-c.x0)<=sp*1.1 && Math.abs((c.x0+c.x1)/2-cx)<sp*.8);
     if(e8) clef='treble8'; }
   // armadura: compoñentes despois da clave, altos e estreitos
-  let fifths=0, i=1, sharp=0, flat=0, endX=c0.x1;
-  for(;i<G.length;i++){ const c=G[i], hh=(c.y1-c.y0)/sp, ww=(c.x1-c.x0)/sp;
+  let fifths=0, i=1, sharp=0, flat=0, endX=c0.x1, pos0=0, exp0=0;
+  for(;i<G.length;i++){ let c=G[i], hh=(c.y1-c.y0)/sp, ww=(c.x1-c.x0)/sp;
+    /* dúas alteracións que se tocan (escaneado con tinta corrida): partir pola columna con menos tinta */
+    if(hh>=1.8 && hh<=5.2 && ww>1.3 && ww<2.8){ let bx=-1, bn=1e9; for(let x=Math.round(c.x0+(c.x1-c.x0)*.3);x<=Math.round(c.x0+(c.x1-c.x0)*.7);x++){ let n=0; for(let y=c.y0;y<=c.y1;y++) if(s[y*w+x]) n++; if(n<bn){ bn=n; bx=x; } }
+      const box=(xa,xb)=>{ let y0=1e9,y1=-1; for(let y=c.y0;y<=c.y1;y++) for(let x=xa;x<=xb;x++) if(s[y*w+x]){ if(y<y0) y0=y; if(y>y1) y1=y; } return y1<0? null : {x0:xa,x1:xb,y0,y1,n:0,parts:c.parts}; };
+      const a=box(c.x0,bx-1), z=box(bx+1,c.x1), acc=q=>q && (q.y1-q.y0)>=sp*1.8 && (q.y1-q.y0)<=sp*3.6 && (q.x1-q.x0)<=sp*1.3;
+      const out=c.y0<S.top-sp*.6 || c.y1>S.bot+sp*.6;   /* as cifras do compás quedan dentro do pentagrama; dúas alteracións pegadas saen fóra */
+      if(out && acc(a) && acc(z) && bn<=sp*.6){ G.splice(i,1,a,z); c=a; hh=(c.y1-c.y0)/sp; ww=(c.x1-c.x0)/sp; } }
     if(hh<1.8 || hh>3.6 || ww>1.3) break;
     // trazos verticais longos
     let strokes=0, inS=false; for(let x=c.x0;x<=c.x1;x++){ let run=0, mx=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx) mx=run; } else run=0; } const isS=mx>=sp*1.5; if(isS&&!inS) strokes++; inS=isS; }
@@ -406,7 +413,9 @@ function classifyHeader(A, S, xEnd){
     /* posición esperada de cada alteración (meos-espazos desde a liña inferior, clave de sol): si mi la re sol do fa / fa do sol re la mi si */
     const k=sharp+flat, off={treble:0,bass:-2,alto:-1,tenor:1}[clef]||0;
     const exp=(isSharp?[8,5,9,6,3,7,4]:[4,7,3,6,2,5,1])[k]; const yc=isSharp?(c.y0+c.y1)/2:c.y1-sp*.55, pos=(S.bot-yc)/(sp/2);
-    if(exp==null || (k>0 && Math.abs(pos-(exp+off))>1.6)) break;
+    /* a primeira pode ir algo desprazada (o centro do glifo depende da fonte): as seguintes compáranse tamén co salto desde ela */
+    if(exp==null || (k>0 && Math.abs(pos-(exp+off))>1.6 && Math.abs((pos-pos0)-(exp-exp0))>1.2)) break;
+    if(k===0){ pos0=pos; exp0=exp; }
     if(isSharp) sharp++; else flat++; endX=c.x1; }
   fifths = sharp>=flat ? sharp : -flat;
   // compás: dúas pezas apiladas no centro do pentagrama
@@ -417,6 +426,8 @@ function classifyHeader(A, S, xEnd){
         for(let y=0;y<H;y++) for(let x=0;x<W;x++) inv[y*W+x]=s[(y+y0)*w+x+x0]?0:1;
         return components(inv,W,H,0,0,W,H,Math.max(2,Math.round(sp*sp*.03))).filter(c=>c.x0>0&&c.y0>0&&c.x1<W-1&&c.y1<H-1).length; };
       const mid=(S.top+S.bot)/2; time.hTop=holesIn(Math.max(t.y0-1,S.top-sp*.6), mid); time.hBot=holesIn(mid, Math.min(t.y1+2,S.bot+sp*.6)); }
+    /* cifras finas que ao borrar as liñas quedan en anacos (escaneados antigos): valen se se len coas liñas */
+    if(!time && hh>2.8 && hh<4.6 && t.y0>=S.top-sp*.6 && t.y1<=S.bot+sp*.6 && (t.x1-t.x0)<=sp*2.6 && (t.x1-t.x0)>=sp*.9){ const tt={x0:t.x0,x1:t.x1,parts:t.parts}; if(OMR.readTime(A,S,tt)){ time=tt; timeEnd=t.x1; } }
     /* cifras ilexibles que en realidade son unha barra (inicio de repetición ao comezo do sistema): unha columna chea de alto a baixo */
     if(time && !OMR.readTime(A,S,time)){ let runs=0, inR=false, inkR=0, ink=0;
       for(let x=t.x0;x<=t.x1;x++){ let n=0; for(let y=Math.round(S.top);y<=Math.round(S.bot);y++) if(A.b[y*w+x]) n++; const full=n>=(S.bot-S.top)*.97; if(full&&!inR) runs++; inR=full; ink+=n; if(full) inkR+=n; }
@@ -632,8 +643,33 @@ function readNumber(A, S, box, ya, yb){ const {s,w}=A, sp=S.sp;
   const tight=(xa,xb)=>{ let a=y1, b=y0, l=xb, r=xa; for(let y=y0;y<=y1;y++) for(let x=xa;x<=xb;x++) if(s[y*w+x]){ if(y<a) a=y; if(y>b) b=y; if(x<l) l=x; if(x>r) r=x; } return r>=l? [l,a,r,b] : null; };
   let v=0, conf=1e9; for(const [xa,xb] of parts){ const t=tight(xa,xb); if(!t) return null; const D=readDigit(s,w,...t); if(OMR._dbgDig) OMR._dbgDig(D,t); if(D.e>.15 || (D.e>.1 && D.m<.015)) return null;   /* borrosa ou dubidosa: mellor non ler */ v=v*10+D.d; conf=Math.min(conf,D.m); }
   return {v, conf}; }
+/* cifras finas con liñas grosas (escaneados de edicións antigas): ao borrar as liñas a cifra queda en anacos. Lese entón coa imaxe
+   COAS liñas e compárase con cada modelo ao que se lle debuxan as mesmas liñas (a cifra ocupa de liña a liña: 0–2 ou 2–4) */
+function readNumberLines(A, S, box, half, allow){ const {b,w,lt}=A, L=S.lines; if(!L || L.length<5) return null; const sp=S.sp;
+  const ya=Math.round(L[half*2]-lt/2), yb=Math.round(L[half*2+2]+lt/2), H=yb-ya+1, bands=[0,1,2].map(i=>L[half*2+i]-ya);
+  const onLine=y=>bands.some(c=>Math.abs(y-ya-c)<=lt/2+1);
+  let x0=1e9, x1=-1; for(let x=Math.round(box.x0)-2;x<=Math.round(box.x1)+3;x++){ let n=0; for(let y=ya;y<=yb;y++) if(!onLine(y) && b[y*w+x]) n++; if(n>=2){ x0=Math.min(x0,x); x1=Math.max(x1,x); } }
+  if(x1<0 || x1-x0<sp*.5) return null;
+  const parts=[]; if((x1-x0+1)>H*1.05){ let bx=-1, bn=1e9; for(let x=Math.round(x0+(x1-x0)*.3);x<=Math.round(x0+(x1-x0)*.7);x++){ let n=0; for(let y=ya;y<=yb;y++) if(!onLine(y) && b[y*w+x]) n++; if(n<bn){ bn=n; bx=x; } } parts.push([x0,bx-1],[bx+1,x1]); } else parts.push([x0,x1]);
+  /* fracción de cada fila da grade (14) cuberta polas liñas */
+  const lineF=[]; for(let j=0;j<14;j++){ const y0=j*H/14, y1=(j+1)*H/14; let c=0; bands.forEach(m=>{ c+=Math.max(0, Math.min(y1,m+lt/2)-Math.max(y0,m-lt/2)); }); lineF.push(Math.min(1,c/(y1-y0))); }
+  const d0=bands[0], d1=bands[2];   /* a cifra vai do centro da liña de arriba ao da de abaixo */
+  let v=0, conf=1e9;
+  for(const [xa,xb] of parts){ const g=digitGrid(b,w,xa,ya,xb,yb), a=(xb-xa+1)/H, best={};
+    /* só as filas fóra das liñas contan (nas liñas todo é tinta); a cifra pode ir de centro a centro das liñas ou dun bordo ao outro */
+    DIG.forEach(T=>{ if(allow && parts.length===1 && !allow.includes(T.k)) return;
+      for(const st of [-.5,0,.5]){ const D0=d0-st*lt, D1=d1+st*lt; let e=0, nr=0;
+        for(let j=0;j<14;j++){ if(lineF[j]>.5) continue; nr++; const yc=(j+.5)*H/14, u=(yc-D0)/(D1-D0), tj=Math.floor(u*14);
+          for(let i=0;i<10;i++){ const dv=(tj>=0&&tj<14)? T.g[tj*10+i] : 0, q=g[j*10+i]-Math.max(dv,lineF[j]); e+=q*q; } }
+        e=e/(nr*10)+.5*(a-T.a*(D1-D0)/H)*(a-T.a*(D1-D0)/H); if(best[T.k]==null || e<best[T.k]) best[T.k]=e; } });
+    const Lb=Object.entries(best).sort((p,q)=>p[1]-q[1]); if(OMR._dbgDigL) OMR._dbgDigL(Lb.slice(0,3),[xa,xb]);
+    if(Lb[0][1]>.17 || Lb[1][1]-Lb[0][1]<.015) return null; v=v*10+(+Lb[0][0]); conf=Math.min(conf,Lb[1][1]-Lb[0][1]); }
+  return {v, conf}; }
 OMR.readTime = function(A, S, box){ if(!box) return null; if(box.sym) return box.sym; const sp=S.sp, mid=(S.top+S.bot)/2;
-  const n=readNumber(A,S,box,Math.round(S.top-sp*.7),Math.round(mid)), d=readNumber(A,S,box,Math.round(mid)+1,Math.round(S.bot+sp*.7));
+  let n=readNumber(A,S,box,Math.round(S.top-sp*.7),Math.round(mid)), d=readNumber(A,S,box,Math.round(mid)+1,Math.round(S.bot+sp*.7));
+  const okN=n && n.v>=1 && n.v<=32, okD=d && [1,2,4,8,16,32].includes(d.v);
+  if(!okN || !okD){ const n2=readNumberLines(A,S,box,0,[1,2,3,4,5,6,7,8,9]), d2=readNumberLines(A,S,box,1,[1,2,4,8]);
+    if(n2 && d2 && n2.v>=1 && n2.v<=32 && [1,2,4,8,16,32].includes(d2.v)){ n=n2; d=d2; } }
   if(!n || !d || n.v<1 || n.v>32 || ![1,2,4,8,16,32].includes(d.v)) return null;
   return {num:n.v, den:d.v, conf:Math.min(n.conf,d.conf)}; };
 
@@ -843,7 +879,7 @@ OMR.transcribe = function(pages, conf){
   if(!time){ const rd=staffReads.flatMap(z=>z.R.map((r,k)=>r.hdr.time? OMR.readTime(pages[z.pi], pages[z.pi].staves[z.sys[k]], r.hdr.time) : null)).filter(Boolean);
     const v=vote(rd.map(t=>t.num+'/'+t.den+(t.sym?'/'+t.sym:''))); if(v){ const q=v.split('/'); time=[+q[0],+q[1]]; if(q[2]) timeSym=q.slice(2).join('/'); timeSrc='cifras'; } }
   if(!time){ timeSrc='figuras'; const sums=staffReads.flatMap(z=>z.R.flatMap(r=>r.meas).map(m=>m.ev.reduce((a,e)=>a+evBeats(e),0))).map(v=>Math.round(v*4)/4);
-    const best=+vote(sums.filter(v=>v>0)) || 4; time = {4:[4,4],3:[3,4],2:[2,4],1.5:[3,8],6:[6,4],2.5:[5,8],3.5:[7,8],4.5:[9,8],5:[5,4]}[best] || [best*4/4,4];
+    const best=+vote(sums.filter(v=>v>0)) || 4; time = {4:[4,4],3:[3,4],2:[2,4],1.5:[3,8],6:[6,4],2.5:[5,8],3.5:[7,8],4.5:[9,8],5:[5,4]}[best] || (Number.isInteger(best)? [best,4] : [4,4]);
     /* 3/4 ou 6/8: en 6/8 as corcheas van unidas de tres en tres; en 3/4, de dúas, catro ou seis */
     if(best===3){ let three=0, other=0;
       staffReads.forEach(z=>z.R.forEach(r=>r.meas.forEach(M=>{ let run=0, t=0; M.ev.forEach(e=>{
