@@ -1187,7 +1187,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.27 · 2026-12-18';
+const APP_VERSION = '0.28 · 2026-12-18';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1432,7 +1432,7 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
       const ST=part.staff||'';
       if(ST==='1') try{ st.setConfigForLines([{visible:false},{visible:false},{visible:true},{visible:false},{visible:false}]); }catch(e){}
       if(firstU){ if(ST==='perc') st.addClef('percussion'); else if(ST!=='1') st.addClef(clef,'default',part.oct===-1&&clef===part.clef?'8vb':undefined); if(!ST) st.addKeySignature(key); if(m===0||mx.time) st.addTimeSignature(tsVF(t)); }
-      else { if(!ST && clefAt(p,m-1)!==clef) st.addClef(clef,'small'); if(!ST && keyAt(m-1)!==key) st.addKeySignature(key, keyAt(m-1)); if(mx.time) st.addTimeSignature(tsVF(t)); }
+      else { if(!ST && clefAt(p,m-1)!==clef) st.addClef(clef,'small'); if(!ST && keyAt(m-1)!==key){ st.setClefLines(clef); st.addKeySignature(key, keyAt(m-1)); }   /* sen isto VexFlow pon as alteracións do cambio de armadura como en clave de sol */ if(mx.time) st.addTimeSignature(tsVF(t)); }
       if((mx.rep||'').includes('s')) st.setBegBarType(VF.Barline.type.REPEAT_BEGIN);
       if((me.rep||'').includes('e')) st.setEndBarType(VF.Barline.type.REPEAT_END);
       else if(lastPiece) st.setEndBarType(VF.Barline.type.END);
@@ -3277,6 +3277,7 @@ Símbolo de compás|Símbolo de compás|Símbol de compàs|Konpas ikurra
 Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.|As barras non coinciden entre pentagramas: revisa onde empeza e acaba o compás.|Les barres no coincideixen entre pentagrames: revisa on comença i acaba el compàs.|Barrak ez datoz bat pentagramen artean: berrikusi non hasten eta amaitzen den konpasa.
 No cuadra con el compás.|Non cadra co compás.|No quadra amb el compàs.|Ez dator bat konpasarekin.
 Cambios de compás|Cambios de compás|Canvis de compàs|Konpas aldaketak
+Cambios de armadura|Cambios de armadura|Canvis d'armadura|Armadura aldaketak
 repeticiones|repeticións|repeticions|errepikapen
 repetición|repetición|repetició|errepikapen
 No pude leer las cifras del compás: lo deduje de las figuras. Compruébalo.|Non puiden ler as cifras do compás: deducino das figuras. Compróbao.|No he pogut llegir les xifres del compàs: l'he deduït de les figures. Comprova-ho.|Ezin izan ditut konpasaren zifrak irakurri: figuretatik atera dut. Egiaztatu.
@@ -4270,7 +4271,7 @@ function scanConfirm(OMR, pages, g){
     <div class="frow"><label>Tonalidad</label><select id="scKey">${KEYS.map(k=>opt(k[2],k[1],k[2]===g.fifths)).join('')}</select></div>
     <div class="frow"><label>Compás</label><div class="pair"><input type="number" id="scNum" min="1" max="32" value="${g.time[0]}" style="width:64px"> / <select id="scDen">${[1,2,4,8,16].map(d=>opt(d,d,d===g.time[1])).join('')}</select> ${tsSymSel('scSym',{num:g.time[0],den:g.time[1],sym:g.timeSym})}</div></div>
     <p class="hint" id="scTimeSrc">${g.timeSrc==='cifras'?'🔢 '+escH(tr('Compás leído del original.')):'⚠ '+escH(tr('No pude leer las cifras del compás: lo deduje de las figuras. Compruébalo.'))}</p>
-    <p class="hint">${pages.length} ${tr(pages.length===1?'página':'páginas')} · ${nm} ${tr('compases')}${Object.keys(g.times||{}).length?' · '+tr('Cambios de compás')+': '+Object.entries(g.times).map(([m,t])=>`${+m+1} (${tsTxt({num:t[0],den:t[1],sym:t[2]})})`).join(', '):''}${Object.keys(g.voltas||{}).length?' · '+tr('casillas')+' '+[...new Set(Object.values(g.voltas))].map(v=>v+'.ª').join(', '):''}${Object.keys(g.reps||{}).length?' · '+(nr=>nr+' '+tr(nr===1?'repetición':'repeticiones'))(((Object.values(g.reps).join('').match(/e/g))||[]).length||1):''}${Object.keys(g.marks||{}).length?' · '+Object.entries(g.marks).map(([m,k])=>(k==='segno'?'𝄋':'𝄌')+' '+(+m+1)).join(', '):''}${Object.keys(g.jumps||{}).length?' · '+Object.entries(g.jumps).filter(([m,k])=>JUMPS[k]).map(([m,k])=>JUMPS[k]+' '+(+m+1)).join(', '):''}</p>`,
+    <p class="hint">${pages.length} ${tr(pages.length===1?'página':'páginas')} · ${nm} ${tr('compases')}${Object.keys(g.times||{}).length?' · '+tr('Cambios de compás')+': '+Object.entries(g.times).map(([m,t])=>`${+m+1} (${tsTxt({num:t[0],den:t[1],sym:t[2]})})`).join(', '):''}${Object.keys(g.keys||{}).length?' · '+tr('Cambios de armadura')+': '+Object.entries(g.keys).map(([m,f])=>`${+m+1} (${f>0?f+'♯':f<0?(-f)+'♭':'♮'})`).join(', '):''}${Object.keys(g.voltas||{}).length?' · '+tr('casillas')+' '+[...new Set(Object.values(g.voltas))].map(v=>v+'.ª').join(', '):''}${Object.keys(g.reps||{}).length?' · '+(nr=>nr+' '+tr(nr===1?'repetición':'repeticiones'))(((Object.values(g.reps).join('').match(/e/g))||[]).length||1):''}${Object.keys(g.marks||{}).length?' · '+Object.entries(g.marks).map(([m,k])=>(k==='segno'?'𝄋':'𝄌')+' '+(+m+1)).join(', '):''}${Object.keys(g.jumps||{}).length?' · '+Object.entries(g.jumps).filter(([m,k])=>JUMPS[k]).map(([m,k])=>JUMPS[k]+' '+(+m+1)).join(', '):''}</p>`,
   b=>{ const n=Math.max(1,Math.min(12,+b.querySelector('#scN').value||1)), cl=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-clef="${k}"]`); return s? s.value : 'treble'; });
        const ins=Array.from({length:n},(_,k)=>{ const s=b.querySelector(`[data-inst="${k}"]`); return s? s.value : ''; });
        const conf={staves:n, clefs:cl, key:+b.querySelector('#scKey').value, time:[+b.querySelector('#scNum').value||4, +b.querySelector('#scDen').value||4], sym:b.querySelector('#scSym').value};
@@ -4327,6 +4328,7 @@ function scanBuild(T, pages, opt2){
   /* estrutura lida: cambios de compás e repeticións */
   Object.entries(T.times||{}).forEach(([m,t])=>{ if(meas[+m] && +m>0){ meas[+m].time={num:t[0],den:t[1]}; if(t[2] && tsSym({num:t[0],den:t[1],sym:t[2]})) meas[+m].time.sym=t[2]; } });
   Object.entries(T.reps||{}).forEach(([m,r])=>{ if(meas[+m]) meas[+m].rep=r; });
+  Object.entries(T.keys||{}).forEach(([m,f])=>{ if(meas[+m] && +m>0 && KEY_OF_FIFTHS[f]) meas[+m].key=KEY_OF_FIFTHS[f]; });   /* cambios de armadura lidos */
   Object.entries(T.voltas||{}).forEach(([m,v])=>{ if(meas[+m] && v) meas[+m].volta=Math.min(2,v); });   /* Particol: casillas 1.ª e 2.ª */
   Object.entries(T.marks||{}).forEach(([m,k])=>{ if(meas[+m] && (k==='segno'||k==='coda')) meas[+m].mark=k; });   /* segno e coda vistos na imaxe */
   Object.entries(T.jumps||{}).forEach(([m,k])=>{ if(meas[+m] && JUMPS[k]) meas[+m].jump=k; });   /* D.C., D.S., Fine, To Coda lidos na imaxe (fotos e escaneados) */

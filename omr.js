@@ -461,6 +461,35 @@ OMR.readStaff = function(A, S, si, hdr){
     const L=[g.x0-sp*1.1, g.x0-sp*.2], R=[g.x1+sp*.2, g.x1+sp*1.1];
     g.rep = g.kind==='single'||g.kind==='double' ? '' : (pair(L[0],L[1])?'e':'')+(pair(R[0],R[1])?'s':''); });   /* a barra de repetición sempre leva unha raia grosa (os puntillos das notas non contan) */
   const ev=[];
+  /* cambio de armadura despois dunha barra (0.28): becuadros que anulan e/ou sostidos ou bemois nas posicións da armadura,
+     seguidos, antes da primeira nota. Unha soa alteración diante dunha cabeza á súa altura é dunha nota, non armadura */
+  { const off={treble:0,treble8:0,bass:-2,alto:-1,tenor:1}[clef]||0;
+    const strokesOf=c=>{ const st=[]; let inS=false; for(let x=c.x0;x<=c.x1;x++){ let run=0, mx=0, top=0, end=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx){ mx=run; end=y; top=y-run+1; } } else run=0; }
+      const isS=mx>=sp*1.3; if(isS&&!inS) st.push({top,end,x}); inS=isS; } return st; };
+    BL.forEach(g=>{ const xa=g.x1+1, xb=Math.min(S.x1-1, g.x1+sp*9); if(xb-xa<sp*1.5) return;
+      /* as alteracións sobre unha liña quedan partidas ao borrar as liñas: xuntar os anacos co mesmo ancho */
+      const raw=components(s,w,h,xa,S.top-sp*2,xb,S.bot+sp*2,Math.round(sp*sp*.03)).sort((a,b)=>a.x0-b.x0), cs=[];
+      raw.forEach(k=>{ const q=cs.find(z=>{ const ov=Math.min(z.x1,k.x1)-Math.max(z.x0,k.x0), W=Math.max(z.x1,k.x1)-Math.min(z.x0,k.x0);
+          return ( (ov>=Math.min(z.x1-z.x0,k.x1-k.x0)*.5 && W<=sp*1.3) || (ov>=-sp*.15 && W<=sp*1.1 && Math.min(z.y1,k.y1)>Math.max(z.y0,k.y0)) ) && Math.max(z.y1,k.y1)-Math.min(z.y0,k.y0)<=sp*3.7 && Math.max(z.y0,k.y0)-Math.min(z.y1,k.y1)<=sp*.4; });
+        if(q){ q.x0=Math.min(q.x0,k.x0); q.x1=Math.max(q.x1,k.x1); q.y0=Math.min(q.y0,k.y0); q.y1=Math.max(q.y1,k.y1); q.n+=k.n; } else cs.push({x0:k.x0,x1:k.x1,y0:k.y0,y1:k.y1,n:k.n}); });
+      for(let i=cs.length-1;i>=0;i--){ const k=cs[i], hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; if(!(hh>=1.6 && hh<=3.7 && ww>=.35 && ww<=1.3 && k.n>=sp*sp*.12)) cs.splice(i,1); }
+      cs.sort((a,b)=>a.x0-b.x0);
+      const run=[]; let last=xa, nat=0, sh=0, fl=0;
+      for(const c of cs){ if(c.x0-last>sp*(run.length?1.0:1.4)) break; if(run.length && c.x0<run[run.length-1].x0+sp*.3) break;   /* encima doutra: acorde de alteracións, non armadura */
+        const st=strokesOf(c); let t=null;
+        if(st.length>=2){ const L=st[0], Rr=st[st.length-1]; t=(Rr.top-L.top>sp*.3 && Rr.end-L.end>sp*.3)? 'n' : '#'; }
+        else if(st.length===1){ const yb0=Math.round(st[0].end-sp*.9); let far=0; for(let y=Math.max(c.y0,yb0);y<=st[0].end;y++) for(let x=st[0].x+1;x<=c.x1;x++) if(s[y*w+x]) far=Math.max(far,x-st[0].x); if(far>=sp*.4) t='b'; }
+        if(OMR._dbgKey) OMR._dbgKey(g,c,st,t);
+        if(!t) break;
+        if(t==='n'){ if(sh||fl) break; nat++; }
+        else { if((t==='#'&&fl)||(t==='b'&&sh)) break; const k=sh+fl, exp=(t==='#'?[8,5,9,6,3,7,4]:[4,7,3,6,2,5,1])[k], yc=t==='#'?(c.y0+c.y1)/2:c.y1-sp*.55, pos=(S.bot-yc)/(sp/2);
+          if(exp==null || Math.abs(pos-(exp+off))>1.6) break; if(t==='#') sh++; else fl++; }
+        run.push(c); last=c.x1; }
+      if(!run.length) return;
+      if(run.length===1){ const c=run[0], yc=(c.y0+c.y1)/2; if(heads.some(hd=>hd.l>=c.x1-sp*.2 && hd.l<=c.x1+sp*(g.kind==='double'?.7:1.8) && Math.abs(hd.y-yc)<sp*1.3)) return; }   /* alteración dunha nota (pegada á cabeza; despois dunha barra dobre a armadura deixa máis aire) */
+      g.key = sh? sh : fl? -fl : 0; g.keyBox={x0:run[0].x0, x1:run[run.length-1].x1}; });
+    if(BL.some(g=>g.keyBox)) heads=heads.filter(c=>!BL.some(g=>g.keyBox && c.x>=g.keyBox.x0-sp*.3 && c.x<=g.keyBox.x1+sp*.3)); }
+  const inKey=c=>BL.some(g=>g.keyBox && c.x1>=g.keyBox.x0-1 && c.x0<=g.keyBox.x1+1);
   const sPr=A._split? A._split.sP : s;
   heads.forEach(c=>{
     const s=c.hand? A.s : sPr;   /* plica e barras das impresas sen a tinta a man (unha cabeza escrita á beira da plica parecería outra barra) */
@@ -503,7 +532,7 @@ OMR.readStaff = function(A, S, si, hdr){
     if(gone.size) for(let i=ev.length-1;i>=0;i--) if(gone.has(ev[i])) ev.splice(i,1); }
   // alteracións: compoñente á esquerda dunha cabeza
   ev.forEach(e=>{ const comps=components(s,w,h,e.l-sp*2.6,e.y-sp*2.6,e.l+sp*.2,e.y+sp*2.6,Math.round(sp*sp*.12));
-    const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
+    const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
     if(ev.some(o=>o!==e && o.r>=c.x0 && o.l<=c.x1 && Math.abs(o.y-e.y)<sp*2)) return;
     const strokes=[]; let inS=false; for(let x=c.x0;x<=c.x1;x++){ let run=0, mx=0, top=0, end=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx){ mx=run; end=y; top=y-run+1; } } else run=0; }
       const isS=mx>=sp*1.3; if(isS&&!inS) strokes.push({top,end,x}); inS=isS; }
@@ -516,7 +545,7 @@ OMR.readStaff = function(A, S, si, hdr){
     e.accBox=c; });
   // silencios: compoñentes restantes dentro do pentagrama
   const used=(x0,x1,y0,y1)=>ev.some(e=>x1>=e.l-sp*.3 && x0<=e.r+sp*.3) ;
-  const rc=components(s,w,h,startX,S.top-sp*.6,S.x1,S.bot+sp*.6,Math.round(sp*sp*.2)).filter(c=>!BL.some(g=>c.x1>=g.x0-1&&c.x0<=g.x1+1));
+  const rc=components(s,w,h,startX,S.top-sp*.6,S.x1,S.bot+sp*.6,Math.round(sp*sp*.2)).filter(c=>!BL.some(g=>c.x1>=g.x0-1&&c.x0<=g.x1+1) && !inKey(c));
   rc.forEach(c=>{ const cw=(c.x1-c.x0+1)/sp, ch=(c.y1-c.y0+1)/sp, cx=(c.x0+c.x1)/2;
     if(ev.some(e=>(e.accBox && c.x0<=e.accBox.x1 && c.x1>=e.accBox.x0 && c.y0<=e.accBox.y1 && c.y1>=e.accBox.y0) || (c.x1>=e.l-sp*.2 && c.x0<=e.r+sp*.2 && c.y1>=e.y-sp*.6 && c.y0<=e.y+sp*.6))) return;
     if(ev.some(e=>e.stem && c.x0<=e.stem.x+sp*1.1 && c.x1>=e.stem.x-sp*1.1 && c.y0<=Math.max(e.stem.tip,e.y)+sp*.4 && c.y1>=Math.min(e.stem.tip,e.y)-sp*.4)) return;
@@ -547,7 +576,7 @@ OMR.readStaff = function(A, S, si, hdr){
     const L=ns.filter(e=>a.x0>=e.l-sp*.3 && a.x0<=e.r+sp*1.6 && nearY(e)), R=ns.filter(e=>a.x1>=e.l-sp*1.6 && a.x1<=e.r+sp*.3 && nearY(e));
     L.forEach(e1=>{ const e2=R.find(e=>e!==e1 && e.x>e1.x && e.pos===e1.pos); if(e2 || (!R.length && a.x1>=S.x1-sp*2)) e1.tie=true; }); });
   /* cambio de compás despois dunha barra: cifras apiladas (ou C/¢) xusto á dereita; as súas pezas non son notas */
-  BL.forEach(g=>{ const xa=g.x1+2, xb=Math.min(S.x1-1,g.x1+sp*(g.rep.includes('s')?4.5:3.5)), mid=(S.top+S.bot)/2; if(xb-xa<sp*.8) return;
+  BL.forEach(g=>{ const x1g=g.keyBox? g.keyBox.x1 : g.x1, xa=x1g+2, xb=Math.min(S.x1-1,x1g+sp*(g.rep.includes('s')?4.5:3.5)), mid=(S.top+S.bot)/2; if(xb-xa<sp*.8) return;
     const cs=components(s,w,h,xa,S.top-sp*.7,xb,S.bot+sp*.7,Math.round(sp*sp*.15)).filter(k=>(k.y1-k.y0)>=sp*1.2 && (k.x1-k.x0)<=sp*2.6 && k.y0>=S.top-sp*.8 && k.y1<=S.bot+sp*.8);
     const up=cs.filter(k=>k.y1<=mid+sp*.35), dn=cs.filter(k=>k.y0>=mid-sp*.35); let box=null;
     for(const a of up){ const b=dn.find(z=>Math.min(a.x1,z.x1)-Math.max(a.x0,z.x0)>=Math.min(a.x1-a.x0,z.x1-z.x0)*.4); if(b){ box={x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1)}; break; } }
@@ -786,7 +815,20 @@ OMR.transcribe = function(pages, conf){
   const nStaves = conf.staves || (staffReads.length ? Math.round(staffReads.map(z=>z.R.length).sort()[Math.floor(staffReads.length/2)]) : 1);
   // armadura e clave: votación entre sistemas
   const vote=a=>{ const c={}; a.forEach(v=>c[v]=(c[v]||0)+1); return Object.entries(c).sort((x,y)=>y[1]-x[1] || Math.abs(+y[0]||0)-Math.abs(+x[0]||0))[0]?.[0]; };   /* empate: mellor a lectura con alteracións */
-  const fifths = conf.key!=null ? conf.key : +vote(staffReads.flatMap(z=>z.R.map(r=>r.hdr.fifths)));
+  /* cambios de armadura (0.28): en cada sistema, a da cabeceira (votada entre os seus pentagramas) e as que veñen despois dunha barra.
+     Un sistema cunha armadura distinta só conta como cambio se o seguinte tamén a ten (ou é o último e todos os pentagramas coinciden);
+     ou se volve á armadura inicial ou o sistema anterior remata en barra dobre; se non, é unha mala lectura. A armadura inicial: a do primeiro sistema se o segundo a confirma */
+  const SK=staffReads.map(z=>{ const R0=z.R.slice(0,nStaves), hs=R0.map(r=>r.hdr.fifths), h=+vote(hs), nm=Math.max(...z.R.map(r=>r.meas.length)), mids={};
+    for(let m=1;m<nm;m++){ const ks=R0.map(r=>r.meas[m] && r.meas[m].bl && r.meas[m].bl.key!=null ? r.meas[m].bl.key : null); if(ks.filter(v=>v!=null).length*2>R0.length) mids[m]=+vote(ks.filter(v=>v!=null)); }
+    const ends=Object.keys(mids).length? mids[Math.max(...Object.keys(mids).map(Number))] : h;
+    return {h, unan:hs.every(v=>v===h), mids, ends}; });
+  const gvote=+vote(staffReads.flatMap(z=>z.R.map(r=>r.hdr.fifths)));
+  const fifths = conf.key!=null ? conf.key : (SK.length && (SK.length===1 || SK[1].h===SK[0].ends) ? SK[0].h : gvote);
+  { let cur=fifths; SK.forEach((k,zi)=>{ k.start=null;
+      const pb=zi>0 && (staffReads[zi-1].R[0].bars||[]).slice(-1)[0], dbl=!!pb && pb.kind==='double';   /* o sistema anterior remata en barra dobre */
+      if(zi>0 && k.h!==cur && k.unan && (dbl || k.h===fifths || (zi===SK.length-1 ? R0len(zi)>1 : SK[zi+1].h===k.ends))){ k.start=k.h; cur=k.h; }
+      Object.keys(k.mids).map(Number).sort((a,b)=>a-b).forEach(m=>{ if(k.mids[m]===cur) delete k.mids[m]; else cur=k.mids[m]; }); });
+    function R0len(zi){ return staffReads[zi].R.slice(0,nStaves).length; } }
   const clefs = conf.clefs || Array.from({length:nStaves},(_,k)=>vote(staffReads.map(z=>z.R[k]&&z.R[k].clef).filter(Boolean))||'treble');
   // compás: o confirmado, o lido das cifras (votado entre pentagramas) ou a suma máis frecuente dos compases
   let time=conf.time, timeSrc=time?'conf':null, timeSym=null;
@@ -817,7 +859,7 @@ OMR.transcribe = function(pages, conf){
     /* silencio de redonda só no compás: compás enteiro de silencio (en calquera compás) */
     if(L.length===1 && L[0].rest && L[0].dur==='w' && !L[0].dots && Math.abs(cap-4)>1e-6) return [];
     L.forEach(n=>delete n._x); return L; };
-  const times={}, reps={}, why={}, mconf=[], voltas={}, marks={}, jumps={};
+  const keys={}, times={}, reps={}, why={}, mconf=[], voltas={}, marks={}, jumps={};
   const voteT=L=>{ const v=vote(L.filter(Boolean).map(t=>t.num+'/'+t.den+(t.sym?'/'+t.sym:''))); if(!v) return null; const q=v.split('/'); return q[2]? [+q[0],+q[1],q.slice(2).join('/')] : [+q[0],+q[1]]; };
   staffReads.forEach((z,zi)=>{ const nm=Math.max(...z.R.map(r=>r.meas.length));
     /* pentagramas do sistema con distinto número de compases: as barras non están claras */
@@ -831,6 +873,7 @@ OMR.transcribe = function(pages, conf){
       const tR = m===0 ? (zi>0 ? voteT(z.R.slice(0,nStaves).map((r,k)=>r.hdr.time? OMR.readTime(pages[z.pi], pages[z.pi].staves[z.sys[k]], r.hdr.time) : null)) : null)
                        : voteT(z.R.slice(0,nStaves).map(r=>r.meas[m] && r.meas[m].bl && r.meas[m].bl.time));
       if(tR && mi>0 && (tR[0]!==cur[0] || tR[1]!==cur[1])){ cur=tR; times[mi]=tR.slice(); cap=cur[0]*4/cur[1]; }
+      { const kq=SK[zi]; const kv = m===0 ? kq.start : kq.mids[m]; if(kv!=null && mi>0) keys[mi]=kv; }
       /* repeticións: puntos á dereita da barra de inicio, á esquerda da de fin (vale con que os vexa a maioría dos pentagramas) */
       const rs=z.R.slice(0,nStaves).filter(r=>r.meas[m]);
       const has=(f)=>rs.filter(f).length*2>=rs.length && rs.length>0;
@@ -872,7 +915,7 @@ OMR.transcribe = function(pages, conf){
   const vk=Object.keys(voltas).map(Number).sort((a,b)=>a-b), vnum={}; let prev=null, k=0;
   vk.forEach(m=>{ const v=voltas[m]; if(prev && v===prev.v){ vnum[m]=prev.n; prev={v,n:prev.n,m}; return; }
     const adj=prev && (m===prev.m+1 || (m===prev.m+2 && (reps[m-1]||'').includes('e'))); k = adj? k+1 : 1;   /* despois do fin de repetición vén a seguinte casilla */ const n = v.n && (!adj || v.n===k) ? v.n : k; vnum[m]=n; k=n; prev={v,n,m}; });
-  return {fifths, time, timeSrc, timeSym, times, reps, voltas:vnum, marks, jumps, why, conf:mconf, clefs, parts, parts2, flags, boxes, nStaves}; };
+  return {fifths, keys, time, timeSrc, timeSym, times, reps, voltas:vnum, marks, jumps, why, conf:mconf, clefs, parts, parts2, flags, boxes, nStaves}; };
 
 OMR.helpers={findWords, findMarks, dewarp, traceStaves, binarize, staffMetrics, findStaves, removeLines, components, resample, rotate, skewAngle, classifyHeader, barlines, headCandidates, BEATS};
 if(typeof module!=='undefined' && module.exports) module.exports=OMR; else root.OMR=OMR;

@@ -11,7 +11,7 @@ const tok=n=>n.r||n.rest? 'r'+n.d+(n.dt?'.':'') : (n.s||n.step)+(n.o??n.oct)+(n.
 const tokP=n=>n.rest? 'r'+n.dur+(n.dots?'.':'') : n.step+n.oct+(n.acc||'')+':'+n.dur+(n.dots?'.':'');
 function edit(a,b){ const D=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]); for(let j=1;j<=b.length;j++) D[0][j]=j;
   for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return D[a.length][b.length]; }
-const KEYF={C:0,G:1,D:2,A:3,E:4,B:5,'F#':6,F:-1,Bb:-2,Eb:-3,Ab:-4,Db:-5};
+const KEYF={C:0,G:1,D:2,A:3,E:4,B:5,'F#':6,'C#':7,F:-1,Bb:-2,Eb:-3,Ab:-4,Db:-5,Gb:-6,Cb:-7};
 const files=fs.readdirSync(DIR).filter(f=>/\.(png|jpg)$/.test(f) && f.includes(FILT)).sort();
 const ERR={}; const err=k=>ERR[k]=(ERR[k]||0)+1;
 function align(a,b){ // alineación por programación dinámica; devolve pares [i,j] (j=-1 falta, i=-1 sobra)
@@ -43,6 +43,9 @@ for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.sp
     chOk=want===got; add(kind+' cambios',chOk?1:0,1); }
   if(truth.reps){ const want=truth.reps.map((r,m)=>r?m+r:'').filter(Boolean).join(','), got=Object.entries(T.reps||{}).map(([m,r])=>m+r).join(',');
     add(kind+' repeticións',want===got?1:0,1); chOk=chOk&&want===got; }
+  if(!truth.keys || !truth.keys.length){ const n=Object.keys(T.keys||{}).length; add(kind+' sen cambio de armadura falso',n?0:1,1); if(process.env.WHERE && n) console.log('   armadura falsa',f,JSON.stringify(T.keys)); }
+  if(truth.keys){ const want=truth.keys.map(([m,k])=>m+':'+KEYF[k]).join(','), got=Object.entries(T.keys||{}).map(([m,k])=>m+':'+k).join(',');
+    add(kind+' armaduras',want===got?1:0,1); chOk=chOk&&want===got; if(process.env.WHERE && want!==got) console.log('   armaduras',f,'ben:',want,'lido:',got); }
   if(truth.voltas){ const want=truth.voltas.map((v,m)=>v?m+':'+v:'').filter(Boolean).join(','), got=Object.entries(T.voltas||{}).map(([m,v])=>m+':'+v).join(',');
     add(kind+' casillas',want===got?1:0,1); chOk=chOk&&want===got; }
   if(truth.marks){ const want=truth.marks.map((v,m)=>v?m+':'+v:'').filter(Boolean).join(','), got=Object.entries(T.marks||{}).map(([m,v])=>m+':'+v).join(',');

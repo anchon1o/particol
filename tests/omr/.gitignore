@@ -4,3 +4,5 @@ package-lock.json
 fixtures-struct/
 fixtures-ink/
 fixtures-corr/
+fixtures-key/
+fixtures-val/
