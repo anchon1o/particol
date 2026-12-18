@@ -809,6 +809,7 @@ OMR.colorInk = function(rgba, w, h){
       let L=0; for(let c=0;c<3;c++){ const p=(PR[(y0*gw+x0)*3+c]*(1-ax)+PR[(y0*gw+x1)*3+c]*ax)*(1-ay)+(PR[(y1*gw+x0)*3+c]*(1-ax)+PR[(y1*gw+x1)*3+c]*ax)*ay; L+=p*(c===0?.3:c===1?.59:.11);
         const v=Math.min(255, rgba[i*4+c]*255/Math.max(60,p)); if(v>mx) mx=v; if(v<mn) mn=v; }
       const ch=mx-mn; chroma[i]=ch; vmax[i]=mx; pl[i]=Math.min(255,L); if(ch>=55 && ch>=mx*.3 && mx>=45) mask[i]=1; } }
+  const pen=pencilInk(rgba, w, h, pl, chroma, mask); if(pen) for(let i=0;i<N;i++) if(pen[i]) mask[i]=1;
   /* zonas: celas de 8 px con tinta, xuntadas (cada anotación, un recadro); fóra o ruído */
   const C=8, cw=Math.ceil(w/C), chh=Math.ceil(h/C), cell=new Uint16Array(cw*chh);
   for(let i=0;i<N;i++) if(mask[i]) cell[((i/w|0)/C|0)*cw+((i%w)/C|0)]++;
@@ -841,6 +842,49 @@ OMR.colorInk = function(rgba, w, h){
   /* o marcador é transparente: en toda a zona vale a canle máis clara */
   let clean=null; if(keep.length){ clean=pl.slice(); keep.forEach(z=>{ const lim=z.hl? 256 : z.med*.75; for(let y=Math.max(0,z.y0-2);y<Math.min(h,z.y1+2);y++) for(let x=Math.max(0,z.x0-2);x<Math.min(w,z.x1+2);x++){ const i=y*w+x; if(mask[i] && vmax[i]<lim) clean[i]=vmax[i]*pl[i]/255; } }); }
   return {mask: keep.length?mask:null, clean, zones:keep, n, paper}; };
+/* 0.32: lapis de grafito. Non ten cor, pero é moito máis claro ca a tinta impresa: trazos grises (entre a tinta e o papel)
+   que non son o bordo dunha figura impresa (lonxe de píxeles escuros) nin liñas longas (liñas grises do pentagrama nos PDF de
+   Particol, seguidas co ángulo da páxina). Nas imaxes de 1 bit (escaneados en branco e negro) non se pode separar. */
+function pencilInk(rgba, w, h, pl, chroma, mask){
+  const N=w*h, v=new Uint8Array(N), H=new Uint32Array(256);
+  for(let i=0;i<N;i++){ const l=rgba[i*4]*.3+rgba[i*4+1]*.59+rgba[i*4+2]*.11, x=Math.min(255, l*255/Math.max(60,pl[i])|0); v[i]=x; H[x]++; }
+  let nd=0; for(let x=0;x<200;x++) nd+=H[x]; if(nd<N*.002) return null;
+  let acc=0, P=0; for(let x=0;x<200;x++){ acc+=H[x]; if(acc>=nd*.2){ P=x; break; } }
+  let mid=0; for(let x=Math.round(P+(200-P)*.3);x<200;x++) mid+=H[x]; if(mid<nd*.01) return null;   /* 1 bit: sen grises */
+  const Tp=P+(200-P)*.42, Tg=212, R=3;
+  /* lonxe da tinta escura (o bordo esvaído das figuras impresas non é lapis) */
+  const dk=new Uint8Array(N); for(let i=0;i<N;i++) if(v[i]<Tp) dk[i]=1; const I=integral(dk,w,h);
+  const c=new Uint8Array(N); let nc=0;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*w+x; if(v[i]<Tp || v[i]>=Tg || chroma[i]>=45 || mask[i]) continue;
+    if(boxSum(I,w,Math.max(0,x-R),Math.max(0,y-R),Math.min(w,x+R+1),Math.min(h,y+R+1))) continue; c[i]=1; nc++; }
+  /* foto borrosa: os trazos finos impresos (plicas, números de compás) tamén quedan grises e non se distinguen do lapis.
+     Medida: píxeles grises pegados á tinta escura por cada píxel escuro (nítido ≲ 0,45; foto ≳ 0,75) */
+  let ne=0, ndk=0; for(let i=0;i<N;i++){ if(dk[i]) ndk++; else if(v[i]<Tg && !c[i]) ne++; }
+  if(!nc || ne>ndk*.55) return null;
+  /* liñas longas (as do pentagrama impresas en gris): seguidas co ángulo da páxina, axustándose ±1 px en cada paso
+     (páxina curvada) e pasando por debaixo das figuras impresas; fóra */
+  const ang=skewAngle(c,w,h), t=Math.tan(ang*Math.PI/180), L=Math.max(60,w/10), gap=3, ys=new Int32Array(w), on=(x,y)=>y>=0&&y<h&&(c[y*w+x]||v[y*w+x]<Tg);
+  const T0=Math.ceil(Math.abs(t)*w/2)+1;
+  for(let y0=-T0;y0<h+T0;y0++){ let st=-1, last=-1, yc=y0-(w/2)*t, drift=0, lastAdj=-1e9;
+    const flush=()=>{ if(st>=0 && last-st>=L) for(let x=st;x<=last;x++){ const y=ys[x]; for(let dy=-2;dy<=2;dy++){ const yy=y+dy; if(yy>=0&&yy<h) c[yy*w+x]=0; } } st=-1; drift=0; };
+    for(let x=0;x<w;x++){ yc+=t; let y=Math.round(yc+drift), hit=on(x,y);
+      /* axuste lento (≤ 1 px cada 10): segue a curva da páxina pero non un círculo a lapis */
+      if(!hit && st>=0 && x-lastAdj>=10){ if(on(x,y-1)){ y--; drift--; hit=true; lastAdj=x; } else if(on(x,y+1)){ y++; drift++; hit=true; lastAdj=x; } }
+      ys[x]=y; if(hit){ if(st<0||x-last>gap){ flush(); st=x; } last=x; } else if(st>=0 && x-last>gap){ flush(); } }
+    flush(); }
+  /* restos de liñas (anacos longos e rectos en horizontal: a recta axustada pasa a < 1,5 px de todo) e puntos soltos: fóra */
+  const CC=components(c,w,h,0,0,w,h,1,true);
+  CC.forEach(q=>{ const bw=q.x1-q.x0+1, bh=q.y1-q.y0+1; if(q.n>=10 && bw<bh*5) return;
+    const own=(x,y)=>CC.lab[y*CC.W+x]===q.id;
+    if(q.n>=10){ let n=0,sx=0,sy=0,sxx=0,sxy=0; for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)){ n++; sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; }
+      const m=(n*sxy-sx*sy)/Math.max(1e-9,n*sxx-sx*sx), b0=(sy-m*sx)/n; let r=0; for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)) r+=(y-m*x-b0)**2;
+      if(Math.sqrt(r/n)>1.5) return; }
+    for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)) c[y*w+x]=0; });
+  /* o lapis pegado á impresión (dentro dos R px que se deixaron fóra): crece uns pasos polos grises veciños, para que non
+     queden restos que parezan corchetes ou alteracións */
+  for(let it=0;it<=R;it++){ const add=[]; for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const i=y*w+x; if(c[i] || v[i]<Tp || v[i]>=Tg || chroma[i]>=45 || mask[i]) continue;
+      if(c[i-1]||c[i+1]||c[i-w]||c[i+w]) add.push(i); } if(!add.length) break; add.forEach(i=>c[i]=1); }
+  return c; }
 /* gris para ler: 'omit' → a tinta de cor pásase a papel; 'read' → lese como a impresa;
    {read:[zonas]} → só esas zonas (índices de K.zones, recadro ± 3 px) se len; o resto omítese */
 OMR.inkGray = function(rgba, w, h, mode){
