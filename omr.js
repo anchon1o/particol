@@ -554,7 +554,7 @@ OMR.readStaff = function(A, S, si, hdr){
     if(stem2){ const b2=beamsOf(stem2); dur2 = c.hollow ? 'h' : (['q','8','16','32'][b2]||'32'); }
     // puntillo: punto pequeno á dereita
     let dot=isDot(c.r, c.y)?1:0;
-    const hm=(c.b-c.t+1)/sp, yc=(hm>=.8&&hm<=1.2)? (c.y+(c.t+c.b)/2)/2 : c.y;   /* centro da cabeza: a media co rectángulo de tinta corrixe o desenfoque */
+    const hm=(c.b-c.t+1)/sp, yc=(hm>=.8&&hm<=1.2)? (c.y+(c.t+c.b)/2)/2 : (hm>1.2&&hm<=1.4)? (c.t+c.b)/2 : c.y;   /* centro da cabeza: a media co rectángulo de tinta corrixe o desenfoque; se o rectángulo sae algo alto (foto borrosa con liñas negras grosas: a cabeza nun espazo pega cun resto da liña), só o rectángulo (a xanela de densidade baixa ½ espazo) */
     const pos=Math.round((S.bot-yc)/(sp/2)), dia=(DIA0[clef]||30)+pos;
     ev.push({k:'n', x:cx, l:c.l, r:c.r, y:c.y, pos, dia, step:STEPS[((dia%7)+7)%7], oct:Math.floor(dia/7), dur, dots:dot, stem, beams, stem2, dur2, hollow:c.hollow, conf: c.dens, ink:c.hand?1:undefined });
   });
