@@ -195,6 +195,14 @@ function findStaves(b, w, h, lt, d){
     const minM=C=>Math.min(...C.map(j=>lines[j].m));
     let C=chain(i); if(C){ const C2=chain(C[1]); if(C2 && minM(C2)>minM(C)) C=C2; }   /* unha liña falsa xusto por riba: quedar coas cinco máis fortes */
     if(C){ staves.push({lines:C.map(j=>lines[j].y), sp:(lines[C[4]].y-lines[C[0]].y)/4}); i=C[4]+1; } else i++; }
+  /* 2.º pentagramas curtos (último sistema dun só compás, coda): liñas máis curtas (≥ 10 % do ancho) fóra dos xa atopados,
+     cinco seguidas e regulares co mesmo espazo ca os outros, e finas (o texto non) */
+  if(staves.length){ const spm=staves.map(S=>S.sp).sort((a,c)=>a-c)[staves.length>>1], free=y=>!staves.some(S=>y>S.lines[0]-spm*1.5 && y<S.lines[4]+spm*1.5), L2=[], t2=w*.1;
+    for(let y=0;y<h;y++){ if(proj[y]<t2 || !free(y)) continue; let y1=y; while(y1+1<h && proj[y1+1]>=t2 && free(y1+1)) y1++;
+      let s=0,c=0; for(let k=y;k<=y1;k++){ s+=k*proj[k]; c+=proj[k]; } if(y1-y+1<=Math.max(3,lt*2.5)) L2.push(s/c); y=y1; }
+    for(let i=0;i+4<L2.length;){ const L=L2.slice(i,i+5), gaps=L.slice(1).map((l,k)=>l-L[k]);
+      if(gaps.every(g=>Math.abs(g-spm)<Math.max(1.5,spm*.15))){ staves.push({lines:L, sp:(L[4]-L[0])/4, short:1}); i+=5; } else i++; }
+    staves.sort((a,c)=>a.lines[0]-c.lines[0]); }
   // extensión horizontal de cada pentagrama
   staves.forEach(S=>{ const ys=S.lines.map(Math.round), on=new Uint8Array(w);
     const L=b.lines||b, onB=new Uint8Array(w);   /* cos indicios de liña (grises ou entrecortadas) para os ocos; os extremos, só coa tinta */
@@ -204,7 +212,8 @@ function findStaves(b, w, h, lt, d){
     if(cur && cur[1]-cur[0]>best[1]-best[0]) best=cur;
     while(best[0]<best[1] && !onB[best[0]]) best[0]++; while(best[1]>best[0] && !onB[best[1]]) best[1]--;
     S.x0=best[0]; S.x1=best[1]; S.top=S.lines[0]; S.bot=S.lines[4]; });
-  return staves.filter(S=>S.x1-S.x0>w*.25); }
+  const long=staves.filter(S=>S.x1-S.x0>w*.25), spL=long.length? long.map(S=>S.sp).sort((a,c)=>a-c)[long.length>>1] : 0;
+  return staves.filter(S=>S.x1-S.x0>w*.25 || (spL && S.x1-S.x0>w*.12 && Math.abs(S.sp-spL)<spL*.15)).map(S=>{ delete S.short; return S; }); }
 
 /* borrar as liñas do pentagrama (e liñas adicionais) onde non hai símbolo que as cruce */
 function removeLines(b, w, h, staves, lt){
@@ -432,7 +441,7 @@ function classifyHeader(A, S, xEnd){
   if(clef==='treble' && c0.y1 > S.bot + sp*2.15 && c0.y1 < S.bot + sp*3.6) clef='treble8';
   else if(clef==='treble'){ const cx=(c0.x0+c0.x1)/2;   /* ou un "8" solto debaixo da clave */
     const e8=components(s,w,h,Math.max(0,c0.x0-2),Math.round(c0.y1-sp*.2),Math.min(w-1,c0.x1+2),Math.min(h-1,Math.round(S.bot+sp*3.8)),4)
-      .find(c=>c.y0>S.bot+sp*.9 && c.y1<S.bot+sp*3.8-2 /* non a clave do pentagrama de abaixo (piano) */ && (c.y1-c.y0)>=sp*.45 && (c.y1-c.y0)<=sp*1.4 && (c.x1-c.x0)>=sp*.3 && (c.x1-c.x0)<=sp*1.1 && Math.abs((c.x0+c.x1)/2-cx)<sp*.8);
+      .find(c=>c.y0>S.bot+sp*.9 && c.y1<S.bot+sp*3.8-2 /* non a clave do pentagrama de abaixo (piano) */ && c.y0>c0.y1 /* nin a bóla da propia clave partida (1 bit) */ && (c.y1-c.y0)>=sp*.45 && (c.y1-c.y0)<=sp*1.4 && (c.x1-c.x0)>=sp*.3 && (c.x1-c.x0)<=sp*1.1 && Math.abs((c.x0+c.x1)/2-cx)<sp*.8);
     if(e8) clef='treble8'; }
   // armadura: compoñentes despois da clave, altos e estreitos
   let fifths=0, i=1, sharp=0, flat=0, endX=c0.x1, pos0=0, exp0=0;
@@ -934,24 +943,40 @@ function pencilInk(rgba, w, h, pl, chroma, mask){
   if(!nc) return null; const blur=ne>ndk*.55;
   /* 0.33: foto borrosa. Os trazos finos impresos quedan grises coma o lapis: os que son liñas (barras, plicas, liñas do
      pentagrama partidas) quítanse pola forma (máis abaixo); o espazo entre liñas (sp) mídese coas carreiras verticais */
-  let sp=0; if(blur){ const HW=new Uint32Array(80), HB=new Uint32Array(12);
+  let sp=0, spq=0; { const HW=new Uint32Array(80), HB=new Uint32Array(12);
     for(let x=0;x<w;x+=3){ let run=0, on0=false; for(let y=0;y<h;y++){ const o=v[y*w+x]<Tg; if(o===on0) run++; else { if(on0){ if(run<12) HB[run]++; } else if(run<80) HW[run]++; run=1; on0=o; } } }
     let bw=0, bb=1; for(let r=5;r<80;r++) if(HW[r]>HW[bw]) bw=r; for(let r=1;r<12;r++) if(HB[r]>HB[bb]) bb=r;
-    sp=bw+bb; if(sp<11 || HW[bw]<20) return null; }   /* moi pouca resolución (≲ 95 ppp): non se distingue */
+    if(HW[bw]>=20) spq=bw+bb;   /* espazo entre liñas do pentagrama (tamén nas imaxes nítidas: para seguir as liñas ata o lombo, 0.42) */
+    if(blur){ sp=bw+bb; if(sp<11 || HW[bw]<20) return null; } }   /* moi pouca resolución (≲ 95 ppp): non se distingue */
   const low=blur && sp<14;   /* 0.35: pouca resolución (~110 ppp) */
   /* liñas longas (as do pentagrama impresas en gris): seguidas co ángulo da páxina, axustándose ±1 px en cada paso
      (páxina curvada) e pasando por debaixo das figuras impresas; fóra */
   const tr=new Uint8Array(low?N:0);   /* tr: liñas e verticais impresas seguidas (± 1 px) */
   const ang=skewAngle(blur?Uint8Array.from(v,x=>x<Tg?1:0):c,w,h), t=Math.tan(ang*Math.PI/180), L=Math.max(60,w/10), gap=blur?6:3, ys=new Int32Array(w), on=(x,y)=>y>=0&&y<h&&(c[y*w+x]||v[y*w+x]<Tg);
   const T0=Math.ceil(Math.abs(t)*w/2)+1;
-  for(let y0=-T0;y0<h+T0;y0++){ let st=-1, last=-1, yc=y0-(w/2)*t, drift=0, lastAdj=-1e9;
+  /* 0.42 (0k): dúas pasadas (esquerda→dereita e dereita→esquerda); unha liña xa seguida máis de L px (recta: non é un círculo) segue a súa inclinación local
+     tamén por debaixo das figuras escuras, busca ±2 px e non se corta por ocos curtos, para chegar ata o lombo da páxina curvada
+     (as liñas grises xunto ao lombo saían como lapis e borrábanse ao omitir). Probado: deixala curvarse máis rápido empeora o lapis nas fotos */
+  for(const dir of [1,-1]) for(let y0=-T0;y0<h+T0;y0++){ let st=-1, last=-1, yc=y0-(w/2)*t*dir, drift=0, lastAdj=-1e9, chain=-1e9;   /* chain: onde rematou a última liña longa (un oco curto non a corta) */
     /* foto borrosa: só se hai outra liña paralela a un espazo (pentagrama); a parte plana dun círculo a lapis non a ten */
-    const par=()=>{ if(!blur) return true; let a=0, b=0; for(let x=st;x<=last;x++){ const y=ys[x]; let ha=0, hb=0; for(let e=-1;e<=1;e++){ if(on(x,y-sp+e)) ha=1; if(on(x,y+sp+e)) hb=1; } a+=ha; b+=hb; } return Math.max(a,b)>=(last-st+1)*.5; };
-    const flush=()=>{ if(st>=0 && last-st>=L && par()) for(let x=st;x<=last;x++){ const y=ys[x]; for(let dy=-2;dy<=2;dy++){ const yy=y+dy; if(yy>=0&&yy<h){ c[yy*w+x]=0; if(low && dy>=-1 && dy<=1) tr[yy*w+x]=1; } } } st=-1; drift=0; };
-    for(let x=0;x<w;x++){ yc+=t; let y=Math.round(yc+drift), hit=on(x,y);
+    const lo=()=>Math.min(st,last), hi=()=>Math.max(st,last);
+    const par=()=>{ if(!blur) return true; let a=0, b=0; for(let x=lo();x<=hi();x++){ const y=ys[x]; let ha=0, hb=0; for(let e=-1;e<=1;e++){ if(on(x,y-sp+e)) ha=1; if(on(x,y+sp+e)) hb=1; } a+=ha; b+=hb; } return Math.max(a,b)>=(hi()-lo()+1)*.5; };
+    const longL=()=>hi()-lo()>=L || Math.abs(st-chain)<=gap*4;
+    const flush=()=>{ const ok=st>=0 && longL() && par(); if(ok){ for(let x=lo();x<=hi();x++){ const y=ys[x]; for(let dy=-2;dy<=2;dy++){ const yy=y+dy; if(yy>=0&&yy<h){ c[yy*w+x]=0; if(low && dy>=-1 && dy<=1) tr[yy*w+x]=1; } } } chain=last; }
+      st=-1; if(!ok) drift=0; };
+    for(let k=0;k<w;k++){ const x= dir>0? k : w-1-k; yc+=t*dir;
+      /* liña longa: seguir a súa inclinación local (os últimos 16 px), tamén por debaixo dunha figura escura (clave, alteración) */
+      /* (só se hai outra liña do pentagrama a un espazo: un círculo a lapis que toca a liña non a ten e non se segue) */
+      const ext=spq>0 && st>=0 && longL(), d0=drift; let pm=false;
+      if(ext && Math.abs(last-st)>=16 && Math.abs(x-last)<=gap){ const q=last-dir*16, sl=(ys[last]-ys[q])/16; drift=ys[last]+sl*Math.abs(x-last)-yc; }
+      let y=Math.round(yc+drift), hit=on(x,y);
       /* axuste lento (≤ 1 px cada 10): segue a curva da páxina pero non un círculo a lapis */
-      if(!hit && st>=0 && x-lastAdj>=10){ if(on(x,y-1)){ y--; drift--; hit=true; lastAdj=x; } else if(on(x,y+1)){ y++; drift++; hit=true; lastAdj=x; } }
-      ys[x]=y; if(hit){ if(st<0||x-last>gap){ flush(); st=x; } last=x; } else if(st>=0 && x-last>gap){ flush(); } }
+      if(!hit && st>=0 && Math.abs(x-lastAdj)>=10){ if(on(x,y-1)){ y--; drift--; hit=true; lastAdj=x; } else if(on(x,y+1)){ y++; drift++; hit=true; lastAdj=x; } }
+      if(!hit && ext) for(const e of [-2,2]) if(!hit && on(x,y+e)){ y+=e; drift+=e; hit=true; pm=true; }   /* liña longa: ata 2 px */
+      if(hit && ext && (pm || drift!==d0 || Math.abs(x-last)>gap || hi()-lo()<L)){ let p=false; for(let e=-1;e<=1 && !p;e++) if(on(x,y-spq+e)||on(x,y+spq+e)) p=true;
+        if(!p){ hit=false; drift=d0; y=Math.round(yc+drift); } }
+      const G2= ext ? gap*3 : gap;   /* unha liña longa non se corta por un oco curto (bordo claro dunha figura) */
+      ys[x]=y; if(hit){ if(st<0||Math.abs(x-last)>G2){ flush(); st=x; } last=x; } else if(st>=0 && Math.abs(x-last)>G2){ flush(); } }
     flush(); }
   /* foto borrosa: verticais rectas de ≥ 2,5 espazos (barras, plicas; tamén cruzan as liñas e as cabezas escuras), seguidas
      co ángulo da páxina ±1 px; fóra (unha plica a lapis tamén se vai, pero a súa cabeza queda) */
