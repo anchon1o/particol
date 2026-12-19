@@ -297,7 +297,23 @@ OMR.analyze = function(gray, opt){
     if(P && cur){ for(let x=Math.max(0,Math.min(S.x0,P.x0)-Math.max(2,Math.round(d*.3)));x<=Math.max(S.x0,P.x0)+Math.max(3,d*.6) && !joined;x++){ let n=0, gap=0, mg=0; const y0=Math.round(P.bot)+1, y1=Math.round(S.top);
         for(let y=y0;y<y1;y++){ const o=y*w+x; if(b[o]||b[o+1]||b[o-1]||b[o+2]){ n++; gap=0; } else if(++gap>mg) mg=gap; }   /* franxa de 4 px: a raia pode vir algo torta */
         if(y1>y0 && n>=(y1-y0)*.8 && mg<=d*1.2) joined=true; } }
+    /* sen raia inicial (edicións antigas, 0k: Don Pasquale de Ricordi): (1) unha barra que cruza o oco enteiro entre os dous pentagramas (piano);
+       (2) as barras de compás interiores dos dous pentagramas nas mesmas x (voz e piano). Entre sistemas distintos as barras case nunca coinciden todas */
+    if(P && cur && !joined && S.top-P.bot>S.sp*1.5){ const sp=(S.sp+P.sp)/2, y0=Math.round(P.bot)+1, y1=Math.round(S.top);
+      for(let x=Math.round(Math.max(S.x0,P.x0)+sp*2);x<=Math.min(S.x1,P.x1) && !joined;x++){ let n=0; for(let y=y0;y<y1;y++){ const o=y*w+x; if(b[o]||b[o-1]||b[o+1]) n++; } if(n>=(y1-y0)*.9) joined=true; }
+      if(!joined && Math.abs(S.sp-P.sp)<sp*.2){
+        /* barras que non saen do pentagrama cara ao outro (as do piano poden saír cara ao outro pentagrama do piano: barras unidas) nin cara a fóra máis ca unha plica */
+        const inner=(Q,dir)=>{ const H=headCandidates({s,b,bn,w,h,d,lt},Q);   /* plicas: teñen unha cabeza ao lado (como en readStaff) */
+          return barlines({b,w,h},Q).filter(g=>{ if(!(g.x0>Q.x0+sp*3 && g.x1<Q.x1-sp*1.5)) return false; if(H.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3)) return false; const x=Math.round((g.x0+g.x1)/2), yi=Math.round(dir>0? Q.bot+sp*.7 : Q.top-sp*.7);
+            return !(b[yi*w+x]||b[yi*w+x-1]||b[yi*w+x+1]); }).map(g=>(g.x0+g.x1)/2); },
+          a=inner(P,1), c=inner(S,-1), m=a.filter(x=>c.some(y=>Math.abs(x-y)<=Math.max(2,sp*.3))).length;
+        if(m>=1 && m>=Math.max(a.length,c.length)*.75) joined=true; } }
     if(joined) cur.push(i); else { cur=[i]; systems.push(cur); } });
+  /* sistemas partidos que non teñen barras que comparar (un só compás no sistema): se a maioría dos sistemas teñen N pentagramas,
+     dous seguidos que suman N e están tan preto coma os pentagramas dentro deses sistemas, xúntanse */
+  { const cnt={}; systems.forEach(z=>cnt[z.length]=(cnt[z.length]||0)+1); const N=+Object.keys(cnt).sort((a,c)=>cnt[c]-cnt[a] || c-a)[0];
+    if(N>1 && cnt[N]>=2){ const gap=i=>staves[i].top-staves[i-1].bot, inG=systems.filter(z=>z.length===N).flatMap(z=>z.slice(1).map(gap)), mx=Math.max(...inG);
+      for(let k=0;k+1<systems.length;k++){ const a=systems[k], c=systems[k+1]; if(a.length<N && a.length+c.length===N && gap(c[0])<=mx*1.15){ a.push(...c); systems.splice(k+1,1); } } } }
   let ink=null, hand=null; if(K){ ink=new Uint8Array(w*h); for(let i=0;i<w*h;i++) if(K.data[i]<160) ink[i]=1;
     if(opt.hand){ hand=new Uint8Array(w*h); let n=0; for(let i=0;i<w*h;i++) if(K.data[i]<50){ hand[i]=1; n++; } if(!n) hand=null; } }
   return {g, b, bn, s, s0, arcs:RA.arcs, w, h, lt, d, angle:ang, warp, staves, systems, ink, hand}; };
@@ -395,6 +411,8 @@ function classifyHeader(A, S, xEnd){
     .filter(c=>!(c.x0<S.x0+sp*2.5 && (c.x1-c.x0)<sp*2.2 && (c.y0<S.top-sp*2.6 || c.y1>S.bot+sp*2.6)))   /* chave/corchete do sistema e raia inicial que une pentagramas (coro, piano): non é clave */
     .filter(c=>!(c.x0<S.x0+sp*.8 && (c.x1-c.x0)<sp*.9 && (c.y1-c.y0)<sp*2.5))   /* anaco da chave do piano partido no escaneado (unha clave é máis alta) */
     .sort((a,b)=>a.x0-b.x0);
+  /* barra inicial do pentagrama (raia fina da altura do pentagrama ao comezo): o que vai antes é a chave ou o corchete do sistema (0k: sen raia que una o sistema, os seus anacos quedaban como «clave») */
+  { const k=comps.findIndex(c=>c.x0<S.x0+sp*1.5 && (c.x1-c.x0)<=sp*.45 && c.y0<=S.top+sp*.3 && c.y1>=S.bot-sp*.3 && c.y1-c.y0<=sp*4.6); if(k>0) comps.splice(0,k); }
   // fusionar pezas da mesma columna (puntos da clave de fa, díxitos do compás)
   const small=c=>(c.x1-c.x0)<sp*.6 && (c.y1-c.y0)<sp*.6;
   const ov=(a,b)=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)+1, nar=(a,b)=>Math.min(a.x1-a.x0,b.x1-b.x0)+1;
@@ -414,7 +432,7 @@ function classifyHeader(A, S, xEnd){
   if(clef==='treble' && c0.y1 > S.bot + sp*2.15 && c0.y1 < S.bot + sp*3.6) clef='treble8';
   else if(clef==='treble'){ const cx=(c0.x0+c0.x1)/2;   /* ou un "8" solto debaixo da clave */
     const e8=components(s,w,h,Math.max(0,c0.x0-2),Math.round(c0.y1-sp*.2),Math.min(w-1,c0.x1+2),Math.min(h-1,Math.round(S.bot+sp*3.8)),4)
-      .find(c=>c.y0>S.bot+sp*.9 && (c.y1-c.y0)>=sp*.45 && (c.y1-c.y0)<=sp*1.4 && (c.x1-c.x0)>=sp*.3 && (c.x1-c.x0)<=sp*1.1 && Math.abs((c.x0+c.x1)/2-cx)<sp*.8);
+      .find(c=>c.y0>S.bot+sp*.9 && c.y1<S.bot+sp*3.8-2 /* non a clave do pentagrama de abaixo (piano) */ && (c.y1-c.y0)>=sp*.45 && (c.y1-c.y0)<=sp*1.4 && (c.x1-c.x0)>=sp*.3 && (c.x1-c.x0)<=sp*1.1 && Math.abs((c.x0+c.x1)/2-cx)<sp*.8);
     if(e8) clef='treble8'; }
   // armadura: compoñentes despois da clave, altos e estreitos
   let fifths=0, i=1, sharp=0, flat=0, endX=c0.x1, pos0=0, exp0=0;
@@ -1046,6 +1064,9 @@ const evBeats=e=>BEATS[e.dur]*(e.dots?1.5:1);
 /* transcribe: varias páxinas → partitura. conf: {key (quintas), time:[num,den], clefs:[...]} (opcional: o confirmado pola persoa) */
 OMR.transcribe = function(pages, conf){
   conf=conf||{};
+  /* a persoa confirmou N pentagramas por sistema: os sistemas que quedaron partidos (edición sen raia inicial) xúntanse cos seguintes mentres sumen ≤ N */
+  if(conf.staves>1) pages.forEach(A=>{ if(!A.systems.some(z=>z.length<conf.staves)) return; const out=[];
+    A.systems.forEach(z=>{ const L=out[out.length-1]; if(L && L.length<conf.staves && L.length+z.length<=conf.staves) L.push(...z); else out.push(z.slice()); }); A.systems=out; });
   const staffReads=[]; // por páxina e sistema
   pages.forEach((A,pi)=>A.systems.forEach((sys,syi)=>{ const R=sys.map(si=>{ const S=A.staves[si]; const hdr=classifyHeader(A,S,S.x0+S.sp*16); return OMR.readStaff(A,S,si,hdr); });
     staffReads.push({pi, syi, sys, R}); }));

@@ -1187,7 +1187,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.40 · 2026-12-19';
+const APP_VERSION = '0.41 · 2026-12-19';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -4258,6 +4258,7 @@ function guessInsts(n, clefs, names){ const byName=Array.from({length:n},(_,k)=>
   const c=clefs.slice(0,n).join(',');
   for(const t of Object.values(SCAN_TPL)) if(t.n===n && t.c.join(',')===c) return t.i.slice();
   if(n===4 && c==='treble,treble,treble,bass') return SCAN_TPL.satb.i.slice();
+  if(n===3 && /^(treble8?|bass|alto|tenor),treble,bass$/.test(c)) return SCAN_TPL.vozp.i.slice();   /* voz (calquera clave: baixo, barítono, tenor) e piano */
   return Array(n).fill(''); }
 function scanConfirm(OMR, pages, g){
   const nm=g.parts[0]? g.parts[0].length : 0, thumb=systemThumb(pages.find(A=>A.systems.length)), meta=scanMeta(pages), nInk=pages.reduce((a,A)=>a+((A.inkZ||[]).length),0);
