@@ -934,6 +934,25 @@ function pencilInk(rgba, w, h, pl, chroma, mask){
     for(let y=3;y<h-3;y++){ let x=0; while(x<w){ if(!c[y*w+x]){ x++; continue; } let b=x; while(b+1<w && c[y*w+b+1]) b++;
         if(b-x+1<=Lr && ((side(x,y,-1) && side(b,y,1,1)) || (side(x,y,-1,1) && side(b,y,1)))) for(let k=x;k<=b;k++) back.push(y*w+k); x=b+1; } }
     back.forEach(i=>c[i]=0); }
+  /* 0.36: foto borrosa. Texto impreso en gris (o «0» de «♩ = 90», cifras dun número): un trazo pequeno (≤ 2,2 espazos) con
+     outro trazo da mesma altura (±30 %), aliñado, non fino (≥ 0,35 da altura: unha plica non) e pegado (oco ≤ 0,6 da altura) á esquerda ou á dereita é unha letra dunha
+     palabra impresa, non lapis. Un número de dedo ou un «p» a lapis van soltos */
+  if(blur){ const ink=new Uint8Array(N); for(let i=0;i<N;i++) if(c[i] || v[i]<Tg) ink[i]=1;
+    const CQ=components(c,w,h,0,0,w,h,1,true);
+    CQ.forEach(q=>{ const bw=q.x1-q.x0+1, bh=q.y1-q.y0+1; if(bh>sp*2.2 || bw>sp*2.2 || bh<sp*.6) return;
+      const own=(x,y)=>CQ.lab[y*CQ.W+x]===q.id, gap=Math.max(3,Math.round(bh*.6));
+      const nb=dir=>{ const xs=dir>0? q.x1+1 : q.x0-1;
+        for(let k=0;k<=gap;k++){ const x=xs+dir*k; if(x<0||x>=w) return false;
+          for(let y=q.y0;y<=q.y1;y++){ const i=y*w+x; if(!ink[i] || own(x,y)) continue;
+            /* recadro do veciño (enchido limitado a unha xanela de 3 alturas) */
+            const seen=new Set([i]), st=[i]; let x0=x,x1=x,y0=y,y1=y, out=false;
+            while(st.length){ const j=st.pop(), jx=j%w, jy=j/w|0; if(jx<x0)x0=jx; if(jx>x1)x1=jx; if(jy<y0)y0=jy; if(jy>y1)y1=jy;
+              if(Math.abs(jx-x)>bh*3 || jy<q.y0-bh || jy>q.y1+bh){ out=true; break; }
+              for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const nx=jx+dx, ny=jy+dy; if(nx<0||ny<0||nx>=w||ny>=h) continue; const o=ny*w+nx; if(ink[o] && !seen.has(o) && !own(nx,ny)){ seen.add(o); st.push(o); } } }
+            if(out) continue; const nh=y1-y0+1, nw=x1-x0+1;
+            if(nh>=bh*.7 && nh<=bh*1.3 && Math.abs((y0+y1)-(q.y0+q.y1))<=bh*.6 && nw>=bh*.35 && nw<=bh*1.5 && seen.size>=bh) return true; }
+        } return false; };
+      if(nb(-1) || nb(1)) for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)) c[y*w+x]=0; }); }
   return c; }
 /* gris para ler: 'omit' → a tinta de cor pásase a papel; 'read' → lese como a impresa;
    {read:[zonas]} → só esas zonas (índices de K.zones, recadro ± 3 px) se len; o resto omítese */

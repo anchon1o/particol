@@ -36,6 +36,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.35: lapis en fotos de pouca resolución. `PENCIL=1 make-ink.js` xera tamén `fNN-lapisfotodura.jpg` (degradación «fotodura», ~110 ppp). lapisfotodura (20): anotacións atopadas 0 → 80 %, compases 55 → 70 %, estrutura 45 → 70 %, notas 46,3 → 53,7 %, sen anotación falsa 93,9 %. f01–f20 limpa/escáner/foto/curva, `-lapis` (lapis, lapisfoto), `-ink` idénticas; fotodura notas 59,7 % igual (7 compases co «0» do tempo como anotación falsa), `-struct` e `-key` fotodura iguais ou algo mellor.
 
+
+0.36: texto gris impreso nas fotos (o «0» de «♩ = 90») xa non se toma por lapis. fotodura (20): compases sen anotación falsa 96,7 → 98,3 %, notas iguais; lapisfotodura: sen anotación falsa 90,6 → 92,2 %, notas 47,3 → 47,0 %; `-struct` fotodura notas 46,8 → 47,9 %, casillas 40 → 50 %; limpa, escáner, foto, curva, `-ink` (tintafoto) e lapisfoto idénticas.
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir
