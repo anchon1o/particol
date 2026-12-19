@@ -2,10 +2,10 @@
    un círculo vermello arredor dun compás, unha nota e unha cifra a bolígrafo azul, un número de dedo vermello,
    marcador amarelo sobre outro compás e unha respiración laranxa; despois, a mesma degradación «foto» de make-fixtures.
    Uso: LANG=C.UTF-8 node make-ink.js [orixe=fixtures] [saída=fixtures-ink]   → fNN.json (con ink:[compases]), fNN-tinta.png, fNN-tintafoto.jpg
-   PENCIL=1 (0.32): as mesmas anotacións (sen marcador) a lapis de grafito gris, con gran → fNN-lapis.png e fNN-lapisfoto.jpg
+   PENCIL=1 (0.32): as mesmas anotacións (sen marcador) a lapis de grafito gris, con gran → fNN-lapis.png, fNN-lapisfoto.jpg e (0.35) fNN-lapisfotodura.jpg
    LANG=C.UTF-8 PENCIL=1 node make-ink.js fixtures fixtures-lapis   ·   medir: node bench.js fixtures-lapis */
 const fs=require('fs'), path=require('path'); const {chromium}=require('playwright'); const OMR=require('../../omr.js'); const {PNG}=require('pngjs');
-const PENCIL=!!process.env.PENCIL, SUF=PENCIL?['lapis','lapisfoto']:['tinta','tintafoto'];
+const PENCIL=!!process.env.PENCIL, SUF=PENCIL?['lapis','lapisfoto','lapisfotodura']:['tinta','tintafoto'];
 const SRC=path.resolve(process.argv[2]||path.join(__dirname,'fixtures')), OUT=path.resolve(process.argv[3]||path.join(__dirname,PENCIL?'fixtures-lapis':'fixtures-ink'));
 function gray(f){ const p=PNG.sync.read(fs.readFileSync(f)), g=new Uint8Array(p.width*p.height); for(let i=0;i<g.length;i++) g[i]=(p.data[i*4]*.3+p.data[i*4+1]*.59+p.data[i*4+2]*.11)|0; return {w:p.width,h:p.height,data:g}; }
 (async()=>{ fs.mkdirSync(OUT,{recursive:true}); const b=await chromium.launch(), p=await b.newPage();
@@ -44,11 +44,13 @@ function gray(f){ const p=PNG.sync.read(fs.readFileSync(f)), g=new Uint8Array(p.
         x.putImageData(d,0,0); x0.globalCompositeOperation='multiply'; x0.drawImage(lc,0,0); x0.globalCompositeOperation='source-over'; }
       const clean=cv.toDataURL('image/png').split(',')[1];
       /* foto (igual ca make-fixtures: foto) */
-      const c={rot:-2.3,blur:.8,noise:20,light:.3,q:.72,scale:.8}, W=Math.round(cv.width*c.scale), H=Math.round(cv.height*c.scale), cf=document.createElement('canvas'); cf.width=W; cf.height=H; const y=cf.getContext('2d');
+      const deg=c=>{ const W=Math.round(cv.width*c.scale), H=Math.round(cv.height*c.scale), cf=document.createElement('canvas'); cf.width=W; cf.height=H; const y=cf.getContext('2d');
       y.fillStyle='#f4f1ea'; y.fillRect(0,0,W,H); y.save(); y.translate(W/2,H/2); y.rotate(c.rot*Math.PI/180); y.filter=`blur(${c.blur}px)`; y.drawImage(cv,-W/2*.97,-H/2*.97,W*.97,H*.97); y.restore();
       const g=y.createLinearGradient(0,0,W,H); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,`rgba(60,50,30,${c.light})`); y.fillStyle=g; y.fillRect(0,0,W,H);
       const d=y.getImageData(0,0,W,H); for(let i=0;i<d.data.length;i+=4){ const n=(Math.random()-.5)*c.noise; d.data[i]+=n; d.data[i+1]+=n; d.data[i+2]+=n; } y.putImageData(d,0,0);
-      return [clean, cf.toDataURL('image/jpeg',c.q).split(',')[1]]; }, [b64, draw, seed, PENCIL]);
-    fs.writeFileSync(path.join(OUT,`f${id}-${SUF[0]}.png`), Buffer.from(out[0],'base64')); fs.writeFileSync(path.join(OUT,`f${id}-${SUF[1]}.jpg`), Buffer.from(out[1],'base64'));
+      return cf.toDataURL('image/jpeg',c.q).split(',')[1]; };
+      /* PENCIL (0.35): tamén «fotodura» (~110 ppp, máis borrosa; igual ca make-fixtures) */
+      return [clean, deg({rot:-2.3,blur:.8,noise:20,light:.3,q:.72,scale:.8}), ...(PENCIL? [deg({rot:-2.3,blur:1.1,noise:26,light:.35,q:.6,scale:.62})] : [])]; }, [b64, draw, seed, PENCIL]);
+    fs.writeFileSync(path.join(OUT,`f${id}-${SUF[0]}.png`), Buffer.from(out[0],'base64')); for(let k=1;k<out.length;k++) fs.writeFileSync(path.join(OUT,`f${id}-${SUF[k]}.jpg`), Buffer.from(out[k],'base64'));
     fs.writeFileSync(path.join(OUT,`f${id}.json`), JSON.stringify(truth)); console.log(id, 'anotacións nos compases', truth.ink.map(m=>m+1).join(', ')); }
   await b.close(); })();

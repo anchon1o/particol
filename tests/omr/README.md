@@ -34,6 +34,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.34: lapis que cruza o pentagrama en fotos (20 partituras, `make-fixtures.js 20` + `PENCIL=1 make-ink.js`): lapisfoto compases 80 → 95 %, estrutura 75 → 95 %, anotacións atopadas 85 → 95 %, sen anotación falsa 95 → 98,3 %, notas 66,6 → 75,5 %. f01–f20 (todas), `-struct`, `-key`, `-ink` (omitir e ler), `-corr`, `-tach` e `lapis` idénticas. Queda f11 (un sistema enteiro sen barras).
 
+0.35: lapis en fotos de pouca resolución. `PENCIL=1 make-ink.js` xera tamén `fNN-lapisfotodura.jpg` (degradación «fotodura», ~110 ppp). lapisfotodura (20): anotacións atopadas 0 → 80 %, compases 55 → 70 %, estrutura 45 → 70 %, notas 46,3 → 53,7 %, sen anotación falsa 93,9 %. f01–f20 limpa/escáner/foto/curva, `-lapis` (lapis, lapisfoto), `-ink` idénticas; fotodura notas 59,7 % igual (7 compases co «0» do tempo como anotación falsa), `-struct` e `-key` fotodura iguais ou algo mellor.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir

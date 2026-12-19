@@ -866,15 +866,17 @@ function pencilInk(rgba, w, h, pl, chroma, mask){
   let sp=0; if(blur){ const HW=new Uint32Array(80), HB=new Uint32Array(12);
     for(let x=0;x<w;x+=3){ let run=0, on0=false; for(let y=0;y<h;y++){ const o=v[y*w+x]<Tg; if(o===on0) run++; else { if(on0){ if(run<12) HB[run]++; } else if(run<80) HW[run]++; run=1; on0=o; } } }
     let bw=0, bb=1; for(let r=5;r<80;r++) if(HW[r]>HW[bw]) bw=r; for(let r=1;r<12;r++) if(HB[r]>HB[bb]) bb=r;
-    sp=bw+bb; if(sp<14 || HW[bw]<20) return null; }   /* pouca resolución (≲ 110 ppp): non se distingue */
+    sp=bw+bb; if(sp<11 || HW[bw]<20) return null; }   /* moi pouca resolución (≲ 95 ppp): non se distingue */
+  const low=blur && sp<14;   /* 0.35: pouca resolución (~110 ppp) */
   /* liñas longas (as do pentagrama impresas en gris): seguidas co ángulo da páxina, axustándose ±1 px en cada paso
      (páxina curvada) e pasando por debaixo das figuras impresas; fóra */
+  const tr=new Uint8Array(low?N:0);   /* tr: liñas e verticais impresas seguidas (± 1 px) */
   const ang=skewAngle(blur?Uint8Array.from(v,x=>x<Tg?1:0):c,w,h), t=Math.tan(ang*Math.PI/180), L=Math.max(60,w/10), gap=blur?6:3, ys=new Int32Array(w), on=(x,y)=>y>=0&&y<h&&(c[y*w+x]||v[y*w+x]<Tg);
   const T0=Math.ceil(Math.abs(t)*w/2)+1;
   for(let y0=-T0;y0<h+T0;y0++){ let st=-1, last=-1, yc=y0-(w/2)*t, drift=0, lastAdj=-1e9;
     /* foto borrosa: só se hai outra liña paralela a un espazo (pentagrama); a parte plana dun círculo a lapis non a ten */
     const par=()=>{ if(!blur) return true; let a=0, b=0; for(let x=st;x<=last;x++){ const y=ys[x]; let ha=0, hb=0; for(let e=-1;e<=1;e++){ if(on(x,y-sp+e)) ha=1; if(on(x,y+sp+e)) hb=1; } a+=ha; b+=hb; } return Math.max(a,b)>=(last-st+1)*.5; };
-    const flush=()=>{ if(st>=0 && last-st>=L && par()) for(let x=st;x<=last;x++){ const y=ys[x]; for(let dy=-2;dy<=2;dy++){ const yy=y+dy; if(yy>=0&&yy<h) c[yy*w+x]=0; } } st=-1; drift=0; };
+    const flush=()=>{ if(st>=0 && last-st>=L && par()) for(let x=st;x<=last;x++){ const y=ys[x]; for(let dy=-2;dy<=2;dy++){ const yy=y+dy; if(yy>=0&&yy<h){ c[yy*w+x]=0; if(low && dy>=-1 && dy<=1) tr[yy*w+x]=1; } } } st=-1; drift=0; };
     for(let x=0;x<w;x++){ yc+=t; let y=Math.round(yc+drift), hit=on(x,y);
       /* axuste lento (≤ 1 px cada 10): segue a curva da páxina pero non un círculo a lapis */
       if(!hit && st>=0 && x-lastAdj>=10){ if(on(x,y-1)){ y--; drift--; hit=true; lastAdj=x; } else if(on(x,y+1)){ y++; drift++; hit=true; lastAdj=x; } }
@@ -885,7 +887,7 @@ function pencilInk(rgba, w, h, pl, chroma, mask){
   const rv=new Uint8Array(blur?N:0);   /* rv: onde se quitou unha vertical (± 3 px) */
   if(blur){ const Lv=sp*2.5, xs=new Int32Array(h), T1=Math.ceil(Math.abs(t)*h/2)+1;
     for(let x0=-T1;x0<w+T1;x0++){ let st=-1, last=-1, xc=x0+(h/2)*t, drift=0, lastAdj=-1e9; const onv=(x,y)=>x>=0&&x<w&&(c[y*w+x]||v[y*w+x]<Tg);
-      const flush=()=>{ if(st>=0 && last-st>=Lv) for(let y=st;y<=last;y++){ const x=xs[y]; for(let dx=-3;dx<=3;dx++){ const xx=x+dx; if(xx>=0&&xx<w){ if(dx>=-2&&dx<=2) c[y*w+xx]=0; rv[y*w+xx]=1; } } } st=-1; drift=0; };
+      const flush=()=>{ if(st>=0 && last-st>=Lv) for(let y=st;y<=last;y++){ const x=xs[y]; for(let dx=-3;dx<=3;dx++){ const xx=x+dx; if(xx>=0&&xx<w){ if(dx>=-2&&dx<=2) c[y*w+xx]=0; if(low && dx>=-1&&dx<=1) tr[y*w+xx]=1; rv[y*w+xx]=1; } } } st=-1; drift=0; };
       for(let y=0;y<h;y++){ xc-=t; let x=Math.round(xc+drift), hit=onv(x,y);
         if(!hit && st>=0 && y-lastAdj>=10){ if(onv(x-1,y)){ x--; drift--; hit=true; lastAdj=y; } else if(onv(x+1,y)){ x++; drift++; hit=true; lastAdj=y; } }
         xs[y]=x; if(hit){ if(st<0||y-last>2){ flush(); st=y; } last=y; } else if(st>=0 && y-last>2) flush(); }
@@ -920,6 +922,18 @@ function pencilInk(rgba, w, h, pl, chroma, mask){
      queden restos que parezan corchetes ou alteracións */
   for(let it=0;it<=R;it++){ const add=[]; for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const i=y*w+x; if(c[i] || v[i]<Tp || v[i]>=Tg || chroma[i]>=45 || mask[i]) continue;
       if(c[i-1]||c[i+1]||c[i-w]||c[i+w]) add.push(i); } if(!add.length) break; add.forEach(i=>c[i]=1); }
+  /* 0.35: pouca resolución (foto de ~110 ppp). Onde o lapis cruza unha liña do pentagrama, unha barra ou unha plica (grises
+     coma el), ese anaco devólvese á impresión: (1) as liñas e verticais seguidas (tr); (2) nas filas, un anaco de lapis
+     curto (≤ 0,9 espazos) con liña fina a ambos lados (máis escura ca 3 px por riba e por baixo; nun lado vale unha barra).
+     Sen isto, os cortes nas liñas grises rompían o pentagrama (compases perdidos) */
+  if(low){ for(let i=0;i<N;i++) if(tr[i]) c[i]=0;
+    const Lr=Math.max(6,Math.round(sp*.9)), back=[],
+      lin=(x,y)=>{ if(x<0||x>=w||y<3||y>=h-3) return false; const i=y*w+x; return !c[i] && v[i]<Tg+20 && v[i]<Math.min(v[i-3*w],v[i+3*w])-10; },
+      ink=(x,y)=>x>=0&&x<w&&!c[y*w+x]&&v[y*w+x]<Tg,
+      side=(x,y,dx,any)=>{ let n=0; for(let k=1;k<=3;k++){ const xx=x+dx*k; if(lin(xx,y)||lin(xx,y-1)||lin(xx,y+1) || (any && (ink(xx,y)||ink(xx,y-1)||ink(xx,y+1)))) n++; } return n>=2; };
+    for(let y=3;y<h-3;y++){ let x=0; while(x<w){ if(!c[y*w+x]){ x++; continue; } let b=x; while(b+1<w && c[y*w+b+1]) b++;
+        if(b-x+1<=Lr && ((side(x,y,-1) && side(b,y,1,1)) || (side(x,y,-1,1) && side(b,y,1)))) for(let k=x;k<=b;k++) back.push(y*w+k); x=b+1; } }
+    back.forEach(i=>c[i]=0); }
   return c; }
 /* gris para ler: 'omit' → a tinta de cor pásase a papel; 'read' → lese como a impresa;
    {read:[zonas]} → só esas zonas (índices de K.zones, recadro ± 3 px) se len; o resto omítese */
