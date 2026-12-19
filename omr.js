@@ -342,7 +342,28 @@ function headCandidates(A, S){
     return true; });
   return keep2.map(c=>{ let l=c.x, r=c.x, t=c.y, bt=c.y; const yy=Math.round(c.y), xx=Math.round(c.x);
     const ink=(x,y)=>Ff[(y-y0)*W+(x-x0)]; while(l>x0 && ink(l-1,yy)) l--; while(r<x1 && ink(r+1,yy)) r++; const lim=c.hollow && c.ink<.7? sp*.6 : 1e9; while(t>y0 && ink(xx,t-1) && c.y-t<lim) t--; while(bt<y1-1 && ink(xx,bt+1) && bt-c.y<lim) bt++;   /* tope: cabezas apiladas que se tocan (acordes de terceira) */
-    return Object.assign(c,{l,r,t,b:bt}); }).filter(c=>{ const hw2=(c.r-c.l+1)/sp, hh2=(c.b-c.t+1)/sp; return hh2>=.72 && hh2<=1.35 && hw2>=.85 && hw2<=1.9; }); }
+    return Object.assign(c,{l,r,t,b:bt}); }).flatMap(c=>{
+    /* 0.37: acordes con cabezas que se tocan. Cheas apiladas (terceiras): a columna de tinta mide (n−1) espazos + unha cabeza →
+       n cabezas separadas un espazo. Segunda (cabeza desprazada ao outro lado da plica): a fila de tinta colle as dúas → recórtase
+       ao ancho dunha cabeza polo lado do centro */
+    const ext=(c.b-c.t+1)/sp;
+    if(!c.hollow && ext>1.35 && ext<=4.6){ const n=Math.round(ext-1)+1, hH=(c.b-c.t+1)-(n-1)*sp; if(n<2 || hH<sp*.72 || hH>sp*1.3) return [c];
+      if(!keep2.some(k=>k!==c && Math.abs(k.x-c.x)<sp*.5 && k.y>c.t+sp*.2 && k.y<c.b-sp*.2 && Math.abs(k.y-c.y)>=sp*.6)) return [c];   /* outra cabeza candidata na mesma columna */
+      const out=[]; for(let i=0;i<n;i++){ const yc=c.t+hH/2+i*sp, yy=Math.round(yc), xx=Math.round(c.x); let l=xx, r=xx; const ink=(x,y)=>Ff[(y-y0)*W+(x-x0)];
+        while(l>x0 && ink(l-1,yy)) l--; while(r<x1 && ink(r+1,yy)) r++; if((r-l+1)<sp*1.0) return [c];
+        out.push(Object.assign({},c,{y:yc, t:Math.round(yc-hH/2), b:Math.round(yc+hH/2), l, r, stack:1})); }
+      /* sostido ou becuadro (trazos verticais por dentro que saen por riba ou por baixo), non cabezas */
+      const L0=Math.min(...out.map(o=>o.l)), R0=Math.max(...out.map(o=>o.r)), m=(R0-L0)*.22, iv=(x,y)=>y>=y0&&y<y1&&F[(Math.round(y)-y0)*W+(x-x0)];
+      for(let x=Math.round(L0+m);x<=Math.round(R0-m);x++) if((iv(x,c.t-sp*.25)&&iv(x,c.t-sp*.45)) || (iv(x,c.b+sp*.25)&&iv(x,c.b+sp*.45))) return [c];
+      return out; }
+    return [c]; }).map(c=>{ const hw2=(c.r-c.l+1)/sp; if(hw2>1.9 && hw2<=2.8 && (c.b-c.t+1)/sp<=1.35){ const hW=Math.round(sp*1.3), left=c.x-c.l > c.r-c.x;
+      /* só se a outra metade é outra cabeza candidata, a media liña por riba ou por baixo (non unha barra de unión) */
+      if(!keep2.some(k=>k!==c && Math.abs(Math.abs(k.y-c.y)-sp*.5)<=sp*.25 && (left? k.x<c.x-sp*.7 && k.x>c.l : k.x>c.x+sp*.7 && k.x<c.r))) return c;
+      const nl= left? c.r-hW+1 : c.l, nr= left? c.r : c.l+hW-1, fr=yy=>{ const y=Math.round(yy); if(y<y0||y>=y1) return 0; let n=0; for(let x=nl;x<=nr;x++) if(F[(y-y0)*W+(x-x0)]) n++; return n/(nr-nl+1); };
+      if(fr(c.y-sp*.8)>.4 || fr(c.y+sp*.8)>.4) return c;   /* enriba ou embaixo hai máis tinta: barras de unión, non unha cabeza */
+      c.l=nl; c.r=nr; c.x=(c.l+c.r)/2; c.second=1; } return c; })
+    .filter(c=>{ const hw2=(c.r-c.l+1)/sp, hh2=(c.b-c.t+1)/sp; return hh2>=.72 && hh2<=1.35 && hw2>=.85 && hw2<=1.9; })
+    .filter((c,i,L)=>!L.slice(0,i).some(k=>Math.abs(k.x-c.x)<sp*.5 && Math.abs(k.y-c.y)<sp*.35)); }
 
 /* cabezas escritas a man (tinta de cor que se le) buscadas á parte das impresas: así non se mesturan cando se tocan
    nin precisan liñas adicionais. Impresas: sen os píxeles de cor; a man: a tinta preto da cor (inclúe o que tapa a impresión) */
@@ -599,6 +620,16 @@ OMR.readStaff = function(A, S, si, hdr){
     // puntillo do silencio
     let dot=isDot(c.x1, (c.y0+c.y1)/2, true)?1:0;
     ev.push({k:'r', x:cx, l:c.x0, r:c.x1, y:(c.y0+c.y1)/2, dur, dots:dot, conf:.8}); });
+  /* 0.37: acordes con plica incompleta (tinta perdida entre cabezas) e segundas (a cabeza desprazada ten a plica no outro
+     lado). Unha cabeza sen plica, na columna dunha cabeza con plica (ou desprazada medio ancho e a unha segunda dela), no lado
+     contrario á punta da plica e a ≤ 3,6 espazos: é do mesmo acorde → colle a plica e a figura e queda dubidosa */
+  { const N=ev.filter(e=>e.k==='n' && !e.fix && !e.strike && !e.hand), withS=N.filter(e=>e.stem);
+    N.filter(e=>!e.stem).forEach(e=>{ const hw=e.r-e.l; let best=null, bd=1e9;
+      withS.forEach(t=>{ if(!!t.hollow!==!!e.hollow) return; const dx=Math.abs(e.x-t.x), dy=e.y-t.y, second=Math.abs(e.pos-t.pos)===1;
+        if(dx>hw*1.35 || Math.abs(dy)>sp*3.6) return; if(dx>hw*.45 && !second) return;
+        if(!second && !(t.stem.dir>0? dy>0 : dy<0)) return;   /* a cabeza vai no extremo onde nace a plica */
+        if(Math.abs(dy)<bd){ bd=Math.abs(dy); best=t; } });
+      if(!best) return; e.stem=Object.assign({},best.stem); e.beams=best.beams; e.dur=best.dur; if(Math.abs(e.pos-best.pos)!==1 || Math.abs(e.x-best.x)<hw*.45){ e.conf=Math.min(e.conf??1,.8); e.chordFix=1; } e.x=best.x; }); }
   ev.sort((a,b)=>a.x-b.x);
   /* barras de unión: a recta entre as puntas das plicas de dúas notas seguidas está chea de tinta */
   const ns=ev.filter(e=>e.k==='n');
@@ -1043,8 +1074,8 @@ OMR.transcribe = function(pages, conf){
     evs.forEach(e=>{ if(e.k==='r') L.push({rest:true, dur:e.dur, dots:e.dots, omr:e.conf<.75?'?':undefined, fix:e.fix||undefined});
       else { if(e.pos!=null){ const dia=(DIA0[clefs[k]]||30)+e.pos; e.step=STEPS[((dia%7)+7)%7]; e.oct=Math.floor(dia/7); }   /* clave votada entre todos os sistemas */
         // acordes: cabezas coa mesma plica (o puntillo pode verse só nunha delas)
-        const prev=L[L.length-1]; if(prev && !prev.rest && prev._x!=null && Math.abs(prev._x-e.x)<e.r-e.l && prev.dur===e.dur){ (prev.chord=prev.chord||[]).push({step:e.step,oct:e.oct,acc:e.acc||null}); prev.dots=Math.max(prev.dots||0,e.dots||0); return; }
-        L.push({rest:false, step:e.step, oct:e.oct, acc:e.acc||null, dur:e.dur, dots:e.dots, tie:!!e.tie, _x:e.x, omr: e.conf<.86?'?':undefined, fix: e.fix||undefined}); } });
+        const prev=L[L.length-1]; if(prev && !prev.rest && prev._x!=null && Math.abs(prev._x-e.x)<e.r-e.l && prev.dur===e.dur){ (prev.chord=prev.chord||[]).push({step:e.step,oct:e.oct,acc:e.acc||null}); prev.dots=Math.max(prev.dots||0,e.dots||0); if(e.chordFix){ prev.chordFix=1; prev.omr='?'; } return; }
+        L.push({rest:false, step:e.step, oct:e.oct, acc:e.acc||null, dur:e.dur, dots:e.dots, tie:!!e.tie, _x:e.x, omr: e.conf<.86?'?':undefined, fix: e.fix||undefined, chordFix: e.chordFix||undefined}); } });
     /* silencio de redonda só no compás: compás enteiro de silencio (en calquera compás) */
     if(L.length===1 && L[0].rest && L[0].dur==='w' && !L[0].dots && !L[0].fix && Math.abs(cap-4)>1e-6) return [];
     L.forEach(n=>delete n._x); return L; };
@@ -1073,7 +1104,7 @@ OMR.transcribe = function(pages, conf){
           const sp0=pages[z.pi].staves[z.sys[0]].sp; MKS.forEach(q=>{ const cx=(q.x0+q.x1)/2; if(cx>=M0.x0-sp0*.8 && cx<M0.x1-sp0*.8 && !Object.values(marks).includes(q.k)) marks[mi]=q.k; });
           /* os saltos van ao final do compás: a parte dereita do texto (o último compás do sistema colle o que sobresaia) */
           WDS.forEach(q=>{ if(q.used) return; const cx=q.x0+(q.x1-q.x0)*.8; if(cx>=M0.x0-sp0*.5 && (cx<M0.x1+sp0*.5 || m===nm-1)){ jumps[mi]=q.k; q.used=1; } }); } }
-      const W=[]; if(nmDiff && nStaves>1) W.push('bars'); let cf=1;
+      const W=[]; if(nmDiff && nStaves>1) W.push('bars'); let cf=1, chordM=false;
       z.R.forEach((r,k0)=>{ const k=k0+(z.off||0); if(k>=nStaves) return; const M=r.meas[m], S=pages[z.pi].staves[z.sys[k0]], ev=M?M.ev:[];
         let L=build(ev,k), L2=null; const ok=L=>!L.length || Math.abs(sumOf(L)-cap)<1e-6;
         /* dúas voces no mesmo pentagrama: plicas cara arriba (voz 1) e cara abaixo (voz 2) */
@@ -1090,6 +1121,7 @@ OMR.transcribe = function(pages, conf){
         const fixDot=X=>{ if(!X || ok(X)) return; const miss=cap-sumOf(X); if(miss<=0) return; const c=X.filter(n=>!n.dots && Math.abs(BEATS[n.dur]/2-miss)<1e-6); if(c.length===1){ c[0].dots=1; c[0].omr='?'; } };
         fixDot(L); fixDot(L2);
         if(!ok(L) || (L2 && !ok(L2))) bad=true;
+        if(L.concat(L2||[]).some(n=>n.chordFix)) chordM=true;   /* 0.37: nota unida a un acorde sen ver a plica enteira */
         /* confianza do compás neste pentagrama: cadra?, notas dubidosas, nada lido (nin sequera o silencio) */
         { const all=L.concat(L2||[]), nd=all.filter(n=>n.omr).length; let c=(!ok(L)||(L2&&!ok(L2)))? .35 : 1;
           if(all.length) c*=1-.6*nd/all.length; if(!ev.length) c*=.55; cf=Math.min(cf,c); }
@@ -1100,6 +1132,7 @@ OMR.transcribe = function(pages, conf){
       if(nmDiff && nStaves>1) cf*=.6;
       mconf[mi]=Math.round(cf*100)/100;
       if(!W.length && cf<CONF_LOW) W.push('doubt');   /* cadra, pero con moitas dúbidas */
+      if(!W.length && chordM) W.push('chord');
       if(W.length){ flags.push(mi); why[mi]=W[0]; } } });
   /* número das casillas: o lido, ou pola orde (a primeira tras un inicio de repetición é a 1.ª, a seguinte a 2.ª…) */
   const vk=Object.keys(voltas).map(Number).sort((a,b)=>a-b), vnum={}; let prev=null, k=0;

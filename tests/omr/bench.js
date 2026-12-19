@@ -7,8 +7,10 @@ function load(f){ const buf=fs.readFileSync(f); let w,h,d; if(f.endsWith('.png')
   /* anotacións a cor (0.25): INK=omit (por defecto: a tinta de cor non se le) | read (lese como a impresa) | off (sen separar, como antes) */
   const mode=process.env.INK||'omit'; if(mode!=='off'){ const R=OMR.inkGray(d,w,h,mode); R.g.ink=R.ink; return R.g; }
   const g=new Uint8Array(w*h); for(let i=0;i<w*h;i++) g[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)|0; return {w,h,data:g}; }
-const tok=n=>n.r||n.rest? 'r'+n.d+(n.dt?'.':'') : (n.s||n.step)+(n.o??n.oct)+(n.a||'')+':'+n.d+(n.dt?'.':'');
-const tokP=n=>n.rest? 'r'+n.dur+(n.dots?'.':'') : n.step+n.oct+(n.acc||'')+':'+n.dur+(n.dots?'.':'');
+/* acordes: a nota de abaixo (a principal da solución) e as outras alturas ordenadas */
+const DI=p=>'cdefgab'.indexOf(p[0])+7*+p.slice(1), low=L=>L.slice().sort((a,b)=>DI(a)-DI(b));
+const tok=n=>n.r||n.rest? 'r'+n.d+(n.dt?'.':'') : low([(n.s||n.step)+(n.o??n.oct), ...(n.ch||[])]).join('+')+(n.a||'')+':'+n.d+(n.dt?'.':'');
+const tokP=n=>{ if(n.rest) return 'r'+n.dur+(n.dots?'.':''); const L=low([n.step+n.oct, ...(n.chord||[]).map(c=>c.step+c.oct)]), acc=L[0]===n.step+n.oct? (n.acc||'') : ((n.chord||[]).find(c=>c.step+c.oct===L[0])||{}).acc||''; return L.join('+')+acc+':'+n.dur+(n.dots?'.':''); };
 function edit(a,b){ const D=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]); for(let j=1;j<=b.length;j++) D[0][j]=j;
   for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return D[a.length][b.length]; }
 const KEYF={C:0,G:1,D:2,A:3,E:4,B:5,'F#':6,'C#':7,F:-1,Bb:-2,Eb:-3,Ab:-4,Db:-5,Gb:-6,Cb:-7};
@@ -34,6 +36,12 @@ for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.sp
     if(x.s!==y.step||x.o!==y.oct){ const dd=(y.oct*7+'cdefgab'.indexOf(y.step))-(x.o*7+'cdefgab'.indexOf(x.s)); err('altura '+(dd>0?'+':'')+dd); }
     if((x.a||'')!==(y.acc||'')) err('alteración '+(x.a||'·')+'→'+(y.acc||'·'));
     if(x.d!==y.dur) err('figura '+x.d+'→'+y.dur); if((x.dt||0)!==(y.dots||0)){ err('puntillo '+(x.dt||0)+'→'+(y.dots||0)); if(process.env.WHERE) console.log('   puntillo',f,'c.'+(m+1),'nota',j+1,y.step+y.oct,y.dur); } }); }
+  /* acordes (0.37): as notas do acorde (todas as alturas) lidas iguais; e notas soltas lidas como acorde */
+  if(truth.measures.some(M=>M.some(n=>n.ch))) for(let m=0;m<truth.measures.length;m++){ const a=truth.measures[m], b=P[m]||[];
+    align(a,b).forEach(([i,j])=>{ if(i<0||j<0||a[i].r) return; const x=a[i], y=b[j]; if(y.rest) return;
+      const want=[x.s+x.o, ...(x.ch||[])].sort().join(' '), got=[y.step+y.oct, ...(y.chord||[]).map(c=>c.step+c.oct)].sort().join(' ');
+      if(x.ch){ add(kind+' acordes',want===got?1:0,1); if(want!==got){ err('acorde '+(x.ch.length+1)+'→'+(1+(y.chord||[]).length)); if(process.env.WHERE) console.log('   acorde',f,'c.'+(m+1),'ben:',want,'lido:',got); } }
+      else add(kind+' notas soltas sen acorde falso',(y.chord||[]).length?0:1,1); }); }
   /* confianza: os compases ben lidos deben ter máis ca os mal lidos; e as marcas, caer nos mal lidos */
   for(let m=0;m<truth.measures.length;m++){ const good=edit(truth.measures[m].map(tok),(P[m]||[]).map(tokP))===0, c=(T.conf||[])[m]??1, fl=(T.flags||[]).includes(m);
     add('conf media '+(good?'ben':'mal'),c,1); add('marcas: mal lidos marcados',(!good&&fl)?1:0,good?0:1); add('marcas: ben lidos sen marca',(good&&!fl)?1:0,good?1:0); }
