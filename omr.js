@@ -882,15 +882,16 @@ function pencilInk(rgba, w, h, pl, chroma, mask){
     flush(); }
   /* foto borrosa: verticais rectas de ≥ 2,5 espazos (barras, plicas; tamén cruzan as liñas e as cabezas escuras), seguidas
      co ángulo da páxina ±1 px; fóra (unha plica a lapis tamén se vai, pero a súa cabeza queda) */
+  const rv=new Uint8Array(blur?N:0);   /* rv: onde se quitou unha vertical (± 3 px) */
   if(blur){ const Lv=sp*2.5, xs=new Int32Array(h), T1=Math.ceil(Math.abs(t)*h/2)+1;
     for(let x0=-T1;x0<w+T1;x0++){ let st=-1, last=-1, xc=x0+(h/2)*t, drift=0, lastAdj=-1e9; const onv=(x,y)=>x>=0&&x<w&&(c[y*w+x]||v[y*w+x]<Tg);
-      const flush=()=>{ if(st>=0 && last-st>=Lv) for(let y=st;y<=last;y++){ const x=xs[y]; for(let dx=-2;dx<=2;dx++){ const xx=x+dx; if(xx>=0&&xx<w) c[y*w+xx]=0; } } st=-1; drift=0; };
+      const flush=()=>{ if(st>=0 && last-st>=Lv) for(let y=st;y<=last;y++){ const x=xs[y]; for(let dx=-3;dx<=3;dx++){ const xx=x+dx; if(xx>=0&&xx<w){ if(dx>=-2&&dx<=2) c[y*w+xx]=0; rv[y*w+xx]=1; } } } st=-1; drift=0; };
       for(let y=0;y<h;y++){ xc-=t; let x=Math.round(xc+drift), hit=onv(x,y);
         if(!hit && st>=0 && y-lastAdj>=10){ if(onv(x-1,y)){ x--; drift--; hit=true; lastAdj=y; } else if(onv(x+1,y)){ x++; drift++; hit=true; lastAdj=y; } }
         xs[y]=x; if(hit){ if(st<0||y-last>2){ flush(); st=y; } last=y; } else if(st>=0 && y-last>2) flush(); }
       flush(); } }
   /* restos de liñas (anacos longos e rectos en horizontal: a recta axustada pasa a < 1,5 px de todo) e puntos soltos: fóra */
-  const CC=components(c,w,h,0,0,w,h,1,true);
+  const CC=components(c,w,h,0,0,w,h,1,true), cand=[];
   CC.forEach(q=>{ const bw=q.x1-q.x0+1, bh=q.y1-q.y0+1;
     /* foto borrosa: anacos de liña do pentagrama (baixos), de barra ou plica (estreitos) e cousas pequenas (números de compás): fóra */
     const bad = blur && (q.n<sp*sp*.55 || (bh<=sp*.45 && bw<=sp*3) || (bw<=sp*.45 && bh<=sp*2.5));
@@ -906,7 +907,15 @@ function pencilInk(rgba, w, h, pl, chroma, mask){
     if(!bad && !rect && q.n>=10){ let n=0,sx=0,sy=0,sxx=0,sxy=0; for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)){ n++; sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; }
       const m=(n*sxy-sx*sy)/Math.max(1e-9,n*sxx-sx*sx), b0=(sy-m*sx)/n; let r=0; for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)) r+=(y-m*x-b0)**2;
       if(Math.sqrt(r/n)>1.5 && !rect) return; }
-    for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)) c[y*w+x]=0; });
+    const px=[]; for(let y=q.y0;y<=q.y1;y++) for(let x=q.x0;x<=q.x1;x++) if(own(x,y)){ c[y*w+x]=0; px.push(y*w+x); }
+    if(bad && bh>=bw*.7 && !(bw<=sp*.25 && px.some(i=>rv[i]))) cand.push(px); });
+  /* 0.34: foto borrosa. Onde o lapis cruza o pentagrama, as liñas e barras (grises coma el) pártenno en anacos pequenos que
+     caen como «cousas pequenas»; volven se están a ≤ 1 espazo dun trazo de lapis xa aceptado (en cadea). Non os anacos
+     deitados (restos das liñas do pentagrama) nin os estreitos pegados a unha barra ou plica quitada */
+  if(blur && cand.length){ const D=Math.max(3,Math.round(sp));
+    for(let it=0;it<8 && cand.length;it++){ const Ic=integral(c,w,h), add=[];
+      for(let k=cand.length-1;k>=0;k--){ const px=cand[k]; if(px.some(i=>{ const x=i%w, y=i/w|0; return boxSum(Ic,w,Math.max(0,x-D),Math.max(0,y-D),Math.min(w,x+D+1),Math.min(h,y+D+1))>0; })){ add.push(px); cand.splice(k,1); } }
+      if(!add.length) break; add.forEach(px=>px.forEach(i=>c[i]=1)); } }
   /* o lapis pegado á impresión (dentro dos R px que se deixaron fóra): crece uns pasos polos grises veciños, para que non
      queden restos que parezan corchetes ou alteracións */
   for(let it=0;it<=R;it++){ const add=[]; for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const i=y*w+x; if(c[i] || v[i]<Tp || v[i]>=Tg || chroma[i]>=45 || mask[i]) continue;

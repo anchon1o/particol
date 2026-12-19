@@ -32,6 +32,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.33: lapis en fotos borrosas (lapisfoto): anotacións atopadas 0 → 86,7 %, notas 61,1 → 68,6 %, estrutura 70 → 80 %, compases sen anotación falsa 93,3 %. f01–f20 (todas), `fixtures-ink` (omitir e ler), `-corr`, `-tach`, `-struct` e `-key` idénticas. Ollo: as casillas de `fixtures-struct` en foto son o primeiro que se rompe se o lapis en fotos colle de máis.
 
+0.34: lapis que cruza o pentagrama en fotos (20 partituras, `make-fixtures.js 20` + `PENCIL=1 make-ink.js`): lapisfoto compases 80 → 95 %, estrutura 75 → 95 %, anotacións atopadas 85 → 95 %, sen anotación falsa 95 → 98,3 %, notas 66,6 → 75,5 %. f01–f20 (todas), `-struct`, `-key`, `-ink` (omitir e ler), `-corr`, `-tach` e `lapis` idénticas. Queda f11 (un sistema enteiro sen barras).
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir
