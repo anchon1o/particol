@@ -1187,7 +1187,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.37 · 2026-12-19';
+const APP_VERSION = '0.38 · 2026-12-19';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1243,6 +1243,7 @@ function noteW(n, mob){ let w=({w:46,h:38,q:31,'8':26,'16':22,'32':20}[n.dur]||3
 function measNat(m, parts, mob){ let w=0; parts.forEach(p=>VOICES(P.parts[p]).forEach(a=>{ let s=0; (a[m]||[]).forEach(n=>s+=noteW(n,mob)); w=Math.max(w,s); }));
   return Math.max(mob?64:90, w+(mob?18:26)); }
 const keyW = k => { const f=Math.abs(FIFTHS[k]||0); return f? f*9+10 : 0; };
+const courtW = (k,k0) => { const a=FIFTHS[k]||0, b=FIFTHS[k0]||0, n=Math.abs(a)+(a*b<0||!a ? Math.abs(b) : Math.max(0,Math.abs(b)-Math.abs(a))); return 14+10*n; };   /* becuadros que anulan + alteracións novas */
 function startW(m){ return 40 + keyW(keyAt(m)) + ((m===0||(P.meas[m]&&P.meas[m].time))?30:0); }
 function modW(m, parts){ if(m===0) return 0; const x=P.meas[m]||{}; let w=0;
   if(x.time) w+=30; if(x.key) w+=12+9*Math.max(Math.abs(FIFTHS[x.key]||0),Math.abs(FIFTHS[keyAt(m-1)]||0));
@@ -1354,6 +1355,9 @@ function layout(o){
     const br=(P.meas[u.m1]||{}).brk; if(br && u.m1<nM()-1){ cur.brk=br; systems.push(cur); cur={units:[],nat:[],ext:[]}; }
   });
   if(cur.units.length) systems.push(cur);
+  /* armadura de cortesía: se o sistema seguinte empeza cun cambio de armadura, vai tamén ao final deste (como MuseScore) */
+  systems.forEach((s,i)=>{ const nx=systems[i+1], lu=s.units[s.units.length-1]; if(!nx||!lu) return; const k0=keyAt(lu.m1), k1=keyAt(nx.units[0].m0);
+    if(k0!==k1 && parts.some(p=>!P.parts[p].staff)){ s.cK=courtW(k1,k0); s.ext[s.ext.length-1]+=s.cK; } });
   systems.forEach((s,i)=>{ const a=avail(i), tn=sum(s.nat), te=sum(s.ext); let k=(a-te)/tn; if((i===systems.length-1||s.brk) && tn+te<a*.72) k=Math.min(k,1.12);
     s.w=s.nat.map((n,j)=>n*k+s.ext[j]); s.indent=i===0?ind1:indN; });
   /* geometría vertical */
@@ -1433,6 +1437,7 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
       if(ST==='1') try{ st.setConfigForLines([{visible:false},{visible:false},{visible:true},{visible:false},{visible:false}]); }catch(e){}
       if(firstU){ if(ST==='perc') st.addClef('percussion'); else if(ST!=='1') st.addClef(clef,'default',part.oct===-1&&clef===part.clef?'8vb':undefined); if(!ST) st.addKeySignature(key); if(m===0||mx.time) st.addTimeSignature(tsVF(t)); }
       else { if(!ST && clefAt(p,m-1)!==clef) st.addClef(clef,'small'); if(!ST && keyAt(m-1)!==key){ st.setClefLines(clef); st.addKeySignature(key, keyAt(m-1)); }   /* sen isto VexFlow pon as alteracións do cambio de armadura como en clave de sol */ if(mx.time) st.addTimeSignature(tsVF(t)); }
+      if(sys.cK && k===sys.units.length-1 && !ST){ st.setClefLines(clef); st.setEndKeySignature(keyAt(u.m1+1), keyAt(u.m1)); }   /* armadura de cortesía */
       if((mx.rep||'').includes('s')) st.setBegBarType(VF.Barline.type.REPEAT_BEGIN);
       if((me.rep||'').includes('e')) st.setEndBarType(VF.Barline.type.REPEAT_END);
       else if(lastPiece) st.setEndBarType(VF.Barline.type.END);
@@ -1507,7 +1512,8 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
       });
       const ms=Math.max(...S.map(X=>X.st.getNoteStartX())); S.forEach(X=>X.st.setNoteStartX(ms));
       const fmt=new VF.Formatter(); S.forEach(X=>{ if(X.voices.length) fmt.joinVoices(X.voices); });
-      const all=S.flatMap(X=>X.voices); if(all.length) try{ fmt.format(all, Math.max(20, x+w-ms-14)); }catch(err){ console.warn(err); }
+      const all=S.flatMap(X=>X.voices); const xe = sys.cK && k===sys.units.length-1 ? Math.min(...S.map(X=>X.st.getNoteEndX()))-8 : x+w-14;   /* coa armadura de cortesía, as notas rematan antes dela */
+      if(all.length) try{ fmt.format(all, Math.max(20, xe-ms)); }catch(err){ console.warn(err); }
       S.forEach(X=>{ X.st.setContext(ctx).draw(); X.voices.forEach(vv=>{ try{ vv.draw(ctx,X.st); }catch(err){ console.warn(err); } }); X.post.forEach(f=>f()); });
     }
     /* conectores */

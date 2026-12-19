@@ -512,7 +512,7 @@ OMR.readStaff = function(A, S, si, hdr){
       const run=[]; let last=xa, nat=0, sh=0, fl=0;
       for(const c of cs){ if(c.x0-last>sp*(run.length?1.0:1.4)) break; if(run.length && c.x0<run[run.length-1].x0+sp*.3) break;   /* encima doutra: acorde de alteracións, non armadura */
         const st=strokesOf(c); let t=null;
-        if(st.length>=2){ const L=st[0], Rr=st[st.length-1]; t=(Rr.top-L.top>sp*.3 && Rr.end-L.end>sp*.3)? 'n' : '#'; }
+        if(st.length>=2){ const L=st[0], Rr=st[st.length-1]; t=(Rr.top-L.top>sp*.3 && (Rr.end-L.end>sp*.3 || Rr.top-L.top>sp*.5))? 'n' : '#'; }   /* o pé do becuadro pode quedar cortado ao borrar unha liña */
         else if(st.length===1){ const yb0=Math.round(st[0].end-sp*.9); let far=0; for(let y=Math.max(c.y0,yb0);y<=st[0].end;y++) for(let x=st[0].x+1;x<=c.x1;x++) if(s[y*w+x]) far=Math.max(far,x-st[0].x); if(far>=sp*.4) t='b'; }
         if(OMR._dbgKey) OMR._dbgKey(g,c,st,t);
         if(!t) break;
@@ -657,9 +657,12 @@ OMR.readStaff = function(A, S, si, hdr){
     if(t){ g.time=t; g.timeBox=box; for(let i=ev.length-1;i>=0;i--) if(ev[i].x>=box.x0-sp*.3 && ev[i].x<=box.x1+sp*.3) ev.splice(i,1); } });
   /* as cifras dun cambio de compás borrosas (3 sobre 4) poden parecer unha barra: se cae dentro das cifras lidas, non é barra */
   for(let i=BL.length-1;i>0;i--){ const p=BL[i-1], g=BL[i]; if(p.timeBox && g.x0>=p.timeBox.x0-sp*.3 && g.x1<=p.timeBox.x1+sp*.3) BL.splice(i,1); }
-  const edges=[startX, ...BL.map(g=>(g.x0+g.x1)/2)], eb=[null, ...BL]; if(edges[edges.length-1] < S.x1-sp*2){ edges.push(S.x1); eb.push(null); }
+  /* armadura de cortesía (0.38): o cambio de armadura despois da última barra, que chega ao final do pentagrama sen notas despois, non abre compás:
+     anuncia a armadura do sistema seguinte */
+  let cour=null; { const g=BL[BL.length-1]; if(g && g.keyBox && g.key!=null && g.keyBox.x1>=S.x1-sp*1.6 && !ev.some(e=>e.x>g.keyBox.x0-sp*.3)){ cour=g.key; g.cour=g.key; delete g.key; } }
+  const edges=[startX, ...BL.map(g=>(g.x0+g.x1)/2)], eb=[null, ...BL]; if(cour==null && edges[edges.length-1] < S.x1-sp*2){ edges.push(S.x1); eb.push(null); }
   const meas=[]; for(let i=0;i+1<edges.length;i++){ const L=ev.filter(e=>e.x>edges[i] && e.x<edges[i+1]); meas.push({x0:edges[i], x1:edges[i+1], ev:L, bl:eb[i], br:eb[i+1]}); }
-  return {clef, hdr, bars:BL, meas: meas.filter(m=>m.x1-m.x0>sp*1.5) }; };
+  return {clef, hdr, bars:BL, cour, meas: meas.filter(m=>m.x1-m.x0>sp*1.5) }; };
 
 /* ---------- cifras do compás ---------- */
 /* modelos das cifras 0–9 (Bravura, Gonville, Petaluma) xerados con tests/omr/make-digits.js: «ancho/alto:grade 10×14 de tinta 0–9» */
@@ -1036,12 +1039,13 @@ OMR.transcribe = function(pages, conf){
   const SK=staffReads.map(z=>{ const R0=z.R.slice(0,nStaves), hs=R0.map(r=>r.hdr.fifths), h=+vote(hs), nm=Math.max(...z.R.map(r=>r.meas.length)), mids={};
     for(let m=1;m<nm;m++){ const ks=R0.map(r=>r.meas[m] && r.meas[m].bl && r.meas[m].bl.key!=null ? r.meas[m].bl.key : null); if(ks.filter(v=>v!=null).length*2>R0.length) mids[m]=+vote(ks.filter(v=>v!=null)); }
     const ends=Object.keys(mids).length? mids[Math.max(...Object.keys(mids).map(Number))] : h;
-    return {h, unan:hs.every(v=>v===h), mids, ends}; });
+    const cs=R0.map(r=>r.cour).filter(v=>v!=null), cour= cs.length*2>R0.length ? +vote(cs) : null;   /* armadura de cortesía ao final do sistema */
+    return {h, unan:hs.every(v=>v===h), mids, ends, cour}; });
   const gvote=+vote(staffReads.flatMap(z=>z.R.map(r=>r.hdr.fifths)));
   const fifths = conf.key!=null ? conf.key : (SK.length && (SK.length===1 || SK[1].h===SK[0].ends) ? SK[0].h : gvote);
   { let cur=fifths; SK.forEach((k,zi)=>{ k.start=null;
       const pb=zi>0 && (staffReads[zi-1].R[0].bars||[]).slice(-1)[0], dbl=!!pb && pb.kind==='double';   /* o sistema anterior remata en barra dobre */
-      if(zi>0 && k.h!==cur && k.unan && (dbl || k.h===fifths || (zi===SK.length-1 ? R0len(zi)>1 : SK[zi+1].h===k.ends))){ k.start=k.h; cur=k.h; }
+      if(zi>0 && k.h!==cur && k.unan && (dbl || k.h===fifths || SK[zi-1].cour===k.h || (zi===SK.length-1 ? R0len(zi)>1 : SK[zi+1].h===k.ends))){ k.start=k.h; cur=k.h; }
       Object.keys(k.mids).map(Number).sort((a,b)=>a-b).forEach(m=>{ if(k.mids[m]===cur) delete k.mids[m]; else cur=k.mids[m]; }); });
     function R0len(zi){ return staffReads[zi].R.slice(0,nStaves).length; } }
   /* sistemas con menos pentagramas (introdución só de piano nunha canción con voz e piano): a que pentagramas corresponden?
