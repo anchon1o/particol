@@ -835,15 +835,34 @@ OMR.colorInk = function(rgba, w, h){
     const o=(by*gw+bx)*3; PR[o]=r/n; PR[o+1]=g/n; PR[o+2]=b/n; }
   const paper=[0,1,2].map(c=>{ const v=[]; for(let i=0;i<gw*gh;i++) v.push(PR[i*3+c]); v.sort((a,b)=>a-b); return v[v.length>>1]; });
   /* un bloque cuberto de marcador ou de tinta non é papel: usar a mediana */
-  for(let i=0;i<gw*gh;i++){ const o=i*3, l=PR[o]*.3+PR[o+1]*.59+PR[o+2]*.11, pl=paper[0]*.3+paper[1]*.59+paper[2]*.11, c=Math.max(PR[o],PR[o+1],PR[o+2])-Math.min(PR[o],PR[o+1],PR[o+2]), pc=Math.max(...paper)-Math.min(...paper);
-    if(l<pl*.7 || c>pc+40){ PR[o]=paper[0]; PR[o+1]=paper[1]; PR[o+2]=paper[2]; } }
+  /* comparado co papel dos bloques veciños (5×5), non co de toda a páxina: nas fotos a luz cambia de cor dun lado a outro (lámpada cálida, luz azulada da xanela, sombra) e iso non é marcador */
+  const P0=PR.slice(), med=a=>{ a.sort((x,y)=>x-y); return a[a.length>>1]; };
+  for(let by=0;by<gh;by++) for(let bx=0;bx<gw;bx++){ const o=(by*gw+bx)*3, loc=[0,1,2].map(c=>{ const v=[]; for(let y=Math.max(0,by-2);y<=Math.min(gh-1,by+2);y++) for(let x=Math.max(0,bx-2);x<=Math.min(gw-1,bx+2);x++) v.push(P0[(y*gw+x)*3+c]); return med(v); });
+    const l=P0[o]*.3+P0[o+1]*.59+P0[o+2]*.11, pl=loc[0]*.3+loc[1]*.59+loc[2]*.11, c=Math.max(P0[o],P0[o+1],P0[o+2])-Math.min(P0[o],P0[o+1],P0[o+2]), pc=Math.max(...loc)-Math.min(...loc);
+    if(l<pl*.7 || c>pc+40){ PR[o]=loc[0]; PR[o+1]=loc[1]; PR[o+2]=loc[2]; } }
+  /* cor da impresión en cada bloque (fotos: a cámara tinxe o negro de marrón ou de azul segundo a luz): mediana dos píxeles escuros, suavizada cos veciños 5×5; sen ela, negro neutro */
+  const DR=new Float32Array(gw*gh*3).fill(-1);
+  { const st=Math.max(1,B>>4), D0=new Float32Array(gw*gh*3).fill(-1), med=a=>{ a.sort((x,y)=>x-y); return a[a.length>>1]; };
+    for(let by=0;by<gh;by++) for(let bx=0;bx<gw;bx++){ const o=(by*gw+bx)*3, lp=PR[o]*.3+PR[o+1]*.59+PR[o+2]*.11, x0=bx*B, y0=by*B, x1=Math.min(w,x0+B), y1=Math.min(h,y0+B), C=[[],[],[]];
+      for(let y=y0;y<y1;y+=st) for(let x=x0;x<x1;x+=st){ const i=y*w+x; if(lum(i)<lp*.4) for(let c=0;c<3;c++) C[c].push(rgba[i*4+c]); }
+      if(C[0].length>=8){ const m=C.map(med); if(Math.max(...m)-Math.min(...m)<=140) for(let c=0;c<3;c++) D0[o+c]=m[c]; } }
+    for(let by=0;by<gh;by++) for(let bx=0;bx<gw;bx++){ const o=(by*gw+bx)*3, C=[[],[],[]];
+      for(let y=Math.max(0,by-2);y<=Math.min(gh-1,by+2);y++) for(let x=Math.max(0,bx-2);x<=Math.min(gw-1,bx+2);x++){ const q=(y*gw+x)*3; if(D0[q]>=0) for(let c=0;c<3;c++) C[c].push(D0[q+c]); }
+      if(C[0].length>=3) for(let c=0;c<3;c++) DR[o+c]=med(C[c]); } }
   const mask=new Uint8Array(N), chroma=new Uint8Array(N), vmax=new Uint8Array(N), pl=new Uint8Array(N);   /* pl: gris do papel nese punto */
   for(let y=0;y<h;y++){ const fy=Math.max(0,Math.min(gh-1.001,(y+.5)/B-.5)), y0=Math.floor(fy), ay=fy-y0, y1=Math.min(gh-1,y0+1);
     for(let x=0;x<w;x++){ const fx=Math.max(0,Math.min(gw-1.001,(x+.5)/B-.5)), x0=Math.floor(fx), ax=fx-x0, x1=Math.min(gw-1,x0+1), i=y*w+x; let mx=0, mn=255;
-      let L=0; for(let c=0;c<3;c++){ const p=(PR[(y0*gw+x0)*3+c]*(1-ax)+PR[(y0*gw+x1)*3+c]*ax)*(1-ay)+(PR[(y1*gw+x0)*3+c]*(1-ax)+PR[(y1*gw+x1)*3+c]*ax)*ay; L+=p*(c===0?.3:c===1?.59:.11);
-        const v=Math.min(255, rgba[i*4+c]*255/Math.max(60,p)); if(v>mx) mx=v; if(v<mn) mn=v; }
-      const ch=mx-mn; chroma[i]=ch; vmax[i]=mx; pl[i]=Math.min(255,L); if(ch>=55 && ch>=mx*.3 && mx>=45) mask[i]=1; } }
-  const pen=pencilInk(rgba, w, h, pl, chroma, mask); if(pen) for(let i=0;i<N;i++) if(pen[i]) mask[i]=1;
+      let L=0; const V=[0,0,0], Dn=[0,0,0]; let cast=true; for(let c=0;c<3;c++){ const p=(PR[(y0*gw+x0)*3+c]*(1-ax)+PR[(y0*gw+x1)*3+c]*ax)*(1-ay)+(PR[(y1*gw+x0)*3+c]*(1-ax)+PR[(y1*gw+x1)*3+c]*ax)*ay; L+=p*(c===0?.3:c===1?.59:.11);
+        const v=Math.min(255, rgba[i*4+c]*255/Math.max(60,p)); V[c]=v; if(v>mx) mx=v; if(v<mn) mn=v;
+        const q=[DR[(y0*gw+x0)*3+c],DR[(y0*gw+x1)*3+c],DR[(y1*gw+x0)*3+c],DR[(y1*gw+x1)*3+c]]; if(q.some(z=>z<0)) cast=false; else Dn[c]=Math.min(255,((q[0]*(1-ax)+q[1]*ax)*(1-ay)+(q[2]*(1-ax)+q[3]*ax)*ay)*255/Math.max(60,p)); }
+      let ch=mx-mn;
+      if(cast && ch>=30){ /* desvío da recta papel (255) → cor da impresión: só iso é cor de verdade */
+        const dm=(Dn[0]+Dn[1]+Dn[2])/3, t=Math.max(0,Math.min(1,(255-(V[0]+V[1]+V[2])/3)/Math.max(30,255-dm)));
+        const r=[0,1,2].map(c=>V[c]-(255+(Dn[c]-255)*t)), u=[0,1,2].map(c=>Dn[c]-dm), un=Math.hypot(...u), rg=q=>Math.max(...q)-Math.min(...q);
+        if(un>=15){ /* a curva de tons da cámara non é recta: o desvío na mesma dirección ca a cor da impresión conta a metade */
+          const k=(r[0]*u[0]+r[1]*u[1]+r[2]*u[2])/(un*un), par=u.map(x=>x*k), per=r.map((x,c)=>x-par[c]); ch=Math.min(ch, rg(per)+rg(par)*.5); }
+        else ch=Math.min(ch, rg(r)); } chroma[i]=ch; vmax[i]=mx; pl[i]=Math.min(255,L); if(ch>=55 && ch>=mx*.3 && mx>=45) mask[i]=1; } }
+  const pen=pencilInk(rgba, w, h, pl, chroma, mask); if(pen){ for(let i=0;i<N;i++) if(pen[i]) mask[i]=1; }
   /* zonas: celas de 8 px con tinta, xuntadas (cada anotación, un recadro); fóra o ruído */
   const C=8, cw=Math.ceil(w/C), chh=Math.ceil(h/C), cell=new Uint16Array(cw*chh);
   for(let i=0;i<N;i++) if(mask[i]) cell[((i/w|0)/C|0)*cw+((i%w)/C|0)]++;
