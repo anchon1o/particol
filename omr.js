@@ -181,13 +181,16 @@ function findStaves(b, w, h, lt, d){
   // liñas: picos de proxección con comprimento > 25 % do ancho
   const lines=[]; const thr=w*0.22;
   for(let y=0;y<h;y++){ if(proj[y]<thr) continue; let y1=y; while(y1+1<h && proj[y1+1]>=thr) y1++;
-    let s=0,c=0; for(let k=y;k<=y1;k++){ s+=k*proj[k]; c+=proj[k]; } lines.push({y:s/c, th:y1-y+1, m:c/(y1-y+1)}); y=y1; }
+    let s=0,c=0; for(let k=y;k<=y1;k++){ s+=k*proj[k]; c+=proj[k]; } lines.push({y:s/c, th:y1-y+1, m:c/(y1-y+1), c}); y=y1; }
   const staves=[];
   /* 1.º as cinco seguidas e regulares (o caso normal) */
   const used=new Set();
   for(let i=0;i+4<lines.length;){
     const L=lines.slice(i,i+5), gaps=L.slice(1).map((l,k)=>l.y-L[k].y), gm=gaps.reduce((a,b)=>a+b)/4;
-    if(gaps.every(g=>Math.abs(g-gm)<Math.max(2,gm*.25)) && Math.abs(gm-d)<d*.35){ staves.push({lines:L.map(l=>l.y), sp:gm}); i+=5; continue; }
+    if(gaps.every(g=>Math.abs(g-gm)<Math.max(2,gm*.25)) && Math.abs(gm-d)<d*.35){
+      /* seis liñas regulares: se a primeira é moito máis débil ca a sexta, é unha fila de liñas adicionais (moitas notas agudas co seu guión) e o pentagrama empeza na seguinte */
+      const n6=lines[i+5]; if(n6 && Math.abs(n6.y-L[4].y-gm)<Math.max(2,gm*.25) && L[0].c<n6.c*.5){ i++; continue; }
+      staves.push({lines:L.map(l=>l.y), sp:gm}); i+=5; continue; }
     /* cadea saltando liñas falsas no medio (unha barra de unión ou moita tinta nunha fila) */
     const chain=i0=>{ const C=[i0]; for(let k=0;k<4;k++){ const y=lines[C[C.length-1]].y; let bj=-1, be=1e9;
         for(let j=C[C.length-1]+1;j<lines.length && lines[j].y<y+d*1.5;j++){ const e=Math.abs(lines[j].y-y-d); if(e<be){ be=e; bj=j; } }
@@ -356,7 +359,13 @@ function headCandidates(A, S){
   const holeMask=new Uint8Array(W*H); if(holeIds.size) for(let i=0;i<W*H;i++) if(lab[i] && holeIds.has(lab[i])) holeMask[i]=1;
   /* tamén os ocos coas liñas aínda postas: ao borrar a liña ábrese o aro das brancas que tocan unha liña */
   { const Bb=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let x=0;x<W;x++) Bb[y*W+x]=(A.bn||A.b)[(y+y0)*w+x+x0]?0:1;
-    const hb=components(Bb,W,H,0,0,W,H,1,true), lb=hb.lab, ids=new Set(hb.filter(c=>c.x0>0&&c.y0>0&&c.x1<W-1&&c.y1<H-1 && c.n<=sp*sp*.6 && (c.x1-c.x0+1)>=sp*.3 && (c.x1-c.x0)<sp*1.0 && (c.y1-c.y0)<sp*.75 && (c.y1-c.y0+1)>=sp*.15).map(c=>c.id));
+    /* o oco da redonda nun espazo toca as dúas liñas e é máis alto: vale se é ovalado (estreito arriba e abaixo; o oco entre un sostido e a cabeza seguinte, pechado polas liñas, non) */
+    const oval=c=>{ const rw=y=>{ let n=0; for(let x=c.x0;x<=c.x1;x++) if(lb[y*W+x]===c.id) n++; return n; }; let mx=0; for(let y=c.y0;y<=c.y1;y++) mx=Math.max(mx,rw(y));
+      if(!(rw(c.y0)<mx*.6 && rw(c.y1)<mx*.6)) return false;
+      /* e cos lados grosos (o aro da redonda), non entre dous trazos finos (plica e barra de compás) */
+      const ym=(c.y0+c.y1)>>1; let a=-1, z=-1; for(let x=c.x0;x<=c.x1;x++) if(lb[ym*W+x]===c.id){ if(a<0) a=x; z=x; } if(a<0) return false;
+      let nl=0, nr=0; while(a-1-nl>=0 && F[ym*W+a-1-nl]) nl++; while(z+1+nr<W && F[ym*W+z+1+nr]) nr++; return nl>=sp*.3 && nr>=sp*.3; };
+    const hb=components(Bb,W,H,0,0,W,H,1,true), lb=hb.lab, ids=new Set(hb.filter(c=>c.x0>0&&c.y0>0&&c.x1<W-1&&c.y1<H-1 && c.n<=sp*sp*.6 && (c.x1-c.x0+1)>=sp*.3 && (c.x1-c.x0)<sp*1.0 && ((c.y1-c.y0)<sp*.75 || ((c.y1-c.y0)<sp*.9 && (c.x1-c.x0+1)>=sp*.6 && c.n>=sp*sp*.45 && c.n>=(c.x1-c.x0+1)*(c.y1-c.y0+1)*.65 && oval(c))) && (c.y1-c.y0+1)>=sp*.15).map(c=>c.id));
     /* pero non se, sen liñas, o oco forma parte dun oco pechado grande (o corchete dunha corchea coa plica abaixo, partido por unha liña) */
     const byId={}; hc.forEach(c=>byId[c.id]=c); const bigEnc=new Set(hc.filter(c=>c.x0>0&&c.y0>0&&c.x1<W-1&&c.y1<H-1 && (c.y1-c.y0)>sp*.95).map(c=>c.id));
     const bad=new Set(); if(bigEnc.size) for(let i=0;i<W*H;i++) if(lb[i] && ids.has(lb[i]) && lab[i] && bigEnc.has(lab[i])) bad.add(lb[i]);
