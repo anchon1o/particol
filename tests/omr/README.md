@@ -60,6 +60,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.47: fotos — dúas barras de unión pegadas (grises) e puntillos pegados por restos de liña. f01–f20 notas: foto 83,1 → 84,0 %, fotodura 58,9 → 64,4 %, curva 86,5 → 86,6 %, limpa e escáner idénticas; `-struct` foto 80,0 → 80,9, fotodura 48,1 → 53,7 %; `-key` foto 72,6 → 73,5, fotodura 40,6 → 45,1 %; `-chord1` fotodura 28,0 → 30,1 %; `-ink` tintafoto 81,7 → 82,6 %; bench-sys idéntico. Erro «figura 16→8» deixou de estar entre os máis frecuentes; «puntillo 1→0» nas fotos 13 → 3 (compases con igual número de notas).
 
+0.48: fotos — silencios de branca engordados, corchete pechado lido como cabeza, cabezas duplicadas. f01–f20 notas: foto 84,0 → 92,7 %, fotodura 64,4 → 78,3 %, curva 86,6 → 93,5 %, limpa 95,6 → 95,7, escáner 95,7 → 95,9 %; `-struct` foto 81,6 → 91,8, fotodura 54,7 → 70,0 %; `-key` foto 74,0 → 81,3, fotodura 45,6 → 57,8 %; `-chord1` foto 67,0 → 73,4, fotodura 30,6 → 43,8 %; `-ink` tintafoto 83,4 → 91,6 %; bench-sys idéntico.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir

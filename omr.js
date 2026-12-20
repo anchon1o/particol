@@ -665,6 +665,17 @@ OMR.readStaff = function(A, S, si, hdr){
       if(ev.some(o=>o!==e && o.k==='n' && !gone.has(o) && Math.abs(o.x-e.x)<(e.r-e.l)*.8)){ gone.add(e); ev.filter(o=>o!==e && o.k==='n' && Math.abs(o.x-e.x)<(e.r-e.l)*.8).forEach(o=>{ o.fix='x'; o.conf=Math.min(o.conf,.5); }); return; }
       if(OMR._dbgStrike) OMR._dbgStrike(e,L,R,n,t); e.k='r'; e.fix='x'; e.conf=.5; e.strike=1; e.stemX=e.stem; e.yN=e.y; e.y=(S.top+S.bot)/2; e.stem=e.stem2=null; });   /* a plica e a cabeza impresas seguen na imaxe: stemX/yN para que non se lean como silencio */
     if(gone.size) for(let i=ev.length-1;i>=0;i--) if(gone.has(ev[i])) ev.splice(i,1); }
+  /* 0.47 (fotos): (1) o corchete dunha nota coa plica abaixo pecha un oco ao final da plica e parece unha cabeza (branca) coa
+     mesma plica cara arriba: dúas cabezas unidas pola mesma plica en sentidos opostos (cada punta chega á outra cabeza) → a que
+     non é cabeza é a da punta sen barras nin corchete propio (a de menos tinta); (2) dúas cabezas na mesma altura e columna → unha */
+  if(!OMR._noFlagHead){ const gone=new Set(), N=ev.filter(e=>e.k==='n' && e.stem && !e.hand);
+    N.forEach(e=>{ if(gone.has(e)) return; N.forEach(o=>{ if(o===e || gone.has(o) || gone.has(e) || o.stem.dir===e.stem.dir || o.stem.x<e.l-sp*.3 || o.stem.x>e.r+sp*.3 || e.stem.x<o.l-sp*.3 || e.stem.x>o.r+sp*.3) return;
+      if(Math.min(Math.abs(o.stem.tip-e.y),Math.abs(e.stem.tip-o.y))>sp*1.2 || Math.max(Math.abs(o.stem.tip-e.y),Math.abs(e.stem.tip-o.y))>sp*1.7) return;   /* o corchete alonga a plica */
+      const bad= e.hollow!==o.hollow ? (e.hollow? e : o) : ((e.conf||0)<=(o.conf||0)? e : o); gone.add(bad); }); });
+    /* cabeza sen plica na punta da plica doutra nota con corchete ou barras (o corchete pechado parece unha cabeza) */
+    ev.forEach(e=>{ if(e.k!=='n' || e.stem || e.hand || gone.has(e)) return; if(N.some(o=>!gone.has(o) && o.beams>=1 && Math.abs(o.stem.tip-e.y)<sp*.8 && e.x>=o.stem.x-sp*1.4 && e.x<=o.stem.x+sp*1.4 && Math.abs(o.y-e.y)>sp*2)) gone.add(e); });
+    ev.forEach((e,i)=>{ if(e.k!=='n' || gone.has(e)) return; ev.slice(i+1).forEach(o=>{ if(o.k==='n' && !gone.has(o) && o.pos===e.pos && Math.abs(o.x-e.x)<sp*.6 && !o.hand && !e.hand) gone.add((o.conf||0)>(e.conf||0)? e : o); }); });
+    if(gone.size) for(let i=ev.length-1;i>=0;i--) if(gone.has(ev[i])) ev.splice(i,1); }
   // alteracións: compoñente á esquerda dunha cabeza
   ev.forEach(e=>{ const comps=components(s,w,h,e.l-sp*2.6,e.y-sp*2.6,e.l+sp*.2,e.y+sp*2.6,Math.round(sp*sp*.12));
     const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
@@ -707,7 +718,7 @@ OMR.readStaff = function(A, S, si, hdr){
       const dw=(c.x1-x)/sp, mw=(x-c.x0)/sp;
       if(x>0 && mn<=Math.max(2,sp*.2) && rb-rt+1<=sp*.8 && dw>=.3 && dw<=.95 && mw<=1.3 && mw>=.5){ x--; let n=0, t=1e9, b=-1; for(let y=c.y0;y<=c.y1;y++) for(let xx=c.x0;xx<=x;xx++) if(s[y*w+xx]){ n++; if(y<t) t=y; if(y>b) b=y; }
         c={x0:c.x0, x1:x, y0:t, y1:b, n}; cw=mw; ch=(b-t+1)/sp; dense=n/((x-c.x0+1)*(b-t+1)); dotM=1; cx=(c.x0+c.x1)/2; } }
-    if(ch<=.75 && cw>=.8 && cw<=1.6 && dense>.6){ const mid=(c.y0+c.y1)/2; dur = mid < S.top+sp*1.5 ? 'w' : 'h'; }
+    if(cw>=.8 && cw<=1.6 && ((ch<=.75 && dense>.6) || (!OMR._noRestH && ch<=.92 && dense>.88))){   /* 0.47: nas fotos o bloque engorda co desenfoque e a liña (rectángulo case cheo; unha cabeza é ovalada) */ const mid=(c.y0+c.y1)/2; dur = mid < S.top+sp*1.5 ? 'w' : 'h'; }
     else if(ch>=2.2 && ch<=3.6 && cw<=1.4){ // negra ou semicorchea
       /* semicorchea: diagonal recta (o bordo esquerdo avanza sempre cara á esquerda na metade inferior); negra: zigzag */
       const F=[]; for(let y=Math.round(c.y0+(c.y1-c.y0)*.4);y<=c.y1;y+=Math.max(1,Math.round(sp/6))){ let f=-1; for(let x=c.x1;x>=c.x0;x--) if(s[y*w+x]){ f=x; break; } if(f>=0) F.push(f); }   /* bordo dereito */
