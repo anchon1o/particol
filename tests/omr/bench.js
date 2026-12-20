@@ -30,12 +30,12 @@ for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.sp
   const nm=Math.min(P.length, truth.measures.length);
   for(let m=0;m<truth.measures.length;m++){ const a=truth.measures[m].map(tok), b=(P[m]||[]).map(tokP); ed+=edit(a,b); len+=a.length;
     truth.measures[m].forEach((n,i)=>{ const q=(P[m]||[])[i]; if(!q) return; if(!n.r){ pitchN++; if(!q.rest && q.step===n.s && q.oct===n.o) pitchOk++; } if(q.dur===n.d && (q.dots||0)===n.dt && !!q.rest===!!n.r) durOk++; }); }
-  for(let m=0;m<truth.measures.length;m++){ const a=truth.measures[m], b=P[m]||[]; align(a,b).forEach(([i,j])=>{ if(j<0){ err(a[i].r?'falta silencio '+a[i].d:'falta nota '+a[i].d); if(process.env.WHERE && !a[i].r) console.log('   falta',f,'c.'+(m+1),'nota',i+1,a[i].s+a[i].o,a[i].d); return; } if(i<0){ err(b[j].rest?'sobra silencio '+b[j].dur:'sobra nota '+b[j].dur); if(process.env.WHERE) console.log('   sobra',f,'c.'+(m+1),'pos',j+1,b[j].rest?'r'+b[j].dur:b[j].step+b[j].oct); return; }
+  for(let m=0;m<truth.measures.length;m++){ const a=truth.measures[m], b=P[m]||[]; align(a,b).forEach(([i,j])=>{ if(j<0){ err(a[i].r?'falta silencio '+a[i].d:'falta nota '+a[i].d); if(process.env.WHERE) console.log('   falta',f,'c.'+(m+1),'nota',i+1,a[i].r?'r':a[i].s+a[i].o,a[i].d); return; } if(i<0){ err(b[j].rest?'sobra silencio '+b[j].dur:'sobra nota '+b[j].dur); if(process.env.WHERE) console.log('   sobra',f,'c.'+(m+1),'pos',j+1,b[j].rest?'r'+b[j].dur:b[j].step+b[j].oct); return; }
     const x=a[i], y=b[j]; if(!!x.r!==!!y.rest){ err(x.r?'silencio lido como nota':'nota lida como silencio'); return; }
     if(x.r){ if(x.d!==y.dur){ err('silencio '+x.d+' lido '+y.dur); if(process.env.WHERE) console.log('   silencio',f,'c.'+(m+1),'pos',j+1,x.d,'→',y.dur); } if((x.dt||0)!==(y.dots||0)) err('puntillo de silencio'); return; }
     if(x.s!==y.step||x.o!==y.oct){ const dd=(y.oct*7+'cdefgab'.indexOf(y.step))-(x.o*7+'cdefgab'.indexOf(x.s)); err('altura '+(dd>0?'+':'')+dd); }
     if((x.a||'')!==(y.acc||'')){ err('alteración '+(x.a||'·')+'→'+(y.acc||'·')); if(process.env.WHERE) console.log('   alteración',f,'c.'+(m+1),'nota',j+1,x.s+x.o,(x.a||'·')+'→'+(y.acc||'·')); }
-    if(x.d!==y.dur) err('figura '+x.d+'→'+y.dur); if((x.dt||0)!==(y.dots||0)){ err('puntillo '+(x.dt||0)+'→'+(y.dots||0)); if(process.env.WHERE) console.log('   puntillo',f,'c.'+(m+1),'nota',j+1,y.step+y.oct,y.dur); } }); }
+    if(x.d!==y.dur) err('figura '+x.d+'→'+y.dur); if((x.dt||0)!==(y.dots||0)){ err('puntillo '+(x.dt||0)+'→'+(y.dots||0)); if(process.env.WHERE) console.log('   puntillo',f,'c.'+(m+1),'nota',j+1,y.step+y.oct,y.dur,(x.dt||0)+'→'+(y.dots||0)); } }); }
   /* acordes (0.37): as notas do acorde (todas as alturas) lidas iguais; e notas soltas lidas como acorde */
   if(truth.measures.some(M=>M.some(n=>n.ch))) for(let m=0;m<truth.measures.length;m++){ const a=truth.measures[m], b=P[m]||[];
     align(a,b).forEach(([i,j])=>{ if(i<0||j<0||a[i].r) return; const x=a[i], y=b[j]; if(y.rest) return;
@@ -50,7 +50,7 @@ for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.sp
   if(truth.times){ const want=JSON.stringify(truth.times.map(([m,n,d])=>[m,n,d])), got=JSON.stringify(Object.entries(T.times||{}).map(([m,t])=>[+m,t[0],t[1]]));
     chOk=want===got; add(kind+' cambios',chOk?1:0,1); }
   if(truth.reps){ const want=truth.reps.map((r,m)=>r?m+r:'').filter(Boolean).join(','), got=Object.entries(T.reps||{}).map(([m,r])=>m+r).join(',');
-    add(kind+' repeticións',want===got?1:0,1); chOk=chOk&&want===got; }
+    add(kind+' repeticións',want===got?1:0,1); chOk=chOk&&want===got; if(process.env.WHERE && want!==got) console.log('   repeticións',f,'ben:',want,'lido:',got); }
   if(!truth.keys || !truth.keys.length){ const n=Object.keys(T.keys||{}).length; add(kind+' sen cambio de armadura falso',n?0:1,1); if(process.env.WHERE && n) console.log('   armadura falsa',f,JSON.stringify(T.keys)); }
   if(truth.keys){ const want=truth.keys.map(([m,k])=>m+':'+KEYF[k]).join(','), got=Object.entries(T.keys||{}).map(([m,k])=>m+':'+k).join(',');
     add(kind+' armaduras',want===got?1:0,1); chOk=chOk&&want===got; if(process.env.WHERE && want!==got) console.log('   armaduras',f,'ben:',want,'lido:',got); }
