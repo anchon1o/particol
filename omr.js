@@ -331,6 +331,21 @@ OMR.analyze = function(gray, opt){
 const DIA0 = {treble:30, treble8:30, bass:18, alto:24, tenor:22, 'french':32, soprano:28, mezzo:26, baritone:20, percussion:30}; // índice diatónico da liña inferior
 const STEPS='cdefgab';
 
+/* 0.45: ¿cabeza oca na imaxe en grises? (centro − aro)/(papel − aro) > 0,15. Nas probas: negras ≤ 0,04; brancas cheas ao binarizar 0,1–0,7 */
+function grayHollow(A, c, sp){
+  const G=A.g&&A.g.data, W=A.w, H=A.h; if(!G || sp<6) return false;
+  const cx=Math.round((c.l+c.r)/2), cy=Math.round(c.t!=null&&c.b!=null&&c.b-c.t<sp*1.4? (c.t+c.b)/2 : c.y), R=Math.ceil(sp*2.2);
+  if(cx-R<0 || cy-R<0 || cx+R>=W || cy+R>=H) return false;
+  const gv=(x,y)=>G[y*W+x];
+  let mnL=255, mnR=255; for(let dx=1;dx<=sp*.7;dx++){ mnL=Math.min(mnL,gv(cx-dx,cy)); mnR=Math.min(mnR,gv(cx+dx,cy)); }
+  const ring=Math.max(mnL,mnR), a=[]; for(let dy=-2*sp;dy<=2*sp;dy+=2) for(let dx=-2*sp;dx<=2*sp;dx+=2) a.push(gv(cx+Math.round(dx),cy+Math.round(dy)));
+  a.sort((p,q)=>p-q); const paper=a[Math.floor(a.length*.9)];
+  if(paper-ring<40) return false;
+  /* a liña do pentagrama pode pasar polo centro: probar ±¼ espazo, pero só puntos pechados por tinta escura enriba e embaixo (non o bordo da cabeza) */
+  const dark=ring+(paper-ring)*.3, enc=(y,dir)=>{ for(let k=1;k<=sp*.6;k++) if(gv(cx,y+dir*k)<=dark) return true; return false; };
+  let cen=0; for(let dy=-Math.round(sp*.25);dy<=Math.round(sp*.25);dy++){ const y=cy+dy, v=(gv(cx-1,y)+gv(cx,y)+gv(cx+1,y))/3; if(v>cen && enc(y,-1) && enc(y,1)) cen=v; }
+  return (cen-ring)/(paper-ring+1) > .15; }
+
 function headCandidates(A, S){
   const {s,w,h,d}=A, sp=S.sp, hw=Math.round(sp*1.0), hh=Math.round(sp*0.62);
   const y0=Math.max(0,Math.round(S.top-sp*5)), y1=Math.min(h,Math.round(S.bot+sp*5)), x0=S.x0, x1=S.x1;
@@ -577,6 +592,8 @@ OMR.readStaff = function(A, S, si, hdr){
       const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w) continue; cnt.push(bands(s,w,x,ya,yb,th)); }
       return Math.min(3, Math.max(0,...cnt)); };
     let beams=stem? beamsOf(stem) : 0;
+    /* branca que a binarización enche (fotos borrosas): o centro da cabeza, na imaxe en grises, segue sendo moito máis claro ca o aro */
+    if(stem && !beams && !c.hollow && !c.hand && grayHollow(A,c,sp)) c.hollow=true;
     let dur = c.hollow ? (stem?'h':'w') : (['q','8','16','32'][beams]||'32');
     /* cabeza compartida por dúas voces: plica cara arriba e outra cara abaixo */
     let stem2=null, dur2=null;

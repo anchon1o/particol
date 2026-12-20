@@ -54,6 +54,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.44: silencios lidos como notas (0f). Cabeza chea sen plica e sen acorde → fóra antes de buscar silencios; silencio co puntillo pegado → partido pola columna con menos tinta. f01–f20 notas: foto 79,1 → 81,6 %, curva 81,0 → 82,2 %, fotodura 46,8 → 47,8 %, limpa e escáner idénticas; `-struct` limpa 94,0 → 95,3, escáner 94,6 → 96,3, foto 72,8 → 76,6 %; `-key` foto 68,4 → 71,9 %; `-chord1` escáner +1 nota, foto 58,1 → 59,3 %, limpa idéntica; `-ink` tintafoto 73,4 → 75,9 %; `-lapis` lapisfoto 71,0 → 73,8 %; `-tach` (INK=read) tachfoto 72,7 → 75,1 %; bench-sys `-sys` idéntico, `-sysf` foto 91,6 → 92,3 %, curva 94,7 → 95,6 %.
 
+0.45: brancas lidas como negras nas fotos (`grayHollow`, imaxe en grises). f01–f20 notas: foto 76,9 → 78,6 %, fotodura 56,0 → 58,7 %, curva 85,7 → 85,9 %, limpa e escáner idénticas (erro «figura h→q» 57 → < 9); `-struct` foto 76,6 → 78,7 %, fotodura 36,1 → 38,8 %; `-key` foto 66,8 → 68,7 %; `-chord1` foto 59,1 → 61,6 %, curva 75,7 → 76,9 %; `-ink` tintafoto 81,2 → 82,9 %. (Ollo: as porcentaxes base desta execución saen algo distintas das anteriores porque as fotos de proba rexenéranse.)
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir
