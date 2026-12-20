@@ -50,6 +50,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.42: pentagramas curtos e liñas xunto ao lombo. bench-sys: notas bit 91,8 → 94,8 %, compases 78 → 100 %. f01–f20 curva notas 76,6 → 80,9 %, fotodura 53,4 → 54,0 %; `-chord1` escáner compases 70 → 100 %, notas 89,6 → 92,3 %; `-key` curva notas 44,7 → 53,2 %; `-lapis` igual (lapis: 1 compás máis con anotación falsa), `-ink` (omitir e ler) e `-struct` idénticas. Anotacións falsas nas curvas (contadas coas zonas de `inkGray`): f01–f20 17 → 1, `-chord1` 9 → 4.
 
+0.43: voz e piano en foto. `PHOTO=1 node make-sys.js 9 fixtures-sysp` engade `foto` e `curva`; `PHOTO=1 FADE='#b0b0b0' node make-sys.js 9 fixtures-sysf` debuxa ademais a raia inicial en gris claro (esvaída). bench-sys: sysf claves 33 → 100 %, notas limpa 72,5 → 98,4 %, foto 22,2 → 92,0 %, curva 66,8 → 93,9 %; sysp foto compases 88,9 → 100 %, notas 77,9 → 90,6 %; fixtures-sys bit 94,6 → 95,8 %. f01–f20 (curva 81,0 → 81,2 %), `-struct`, `-chord1`, `-lapis`, `-ink` idénticas.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir

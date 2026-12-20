@@ -427,9 +427,12 @@ function classifyHeader(A, S, xEnd){
   const ov=(a,b)=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)+1, nar=(a,b)=>Math.min(a.x1-a.x0,b.x1-b.x0)+1;
   const frag=(c,z)=>(c.y1-c.y0)<sp*1.5 && (c.x1-c.x0)<sp*.9 && c.x0-z.x1<=sp*.35 && c.x0>z.x0 && c.y0<=z.y1 && c.y1>=z.y0;   /* anaco dun símbolo partido ao borrar unha liña */
   const G=[]; comps.forEach(c=>{ const g=G.find(z=>ov(c,z)>=nar(c,z)*.5 || (z===G.find(q=>(q.x1-q.x0)>sp*.45) /* clave partida ao borrar liñas */ && ov(c,z)>=1 && c.y0<=z.y1 && c.y1>=z.y0 && (z.y1-z.y0)>=sp*2.5) || (small(c) && c.x0-z.x1<sp*.5 && c.x0>z.x0) || frag(c,z)); if(g){ g.x0=Math.min(g.x0,c.x0); g.x1=Math.max(g.x1,c.x1); g.y0=Math.min(g.y0,c.y0); g.y1=Math.max(g.y1,c.y1); g.n+=c.n; g.parts.push(c); } else G.push(Object.assign({parts:[c]},c)); });
-  while(G.length && (((G[0].x1-G[0].x0)<=sp*.45 && (G[0].y1-G[0].y0)>=sp*3.5) || ((G[0].x1-G[0].x0)<=sp*.2 && (G[0].y1-G[0].y0)>=sp*1.2))) G.shift();   // raia de comezo do sistema (ou un anaco dela, se a imaxe está torta)
+  /* raia de comezo do sistema (ou un anaco dela, se a imaxe está torta); 0k: punta da chave do piano cortada no bordo do pentagrama (estreita, sae por riba ou por baixo e non cobre o pentagrama: a barra grosa da clave de do si) */
+  const brTip=g=>(g.x1-g.x0)<=sp*.55 && g.x0<S.x0+sp*1.2 && (g.y1>S.bot+sp*.6 || g.y0<S.top-sp*.6) && ((g.y0>S.top+sp*.5 || g.y1<S.bot-sp*.5) || (g.y1-g.y0)>=sp*4.8 /* raia esvaída + chave, máis alta ca unha clave de do */);
+  while(G.length && (((G[0].x1-G[0].x0)<=sp*.45 && (G[0].y1-G[0].y0)>=sp*3.5) || ((G[0].x1-G[0].x0)<=sp*.2 && (G[0].y1-G[0].y0)>=sp*1.2) || brTip(G[0]))) G.shift();
   /* clave partida en anacos que se solapan en horizontal (a de fa, ao borrar as liñas): xuntalos */
-  while(G.length>1 && Math.min(G[0].x1,G[1].x1)-Math.max(G[0].x0,G[1].x0)>=0 && Math.max(G[0].x1,G[1].x1)-Math.min(G[0].x0,G[1].x0)<=sp*2.7){ const a=G[0], c=G.splice(1,1)[0];
+  /* (0k) nas fotos borrosas a clave engorda: se o primeiro anaco é estreito (o brazo de arriba da de fa), admítese algo máis de ancho */
+  while(G.length>1 && Math.min(G[0].x1,G[1].x1)-Math.max(G[0].x0,G[1].x0)>=0 && Math.max(G[0].x1,G[1].x1)-Math.min(G[0].x0,G[1].x0)<=sp*((G[0].x1-G[0].x0)<sp*1.2 && (G[0].y1-G[0].y0)<sp*2.2 ? 3.1 : 2.7)){ const a=G[0], c=G.splice(1,1)[0];
     a.x0=Math.min(a.x0,c.x0); a.x1=Math.max(a.x1,c.x1); a.y0=Math.min(a.y0,c.y0); a.y1=Math.max(a.y1,c.y1); a.n+=c.n; a.parts.push(...c.parts); }
   /* clave de do: a barra grosa e o resto (barra fina e curvas) saen separados → xuntalos, se non, o resto parece o compás */
   if(G.length>1){ const a=G[0], c=G[1], tall=z=>(z.y1-z.y0)>=sp*3.4;
