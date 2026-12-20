@@ -630,15 +630,35 @@ OMR.readStaff = function(A, S, si, hdr){
       for(let y=Math.max(c.y0,yb0);y<=yb1;y++) for(let x=S1.x+1;x<=c.x1;x++) if(s[y*w+x]) far=Math.max(far,x-S1.x);
       if(far>=sp*.4) e.acc='b'; else return; }
     e.accBox=c; });
+  /* 0.44: unha cabeza chea sen plica nin acorde ao que unirse (ver 0.37 máis abaixo) non é unha negra: nas fotos borrosas o
+     punto do silencio de corchea parece unha cabeza (o trazo inclinado non dá plica); se ten outra cabeza na súa columna
+     é un acorde coa plica perdida e queda. Quítase antes de buscar os silencios,
+     para que o compoñente se poida ler como silencio */
+  if(!OMR._keepNoStem){ const withS=ev.filter(e=>e.k==='n' && e.stem);
+    for(let i=ev.length-1;i>=0;i--){ const e=ev[i]; if(e.k!=='n' || e.stem || e.hollow || e.hand || e.fix || e.strike) continue; const hw=e.r-e.l;
+      const partner=withS.some(t=>{ if(t.hollow) return false; const dx=Math.abs(e.x-t.x), dy=e.y-t.y, second=Math.abs(e.pos-t.pos)===1;
+        if(dx>hw*1.35 || Math.abs(dy)>sp*3.6) return false; if(dx>hw*.45 && !second) return false; return second || (t.stem.dir>0? dy>0 : dy<0); });
+      const pair=ev.some(t=>t!==e && t.k==='n' && !t.hollow && Math.abs(e.x-t.x)<=hw*1.35 && Math.abs(e.y-t.y)<=sp*3.6 && Math.abs(e.y-t.y)>=sp*.35);   /* acorde coa plica perdida enteira: as cabezas van xuntas */
+      if(!partner && !pair) ev.splice(i,1); } }
   // silencios: compoñentes restantes dentro do pentagrama
   const used=(x0,x1,y0,y1)=>ev.some(e=>x1>=e.l-sp*.3 && x0<=e.r+sp*.3) ;
   const rc=components(s,w,h,startX,S.top-sp*.6,S.x1,S.bot+sp*.6,Math.round(sp*sp*.2)).filter(c=>!BL.some(g=>c.x1>=g.x0-1&&c.x0<=g.x1+1) && !inKey(c));
-  rc.forEach(c=>{ const cw=(c.x1-c.x0+1)/sp, ch=(c.y1-c.y0+1)/sp, cx=(c.x0+c.x1)/2;
+  rc.forEach(c=>{ let cw=(c.x1-c.x0+1)/sp, ch=(c.y1-c.y0+1)/sp, cx=(c.x0+c.x1)/2; if(OMR._dbgRest) OMR._dbgRest(c,cw,ch,ev);
     if(ev.some(e=>(e.accBox && c.x0<=e.accBox.x1 && c.x1>=e.accBox.x0 && c.y0<=e.accBox.y1 && c.y1>=e.accBox.y0) || (c.x1>=e.l-sp*.2 && c.x0<=e.r+sp*.2 && c.y1>=(e.yN??e.y)-sp*.6 && c.y0<=(e.yN??e.y)+sp*.6))) return;
     if(ev.some(e=>{ const st=e.stem||e.stemX, ey=e.yN??e.y; return st && c.x0<=st.x+sp*1.1 && c.x1>=st.x-sp*1.1 && c.y0<=Math.max(st.tip,ey)+sp*.4 && c.y1>=Math.min(st.tip,ey)-sp*.4; })) return;
     if(ev.some(e=>e.k==='n' && Math.abs(cx-e.r-sp*.6)<sp*.8 && cw<.7 && ch<.7)) return;   // puntillos
     if(ev.some(e=>e.k==='n' && c.x0<=e.r && c.x1>=e.l && e.y<c.y0) && ev.some(e=>e.k==='n' && c.x0<=e.r && c.x1>=e.l && e.y>c.y1)) return;   /* entre dúas cabezas do mesmo acorde: non é silencio */
-    let dur=null, dense=c.n/((c.x1-c.x0+1)*(c.y1-c.y0+1));
+    let dur=null, dense=c.n/((c.x1-c.x0+1)*(c.y1-c.y0+1)), dotM=0;
+    /* 0.44: nas fotos borrosas o puntillo do silencio pégase ao silencio (compoñente ancho; ás veces por un resto de liña):
+       córtase pola columna con menos tinta; se a parte da dereita é baixa (≤ 0,8 espazos) e de 0,3–0,95 espazos de ancho,
+       é o puntillo e o resto lese como silencio */
+    if(!OMR._noRestDot && ch>=1.3 && ch<=3.6 && cw>1.3 && cw<=2.5){ let x=-1, mn=1e9;
+      const cnt=xx=>{ let n=0; for(let y=c.y0;y<=c.y1;y++) if(s[y*w+xx]) n++; return n; };
+      for(let xx=Math.round(c.x0+sp*.6);xx<=Math.round(c.x1-sp*.25);xx++){ const n=cnt(xx); if(n<mn){ mn=n; x=xx; } }
+      let rt=1e9, rb=-1; if(x>0) for(let y=c.y0;y<=c.y1;y++) for(let xx=x+1;xx<=c.x1;xx++) if(s[y*w+xx]){ if(y<rt) rt=y; if(y>rb) rb=y; }
+      const dw=(c.x1-x)/sp, mw=(x-c.x0)/sp;
+      if(x>0 && mn<=Math.max(2,sp*.2) && rb-rt+1<=sp*.8 && dw>=.3 && dw<=.95 && mw<=1.3 && mw>=.5){ x--; let n=0, t=1e9, b=-1; for(let y=c.y0;y<=c.y1;y++) for(let xx=c.x0;xx<=x;xx++) if(s[y*w+xx]){ n++; if(y<t) t=y; if(y>b) b=y; }
+        c={x0:c.x0, x1:x, y0:t, y1:b, n}; cw=mw; ch=(b-t+1)/sp; dense=n/((x-c.x0+1)*(b-t+1)); dotM=1; cx=(c.x0+c.x1)/2; } }
     if(ch<=.75 && cw>=.8 && cw<=1.6 && dense>.6){ const mid=(c.y0+c.y1)/2; dur = mid < S.top+sp*1.5 ? 'w' : 'h'; }
     else if(ch>=2.2 && ch<=3.6 && cw<=1.4){ // negra ou semicorchea
       /* semicorchea: diagonal recta (o bordo esquerdo avanza sempre cara á esquerda na metade inferior); negra: zigzag */
@@ -648,7 +668,7 @@ OMR.readStaff = function(A, S, si, hdr){
     else if(ch>=1.3 && ch<2.2 && cw<=1.3) dur='8';
     if(!dur) return;
     // puntillo do silencio
-    let dot=isDot(c.x1, (c.y0+c.y1)/2, true)?1:0;
+    let dot=dotM||isDot(c.x1, (c.y0+c.y1)/2, true)?1:0;
     ev.push({k:'r', x:cx, l:c.x0, r:c.x1, y:(c.y0+c.y1)/2, dur, dots:dot, conf:.8}); });
   /* 0.37: acordes con plica incompleta (tinta perdida entre cabezas) e segundas (a cabeza desprazada ten a plica no outro
      lado). Unha cabeza sen plica, na columna dunha cabeza con plica (ou desprazada medio ancho e a unha segunda dela), no lado
