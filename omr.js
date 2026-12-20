@@ -435,6 +435,19 @@ function vRun(s,w,h,xa,xb,y,dir){ let best=0, by=y;
   return {len:best, tip:by}; }
 
 /* conta bandas negras (barras ou corchetes) cruzando unha columna nun intervalo vertical */
+/* 0.47: barras de unión nas fotos: dúas barras pegadas ao binarizar (unha banda grosa) cóntanse como dúas se, na imaxe en grises,
+   hai unha franxa máis clara no medio (o oco entre as barras) */
+function bandsG(A,s,w,x,ya,yb,minTh,sp){ const G=A.g&&A.g.data; let n=bands(s,w,x,ya,yb,minTh); if(!G || OMR._noGrayBeams || sp<8) return n;
+  const a=Math.round(Math.min(ya,yb)), z=Math.round(Math.max(ya,yb)), X=Math.round(x); if(X<1||X>=w-1) return n;
+  const gv=y=>(G[y*w+X-1]+G[y*w+X]+G[y*w+X+1])/3; const all=[]; for(let y=Math.max(0,a-Math.round(sp));y<=z+sp && (y+1)*w<G.length;y++) all.push(gv(y)); all.sort((p,q)=>p-q); const paper=all[Math.floor(all.length*.9)];
+  let run=0, y0=a, extra=0;
+  const chk=(r0,r1)=>{ const L=r1-r0+1; if(L<sp*1.05 || L>sp*1.7 || Math.min(Math.abs(r0-ya),Math.abs(r1-ya))>sp*.5) return;   /* as barras de unión empezan na punta da plica (un corchete non) */ let mx=0, my=-1; for(let y=r0+Math.round(L*.3);y<=r1-Math.round(L*.3);y++){ const v=gv(y); if(v>mx){ mx=v; my=y; } } if(my<0) return;
+    let m1=255, m2=255; for(let y=r0;y<my;y++) m1=Math.min(m1,gv(y)); for(let y=my+1;y<=r1;y++) m2=Math.min(m2,gv(y)); const mn=Math.max(m1,m2), lo=Math.min(m1,m2);
+    if(paper-mn>=40 && (mx-mn)/(paper-mn)>.18 && mn-lo<(paper-lo)*.3) extra++; };   /* as dúas barras escuras por igual (unha barra inclinada deixa un bordo gris) */
+  for(let y=a;y<=z;y++){ if(s[y*w+X]){ if(!run) y0=y; run++; } else { if(run>=minTh) chk(y0,y-1); run=0; } } 
+  if(run>=minTh){ const dir=yb>ya?1:-1; let e=z, b0=y0; if(dir>0){ while(e+1<z+sp*2 && (e+2)*w<s.length && s[(e+1)*w+X]) e++; } else { while(b0-1>a-sp*2 && b0>1 && s[(b0-1)*w+X]) b0--; }
+    if(e-b0+1<=sp*1.7) chk(b0,e); }
+  return n+extra; }   /* unha banda que chega ao final da xanela: mírase enteira (se segue moito máis é un trazo vertical: plica, barra de compás) */
 function bands(s,w,x,ya,yb,minTh){ let n=0, run=0; const a=Math.round(Math.min(ya,yb)), z=Math.round(Math.max(ya,yb));
   for(let y=a;y<=z;y++){ if(s[y*w+Math.round(x)]) run++; else { if(run>=minTh) n++; run=0; } } if(run>=minTh) n++; return n; }
 
@@ -529,10 +542,19 @@ OMR.readStaff = function(A, S, si, hdr){
   hdr = hdr || classifyHeader(A,S, S.x0+sp*14);
   /* puntillo: punto redondo, enteiro dentro da zona á dereita (non un anaco doutro símbolo) */
   const isDot=(xr, yc, rest)=>{ const X0=xr+sp*.15, X1=xr+sp*(rest?1.2:1.4), Y0=yc-sp*(rest?1.4:.85), Y1=yc+sp*(rest?.6:.6);
-    const cs=components(s,w,h,X0-sp*.6,Y0-sp*.6,X1+sp*.6,Y1+sp*.6,2);
-    return cs.some(k=>{ const kw=k.x1-k.x0+1, kh=k.y1-k.y0+1; if(!(k.x0>=X0 && k.x1<=X1 && k.y0>=Y0 && k.y1<=Y1 && kw>=sp*.28 && kh>=sp*.28 && kh<=sp*.62)) return false;
+    const ok=k=>{ const kw=k.x1-k.x0+1, kh=k.y1-k.y0+1; if(!(k.x0>=X0 && k.x1<=X1 && k.y0>=Y0 && k.y1<=Y1 && kw>=sp*.28 && kh>=sp*.28 && kh<=sp*.62)) return false;
       if(kw<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && k.n>=kw*kh*.55) return true;
-      return kw<=sp*.8 && kh>=sp*.36 && kw/kh<1.9 && k.n>=kw*kh*.45 && k.n>=sp*sp*.12; }); };   /* puntillo co arranque fino dunha ligadura pegado */
+      return kw<=sp*.8 && kh>=sp*.36 && kw/kh<1.9 && k.n>=kw*kh*.45 && k.n>=sp*sp*.12; };   /* puntillo co arranque fino dunha ligadura pegado */
+    if(components(s,w,h,X0-sp*.6,Y0-sp*.6,X1+sp*.6,Y1+sp*.6,2).some(ok)) return true;
+    if(rest || OMR._noDotFix) return false;
+    /* 0.47 (fotos): o puntillo pegado á cabeza por un resto fino de liña (1–2 filas) → quitar os trazos horizontais finos
+       (carreira vertical curta) e volver mirar; e un pouco máis arriba (nota nunha liña: o puntillo vai no espazo de enriba) */
+    const ax=Math.max(0,Math.round(X0-sp*.6)), ay=Math.max(0,Math.round(yc-sp*1.6)), bx=Math.min(w,Math.round(X1+sp*.6)), by=Math.min(h,Math.round(Y1+sp*.6)), LW=bx-ax, LH=by-ay; if(LW<2||LH<2) return false;
+    const L=new Uint8Array(LW*LH), mr=Math.max(3,Math.round(sp*.2));
+    for(let x=0;x<LW;x++){ let y=0; while(y<LH){ if(!s[(y+ay)*w+x+ax]){ y++; continue; } let z=y; while(z<LH && s[(z+ay)*w+x+ax]) z++; if(z-y>=mr) for(let k=y;k<z;k++) L[k*LW+x]=1; y=z; } }
+    const Y0b=yc-sp*1.0;
+    return components(L,LW,LH,0,0,LW,LH,2).some(k=>{ const g={x0:k.x0+ax,x1:k.x1+ax,y0:k.y0+ay,y1:k.y1+ay,n:k.n}, kw=g.x1-g.x0+1, kh=g.y1-g.y0+1;
+      return g.x0>=X0 && g.x1<=X1 && g.y0>=Y0b && g.y1<=Y1 && kw>=sp*.3 && kh>=sp*.3 && kw<=sp*.62 && kh<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && g.n>=kw*kh*.6; }); };
   const clef=hdr.clef; let startX=hdr.timeEnd+sp*.4;
   // cabezas
   let heads=(A.hand ? handHeads(A,S) : headCandidates(A,S)).filter(c=>c.x>startX);
@@ -598,7 +620,7 @@ OMR.readStaff = function(A, S, si, hdr){
         else if(dn.len>=sp*1.9 && lu2<sh && rd<sh && (up.len<sh || dn.len>=sp*2.2)) stem={dir:-1, x:c.l, tip:dn.tip, len:dn.len}; else return; } }   /* redonda: cabeza máis ancha; un oco estreito sen plica é dunha alteración */
     const beamsOf=st=>{ // bandas preto da punta, aos dous lados da plica
       const tip=st.tip, toward=st.dir>0? 1:-1, ya=tip, yb=tip+toward*Math.min(st.len-sp*.8, sp*2.6), th=Math.max(2,Math.round(sp*.28));
-      const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w) continue; cnt.push(bands(s,w,x,ya,yb,th)); }
+      const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w) continue; cnt.push(bandsG(A,s,w,x,ya,yb,th,sp)); }
       return Math.min(3, Math.max(0,...cnt)); };
     let beams=stem? beamsOf(stem) : 0;
     /* branca que a binarización enche (fotos borrosas): o centro da cabeza, na imaxe en grises, segue sendo moito máis claro ca o aro */
