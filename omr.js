@@ -484,7 +484,7 @@ function classifyHeader(A, S, xEnd){
       .find(c=>c.y0>S.bot+sp*.9 && c.y1<S.bot+sp*3.8-2 /* non a clave do pentagrama de abaixo (piano) */ && c.y0>c0.y1 /* nin a bóla da propia clave partida (1 bit) */ && (c.y1-c.y0)>=sp*.45 && (c.y1-c.y0)<=sp*1.4 && (c.x1-c.x0)>=sp*.3 && (c.x1-c.x0)<=sp*1.1 && Math.abs((c.x0+c.x1)/2-cx)<sp*.8);
     if(e8) clef='treble8'; }
   // armadura: compoñentes despois da clave, altos e estreitos
-  let fifths=0, i=1, sharp=0, flat=0, endX=c0.x1, pos0=0, exp0=0;
+  let fifths=0, i=1, sharp=0, flat=0, endX=c0.x1, pos0=0, exp0=0; const accX=[];
   for(;i<G.length;i++){ let c=G[i], hh=(c.y1-c.y0)/sp, ww=(c.x1-c.x0)/sp;
     /* dúas alteracións que se tocan (escaneado con tinta corrida): partir pola columna con menos tinta */
     if(hh>=1.8 && hh<=5.2 && ww>1.3 && ww<2.8){ let bx=-1, bn=1e9; for(let x=Math.round(c.x0+(c.x1-c.x0)*.3);x<=Math.round(c.x0+(c.x1-c.x0)*.7);x++){ let n=0; for(let y=c.y0;y<=c.y1;y++) if(s[y*w+x]) n++; if(n<bn){ bn=n; bx=x; } }
@@ -504,7 +504,7 @@ function classifyHeader(A, S, xEnd){
     /* a primeira pode ir algo desprazada (o centro do glifo depende da fonte): as seguintes compáranse tamén co salto desde ela */
     if(exp==null || (k>0 && Math.abs(pos-(exp+off))>1.6 && Math.abs((pos-pos0)-(exp-exp0))>1.2)) break;
     if(k===0){ pos0=pos; exp0=exp; }
-    if(isSharp) sharp++; else flat++; endX=c.x1; }
+    if(isSharp) sharp++; else flat++; endX=c.x1; accX.push(c.x1); }
   fifths = sharp>=flat ? sharp : -flat;
   // compás: dúas pezas apiladas no centro do pentagrama
   let time=null, timeEnd=endX;
@@ -526,7 +526,7 @@ function classifyHeader(A, S, xEnd){
       let sy=readSym(A,S,c); if(!sy && c!==t){ c=t; sy=readSym(A,S,t); }
       if(sy){ time={x0:c.x0,x1:c.x1,parts:c.parts,sym:sy}; timeEnd=c.x1; } } }
   if(OMR._dbgHdr) OMR._dbgHdr(G);
-  return {clef, fifths, time, timeEnd, clefBox:c0}; }
+  return {clef, fifths, time, timeEnd, clefBox:c0, accX}; }
 
 function barlines(A, S){
   const {s,b,w,h}=A, sp=S.sp, out=[]; const ya=Math.round(S.top+1), yb=Math.round(S.bot-1);
@@ -678,12 +678,25 @@ OMR.readStaff = function(A, S, si, hdr){
     if(gone.size) for(let i=ev.length-1;i>=0;i--) if(gone.has(ev[i])) ev.splice(i,1); }
   // alteracións: compoñente á esquerda dunha cabeza
   ev.forEach(e=>{ const comps=components(s,w,h,e.l-sp*2.6,e.y-sp*2.6,e.l+sp*.2,e.y+sp*2.6,Math.round(sp*sp*.12));
-    const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
+    if(OMR._dbgAccC) OMR._dbgAccC(e,comps,hdr);
+    /* 0.48: alteración partida ao borrar unha liña (a barriga do bemol solta da súa raia; os dous trazos dun sostido ou becuadro): xuntar anacos veciños se o conxunto ten tamaño de alteración */
+    if(!OMR._noAccMerge){ const P=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)<sp*3.6 && (k.x1-k.x0)<sp*1.3 && (OMR._accHdr || k.x0>hdr.timeEnd));
+      for(let i=0;i<P.length;i++) for(let j=0;j<P.length;j++){ const a=P[i], b=P[j]; if(i===j || !a || !b) continue;
+        const tallA=(a.y1-a.y0)>=sp*1.4, gap=Math.max(a.x0,b.x0)-Math.min(a.x1,b.x1), yo=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0);
+        if(!tallA || gap>sp*.35 || yo<Math.min(a.y1-a.y0,b.y1-b.y0)*.6) continue;
+        const u={x0:Math.min(a.x0,b.x0), x1:Math.max(a.x1,b.x1), y0:Math.min(a.y0,b.y0), y1:Math.max(a.y1,b.y1), n:a.n+b.n};
+        if((u.x1-u.x0)>sp*1.3 || (u.y1-u.y0)>sp*3.6) continue;
+        if(ev.some(o=>o!==e && o.r>=u.x0 && o.l<=u.x1 && Math.abs(o.y-e.y)<sp*2)) continue;
+        P[i]=u; P[j]=null; comps.push(u); j=-1; }
+    }
+    const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k) && (OMR._accHdr || k.x0>hdr.timeEnd)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
     if(ev.some(o=>o!==e && o.r>=c.x0 && o.l<=c.x1 && Math.abs(o.y-e.y)<sp*2)) return;
     const strokes=[]; let inS=false; for(let x=c.x0;x<=c.x1;x++){ let run=0, mx=0, top=0, end=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx){ mx=run; end=y; top=y-run+1; } } else run=0; }
       const isS=mx>=sp*1.3; if(isS&&!inS) strokes.push({top,end,x}); inS=isS; }
+    if(OMR._dbgAcc) OMR._dbgAcc(e,c,strokes);
     if(strokes.length>=2){ const L=strokes[0], Rr=strokes[strokes.length-1], dTop=Rr.top-L.top, dEnd=Rr.end-L.end;
-      e.acc = (dTop>sp*.5 && dEnd>sp*.5) ? 'n' : '#'; }   /* becuadro: o trazo dereito empeza e remata máis abaixo */
+      const nat = OMR._natOld ? (dTop>sp*.5 && dEnd>sp*.5) : ((dTop>sp*.3 && dEnd>sp*.3) || ((c.x1-c.x0)<sp*.85 && dTop+dEnd>sp*.35) || (Math.max(dTop,dEnd)>sp*.9 && Math.min(dTop,dEnd)>sp*.05));   /* 0.48: nas fotos un dos trazos alóngase; o becuadro é máis estreito ca o sostido */
+      e.acc = nat ? 'n' : '#'; }   /* becuadro: o trazo dereito empeza e remata máis abaixo */
     else if(strokes.length===1){   /* bemol: trazo á esquerda e barriga embaixo á dereita (unha plica solta ou un resto de liña non o é) */
       const S1=strokes[0], yb0=Math.round(S1.end-sp*.9), yb1=S1.end; let far=0;
       for(let y=Math.max(c.y0,yb0);y<=yb1;y++) for(let x=S1.x+1;x<=c.x1;x++) if(s[y*w+x]) far=Math.max(far,x-S1.x);
@@ -1193,6 +1206,12 @@ OMR.transcribe = function(pages, conf){
   { let cur=fifths; SK.forEach((k,zi)=>{ k.start=null;
       const pb=zi>0 && (staffReads[zi-1].R[0].bars||[]).slice(-1)[0], dbl=!!pb && pb.kind==='double';   /* o sistema anterior remata en barra dobre */
       if(zi>0 && k.h!==cur && k.unan && (dbl || k.h===fifths || SK[zi-1].cour===k.h || (zi===SK.length-1 ? R0len(zi)>1 : SK[zi+1].h===k.ends))){ k.start=k.h; cur=k.h; }
+      /* 0.48: un pentagrama sen compás na cabeceira que leu máis alteracións ca a armadura vixente tomou a alteración da primeira
+         nota pola armadura: volve lerse coa cabeceira ata a última alteración da armadura (a da nota queda para a nota) */
+      if(!OMR._noHdrFix){ const z=staffReads[zi]; z.R.forEach((r,ri)=>{ const hd=r.hdr; if(!hd || hd.time || !hd.accX || hd.fifths===cur) return;
+        if(Math.abs(hd.fifths)<=Math.abs(cur) || (cur && Math.sign(cur)!==Math.sign(hd.fifths))) return;
+        const n=Math.abs(cur), A=pages[z.pi], S=A.staves[z.sys[ri]], h2=Object.assign({}, hd, {fifths:cur, timeEnd: n? hd.accX[n-1] : hd.clefBox.x1, accX:hd.accX.slice(0,n)});
+        z.R[ri]=OMR.readStaff(A,S,z.sys[ri],h2); }); }
       Object.keys(k.mids).map(Number).sort((a,b)=>a-b).forEach(m=>{ if(k.mids[m]===cur) delete k.mids[m]; else cur=k.mids[m]; }); });
     function R0len(zi){ return staffReads[zi].R.slice(0,nStaves).length; } }
   /* sistemas con menos pentagramas (introdución só de piano nunha canción con voz e piano): a que pentagramas corresponden?
