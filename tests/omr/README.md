@@ -65,6 +65,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.50 (fotos): f01–f20 notas fotodura 78,1 → 94,1 % (compases 75 → 100 %), foto 95,1 → 96,1, curva 94,1 → 96,2, limpa 98,3 → 98,8, escáner 97,8 → 98,3 %; `-struct` fotodura 55,1 → 62,7, curva 85,6 → 87,8, limpa 97,6 → 97,9 %, «sen cambio de armadura falso» +10 puntos en todos os tipos; `-key` curva 72,4 → 73,5 %; `-chord1` curva 89,6 → 92,0, limpa 96,9 → 97,9, fotodura 27,7 → 31,5 %; `-ink` tintafoto 93,7 → 94,9 %; bench-sys idéntico. `WHERE=1` lista tamén silencios que faltan, repeticións e o sentido dos puntillos. Motor anterior: `OMR._noLineOff=_noLineFit=_noWarpMerge=_noBarGap=_noKeyDrop=_noWideRest=_noFlagDot=1`.
 
+0.51: `-chord1` foto 67,7 → 89,4 %, fotodura 31,5 → 66,6 % (compases 20 → 60 %); `-struct` fotodura 62,7 → 90,8 % (compases 70 → 100 %, repeticións 20 → 60 %), curva −2 notas (f03-curva, xa mal); f01–f20, `-key`, `-ink` e bench-sys idénticos. Motor anterior: `OMR._noBlobBar=_noRepDot=_noCPair=_noHeadReach=_gap2=1`.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir

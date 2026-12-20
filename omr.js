@@ -228,8 +228,9 @@ function findStaves(b, w, h, lt, d){
     const OFF=OMR._noLineOff? [0] : [0,-2,2];
     const onB0=new Uint8Array(w);
     for(let x=0;x<w;x++){ for(const o of OFF){ let k=0,kb=0; ys.forEach(y0=>{ const y=y0+o, i=y*w+x, ib=b[i]||b[i-w]||b[i+w]; if(ib) kb++; if(ib||L[i]||L[i-w]||L[i+w]) k++; }); if(k>=4) on[x]=1; if(kb>=4){ onB[x]=1; if(!o) onB0[x]=1; } if(on[x]&&onB[x]) break; } }
+    if(OMR._dbgExt) OMR._dbgExt(S,on,onB,d);
     let best=[0,0], cur=null, gap=0;
-    for(let x=0;x<w;x++){ if(on[x]){ if(!cur) cur=[x,x]; cur[1]=x; gap=0; } else if(cur){ if(++gap>d*2){ if(cur[1]-cur[0]>best[1]-best[0]) best=cur; cur=null; gap=0; } } }
+    for(let x=0;x<w;x++){ if(on[x]){ if(!cur) cur=[x,x]; cur[1]=x; gap=0; } else if(cur){ if(++gap>d*(OMR._noLineOff||OMR._gap2?2:4)){ if(cur[1]-cur[0]>best[1]-best[0]) best=cur; cur=null; gap=0; }   /* 0.51: nas fotos as liñas esvaídas deixan ocos de ata 4 espazos */ } }
     if(cur && cur[1]-cur[0]>best[1]-best[0]) best=cur;
     while(best[0]<best[1] && !onB[best[0]]) best[0]++; while(best[1]>best[0] && !onB[best[1]]) best[1]--;
     for(let k=0;k<2 && !onB0[best[0]] && onB0[best[0]+1+k];k++) best[0]++;   /* o extremo, coa posición sen desprazar se está a 1–2 px */
@@ -504,7 +505,7 @@ function classifyHeader(A, S, xEnd){
       .find(c=>c.y0>S.bot+sp*.9 && c.y1<S.bot+sp*3.8-2 /* non a clave do pentagrama de abaixo (piano) */ && c.y0>c0.y1 /* nin a bóla da propia clave partida (1 bit) */ && (c.y1-c.y0)>=sp*.45 && (c.y1-c.y0)<=sp*1.4 && (c.x1-c.x0)>=sp*.3 && (c.x1-c.x0)<=sp*1.1 && Math.abs((c.x0+c.x1)/2-cx)<sp*.8);
     if(e8) clef='treble8'; }
   // armadura: compoñentes despois da clave, altos e estreitos
-  let fifths=0, i=1, sharp=0, flat=0, endX=c0.x1, pos0=0, exp0=0; const accX=[];
+  let fifths=0, i=1, sharp=0, flat=0, endX=c0.x1, pos0=0, exp0=0, cPair=null; const accX=[];
   for(;i<G.length;i++){ let c=G[i], hh=(c.y1-c.y0)/sp, ww=(c.x1-c.x0)/sp;
     /* dúas alteracións que se tocan (escaneado con tinta corrida): partir pola columna con menos tinta */
     if(hh>=1.8 && hh<=5.2 && ww>1.3 && ww<2.8){ let bx=-1, bn=1e9; for(let x=Math.round(c.x0+(c.x1-c.x0)*.3);x<=Math.round(c.x0+(c.x1-c.x0)*.7);x++){ let n=0; for(let y=c.y0;y<=c.y1;y++) if(s[y*w+x]) n++; if(n<bn){ bn=n; bx=x; } }
@@ -517,7 +518,9 @@ function classifyHeader(A, S, xEnd){
     let strokes=0, inS=false; for(let x=c.x0;x<=c.x1;x++){ let run=0, mx=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx) mx=run; } else run=0; } const isS=mx>=sp*1.5; if(isS&&!inS) strokes++; inS=isS; }
     const isSharp=strokes>=2; if((isSharp && flat) || (!isSharp && sharp)) break;   /* unha armadura non mestura */
     if(!isSharp){ const u=G[i+1];   /* a metade esquerda dun C partido (foto) parece un bemol */
-      if(u && u.x0-c.x1<=sp*.45 && Math.abs(u.y0-c.y0)<sp*.5 && Math.abs(u.y1-c.y1)<sp*.5 && readSym(A,S,{x0:c.x0,x1:u.x1,y0:Math.min(c.y0,u.y0),y1:Math.max(c.y1,u.y1)})) break; }
+      if(u && u.x0-c.x1<=sp*.45 && Math.abs(u.y0-c.y0)<sp*.5 && Math.abs(u.y1-c.y1)<sp*.5 && readSym(A,S,{x0:c.x0,x1:u.x1,y0:Math.min(c.y0,u.y0),y1:Math.max(c.y1,u.y1)})) break;
+      /* 0.51: aínda que o C borroso non se recoñeza: dúas metades pegadas, da mesma altura e no centro do pentagrama (dous bemois da armadura van a alturas distintas) */
+      if(!OMR._noCPair && u && u.x0-c.x1<=sp*.45 && Math.abs(u.y0-c.y0)<sp*.3 && Math.abs(u.y1-c.y1)<sp*.3 && Math.abs((c.y0+c.y1)/2-(S.top+S.bot)/2)<sp*.6 && u.x1-c.x0<=sp*2.4){ cPair={x1:u.x1}; break; } }
     /* posición esperada de cada alteración (meos-espazos desde a liña inferior, clave de sol): si mi la re sol do fa / fa do sol re la mi si */
     const k=sharp+flat, off={treble:0,bass:-2,alto:-1,tenor:1}[clef]||0;
     const exp=(isSharp?[8,5,9,6,3,7,4]:[4,7,3,6,2,5,1])[k]; const yc=isSharp?(c.y0+c.y1)/2:c.y1-sp*.55, pos=(S.bot-yc)/(sp/2);
@@ -538,13 +541,14 @@ function classifyHeader(A, S, xEnd){
     if(!time && hh>2.8 && hh<4.6 && t.y0>=S.top-sp*.6 && t.y1<=S.bot+sp*.6 && (t.x1-t.x0)<=sp*2.6 && (t.x1-t.x0)>=sp*.9){ const tt={x0:t.x0,x1:t.x1,parts:t.parts}; if(OMR.readTime(A,S,tt)){ time=tt; timeEnd=t.x1; } }
     /* cifras ilexibles que en realidade son unha barra (inicio de repetición ao comezo do sistema): unha columna chea de alto a baixo */
     if(time && !OMR.readTime(A,S,time)){ let runs=0, inR=false, inkR=0, ink=0;
-      for(let x=t.x0;x<=t.x1;x++){ let n=0; for(let y=Math.round(S.top);y<=Math.round(S.bot);y++) if(A.b[y*w+x]) n++; const full=n>=(S.bot-S.top)*.97; if(full&&!inR) runs++; inR=full; ink+=n; if(full) inkR+=n; }
+      for(let x=t.x0;x<=t.x1;x++){ let n=0, ms=0, mr=0, rr=0; for(let y=Math.round(S.top);y<=Math.round(S.bot);y++){ if(A.b[y*w+x]){ n++; rr=0; } else if(y>Math.round(S.top) && y<Math.round(S.bot)){ ms++; rr++; mr=Math.max(mr,rr); } } const full=n>=(S.bot-S.top)*.97 || (!OMR._noBarGap && ms<=3 && mr<=2);   /* 0.51: raia fina con 1–2 filas cortadas */ if(full&&!inR) runs++; inR=full; ink+=n; if(full) inkR+=n; }
       if(runs>=2 || (runs===1 && inkR>=ink*.8)){ time=null; timeEnd=endX; } }   /* dúas raias enteiras (grosa e fina) ou unha raia e pouco máis */
     /* C ou ¢: só se o símbolo se recoñece (se non, podería ser a primeira nota) */
     if(!time || !OMR.readTime(A,S,time)){ let c=t; const u=G[i+1];   /* C partido en dous anacos (foto): xuntalos */
       if(u && u.x0-t.x1<=sp*.45 && Math.abs(u.y0-t.y0)<sp*.5 && Math.abs(u.y1-t.y1)<sp*.5 && u.x1-t.x0<=sp*2.6) c={x0:t.x0, x1:u.x1, y0:Math.min(t.y0,u.y0), y1:Math.max(t.y1,u.y1), parts:[...t.parts,...u.parts]};
       let sy=readSym(A,S,c); if(!sy && c!==t){ c=t; sy=readSym(A,S,t); }
       if(sy){ time={x0:c.x0,x1:c.x1,parts:c.parts,sym:sy}; timeEnd=c.x1; } } }
+  if(!time && cPair) timeEnd=cPair.x1;   /* C sen ler: que as súas metades non se lean como notas */
   if(OMR._dbgHdr) OMR._dbgHdr(G);
   return {clef, fifths, time, timeEnd, clefBox:c0, accX}; }
 
@@ -585,13 +589,24 @@ OMR.readStaff = function(A, S, si, hdr){
   // cabezas
   let heads=(A.hand ? handHeads(A,S) : headCandidates(A,S)).filter(c=>c.x>startX);
   // barras de compás: liñas que cobren o pentagrama e non teñen cabeza ao lado
-  let bars=barlines(A,S).filter(g=>g.x0>startX-sp*.2 && !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3)));
+  /* 0.51: unha plica de acorde que cruza o pentagrama pegada a un bloque de cabezas que non se separaron (fotos): na imaxe sen liñas, a tinta arredor da raia é ancha (≥ 0,9 espazos) en ≥ 0,8 espazos de filas seguidas → non é barra */
+  const blobBar=g=>{ if(OMR._noBlobBar) return false; let run=0, best=0; const xm=Math.round((g.x0+g.x1)/2);
+    for(let y=Math.round(S.top-sp*.6);y<=Math.round(S.bot+sp*.6);y++){ if(!s[y*w+xm]){ run=0; continue; } let a=xm, b=xm; while(a>0 && s[y*w+a-1] && xm-a<sp*2) a--; while(b<w-1 && s[y*w+b+1] && b-xm<sp*2) b++;
+      if(b-a+1>=sp*.9){ run++; if(run>best) best=run; } else run=0; }
+    return best>=sp*.8; };
+  /* 0.51: unha «cabeza» fóra do pentagrama (o segno, un texto) só anula a barra se a raia chega ata ela (plica dunha nota con liñas adicionais) */
+  const reach=(g,c)=>{ if(OMR._noHeadReach || (c.y>=S.top-sp*.5 && c.y<=S.bot+sp*.5)) return true; const up=c.y<S.top, y0=Math.round(up? c.y+sp*.4 : S.bot), y1=Math.round(up? S.top : c.y-sp*.4); let miss=0;
+    for(let y=y0;y<=y1;y++){ let k=0; for(let x=g.x0-1;x<=g.x1+1;x++) if(A.b[y*w+x]) k=1; if(!k && ++miss>2) return false; } return true; };
+  let bars=barlines(A,S).filter(g=>g.x0>startX-sp*.2 && !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c)) && !blobBar(g));
   // agrupar barras dobres
   const BL=[]; bars.forEach(g=>{ const p=BL[BL.length-1]; if(p && g.x0-p.x1<sp*1.2){ p.x1=g.x1; p.double=true; p.lines.push(g); } else BL.push(Object.assign({lines:[g]},g)); });
   /* tipo de barra: simple, dobre, final (fina+grosa), e puntos de repetición á esquerda (fin) ou á dereita (inicio) */
   /* puntos de repetición: unha mancha redonda en cada un dos dous espazos centrais, á mesma x, e baleiro enriba e debaixo de cada unha */
   const blob=(xc,yc)=>{ const r=Math.max(1,Math.round(sp*.15)); let n=0,t=0; for(let y=Math.round(yc)-r;y<=Math.round(yc)+r;y++) for(let x=Math.round(xc)-r;x<=Math.round(xc)+r;x++){ t++; if(s[y*w+x]) n++; }
-    if(n<t*.7) return false; const o=Math.round(sp*.5); let e=0; for(let dx=-r;dx<=r;dx++){ if(s[Math.round(yc-o)*w+Math.round(xc)+dx]) e++; if(s[Math.round(yc+o)*w+Math.round(xc)+dx]) e++; } return e<=r; };
+    if(n<t*.7) return false; const o=Math.round(sp*.5); let e=0; for(let dx=-r;dx<=r;dx++){ if(s[Math.round(yc-o)*w+Math.round(xc)+dx]) e++; if(s[Math.round(yc+o)*w+Math.round(xc)+dx]) e++; } if(e<=r) return true;
+    /* 0.51 (fotos): o puntillo borroso pégase ao resto da liña de enriba ou de abaixo: mirar tamén a 0,7 espazos */
+    if(OMR._noRepDot) return false; const cnt=yy=>{ let k=0; for(let dx=-r;dx<=r;dx++) if(s[Math.round(yy)*w+Math.round(xc)+dx]) k++; return k; };
+    return Math.min(cnt(yc-o),cnt(yc-sp*.7))+Math.min(cnt(yc+o),cnt(yc+sp*.7))<=r; };
   const pair=(xa,xb)=>{ for(let x=Math.round(xa);x<=Math.round(xb);x++) if(blob(x,S.top+sp*1.5) && blob(x,S.top+sp*2.5)) return true; return false; };
   BL.forEach(g=>{ const W=g.lines.map(l=>l.x1-l.x0+1), thick=W.map(v=>v>=Math.max(3,sp*.3));
     g.kind = g.lines.length<2 ? (thick[0]?'thick':'single') : (thick[0]&&!thick[thick.length-1]) ? 'start' : (!thick[0]&&thick[thick.length-1]) ? 'final' : 'double';
