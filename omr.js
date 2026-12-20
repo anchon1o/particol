@@ -597,7 +597,10 @@ OMR.readStaff = function(A, S, si, hdr){
   /* 0.51: unha «cabeza» fóra do pentagrama (o segno, un texto) só anula a barra se a raia chega ata ela (plica dunha nota con liñas adicionais) */
   const reach=(g,c)=>{ if(OMR._noHeadReach || (c.y>=S.top-sp*.5 && c.y<=S.bot+sp*.5)) return true; const up=c.y<S.top, y0=Math.round(up? c.y+sp*.4 : S.bot), y1=Math.round(up? S.top : c.y-sp*.4); let miss=0;
     for(let y=y0;y<=y1;y++){ let k=0; for(let x=g.x0-1;x<=g.x1+1;x++) if(A.b[y*w+x]) k=1; if(!k && ++miss>2) return false; } return true; };
-  let bars=barlines(A,S).filter(g=>g.x0>startX-sp*.2 && !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c)) && !blobBar(g));
+  /* 0.52: dúas raias finas pegadas que non saen do pentagrama son unha barra dobre (non plicas): unha «cabeza» ao lado (o becuadro cheo dunha armadura borrosa) non a anula */
+  const RB=barlines(A,S), dblPair=g=>!OMR._noDblPair && !g.out && RB.some(o=>o!==g && !o.out && Math.max(o.x0-g.x1,g.x0-o.x1)>=2 && Math.max(o.x1,g.x1)-Math.min(o.x0,g.x0)>=sp*.35 && Math.max(o.x0-g.x1,g.x0-o.x1)<=sp*.8);
+  let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || !blobBar(g)));
+  if(OMR._dbgBars) OMR._dbgBars(RB, bars, heads, startX);
   // agrupar barras dobres
   const BL=[]; bars.forEach(g=>{ const p=BL[BL.length-1]; if(p && g.x0-p.x1<sp*1.2){ p.x1=g.x1; p.double=true; p.lines.push(g); } else BL.push(Object.assign({lines:[g]},g)); });
   /* tipo de barra: simple, dobre, final (fina+grosa), e puntos de repetición á esquerda (fin) ou á dereita (inicio) */
@@ -618,27 +621,42 @@ OMR.readStaff = function(A, S, si, hdr){
   { const off={treble:0,treble8:0,bass:-2,alto:-1,tenor:1}[clef]||0;
     const strokesOf=c=>{ const st=[]; let inS=false; for(let x=c.x0;x<=c.x1;x++){ let run=0, mx=0, top=0, end=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx){ mx=run; end=y; top=y-run+1; } } else run=0; }
       const isS=mx>=sp*1.3; if(isS&&!inS) st.push({top,end,x}); inS=isS; } return st; };
+    const accType=(c,st)=>{ st=st||strokesOf(c); let t=null;
+      if(st.length>=2){ const L=st[0], Rr=st[st.length-1]; t=(Rr.top-L.top>sp*.3 && (Rr.end-L.end>sp*.3 || Rr.top-L.top>sp*.5))? 'n' : '#';   /* o pé do becuadro pode quedar cortado ao borrar unha liña */ }
+      else if(st.length===1 && !OMR._noBlobNat && (()=>{ const tb=(xa,xb)=>{ let t0=1e9,b0=-1; for(let x=xa;x<=xb;x++) for(let y=c.y0;y<=c.y1;y++) if(s[y*w+x]){ if(y<t0) t0=y; if(y>b0) b0=y; } return [t0,b0]; }, W3=Math.max(1,Math.round((c.x1-c.x0)/3)), L=tb(c.x0,c.x0+W3-1), R=tb(c.x1-W3+1,c.x1);
+          return R[1]-L[1]>sp*.3 && R[0]-L[0]>sp*.3; })()) t='n';   /* 0.52: becuadro cheo (borroso): a raia da esquerda sobe máis e a da dereita baixa máis (no bemol non baixa) */
+      else if(st.length===1){ const yb0=Math.round(st[0].end-sp*.9); let far=0; for(let y=Math.max(c.y0,yb0);y<=st[0].end;y++) for(let x=st[0].x+1;x<=c.x1;x++) if(s[y*w+x]) far=Math.max(far,x-st[0].x); if(far>=sp*.4) t='b'; }
+      return t; };
     BL.forEach(g=>{ const xa=g.x1+1, xb=Math.min(S.x1-1, g.x1+sp*9); if(xb-xa<sp*1.5) return;
       /* as alteracións sobre unha liña quedan partidas ao borrar as liñas: xuntar os anacos co mesmo ancho */
       const raw=components(s,w,h,xa,S.top-sp*2,xb,S.bot+sp*2,Math.round(sp*sp*.03)).sort((a,b)=>a.x0-b.x0), cs=[];
       raw.forEach(k=>{ const q=cs.find(z=>{ const ov=Math.min(z.x1,k.x1)-Math.max(z.x0,k.x0), W=Math.max(z.x1,k.x1)-Math.min(z.x0,k.x0);
           return ( (ov>=Math.min(z.x1-z.x0,k.x1-k.x0)*.5 && W<=sp*1.3) || (ov>=-sp*.15 && W<=sp*1.1 && Math.min(z.y1,k.y1)>Math.max(z.y0,k.y0)) ) && Math.max(z.y1,k.y1)-Math.min(z.y0,k.y0)<=sp*3.7 && Math.max(z.y0,k.y0)-Math.min(z.y1,k.y1)<=sp*.4; });
         if(q){ q.x0=Math.min(q.x0,k.x0); q.x1=Math.max(q.x1,k.x1); q.y0=Math.min(q.y0,k.y0); q.y1=Math.max(q.y1,k.y1); q.n+=k.n; } else cs.push({x0:k.x0,x1:k.x1,y0:k.y0,y1:k.y1,n:k.n}); });
-      for(let i=cs.length-1;i>=0;i--){ const k=cs[i], hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; if(!(hh>=1.6 && hh<=3.7 && ww>=.35 && ww<=1.3 && k.n>=sp*sp*.12)) cs.splice(i,1); }
+      const okAcc=k=>{ const hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; return hh>=1.6 && hh<=3.7 && ww>=.35 && ww<=1.3 && k.n>=sp*sp*.12; };
+      /* 0.52: dúas alteracións pegadas (becuadros ou sostidos borrosos nas fotos) → partir pola columna onde as dúas metades son alteracións */
+      if(!OMR._noKeySplit) for(let i=cs.length-1;i>=0;i--){ const k=cs[i], hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; if(!(hh>=1.6 && hh<=4.6 && ww>1.3 && ww<=2.7)) continue;
+        const box=(x0,x1)=>{ let y0=1e9,y1=-1,n=0; for(let y=k.y0;y<=k.y1;y++) for(let x=x0;x<=x1;x++) if(s[y*w+x]){ n++; if(y<y0) y0=y; if(y>y1) y1=y; } return {x0,x1,y0,y1,n}; };
+        let best=null; const mg=Math.max(1,Math.round(sp*.12)); for(let xs=Math.round(k.x0+sp*.5); xs<=k.x1-sp*.5; xs++){ const a=box(k.x0,xs-1-mg), b=box(xs+mg,k.x1);   /* sen as columnas do corte: os trazos das dúas poden solaparse */ if(!okAcc(a)||!okAcc(b)) continue;
+          const ta=accType(a), tb=accType(b); if(!ta||!tb) continue; let ink=0; for(let y=k.y0;y<=k.y1;y++) if(s[y*w+xs]) ink++; ink=Math.abs((xs-k.x0)-(k.x1-xs))+ink*.1; if(Math.min(xs-k.x0,k.x1-xs)<sp*.6) ink+=1e4;   /* as dúas da mesma largura */   /* as dúas metades enteiras antes ca un corte que deixa unha raia fóra */
+          if(!best||ink<best.ink) best={a,b,ink}; }
+        if(best && best.ink>=1e4) best=null;
+        if(OMR._dbgSplit) OMR._dbgSplit(k,best);
+        if(best) cs.splice(i,1,best.a,best.b); }
+      for(let i=cs.length-1;i>=0;i--) if(!okAcc(cs[i])) cs.splice(i,1);
       cs.sort((a,b)=>a.x0-b.x0);
       const run=[]; let last=xa, nat=0, sh=0, fl=0;
       for(const c of cs){ if(c.x0-last>sp*(run.length?1.0:1.4)) break; if(run.length && c.x0<run[run.length-1].x0+sp*.3) break;   /* encima doutra: acorde de alteracións, non armadura */
-        const st=strokesOf(c); let t=null;
-        if(st.length>=2){ const L=st[0], Rr=st[st.length-1]; t=(Rr.top-L.top>sp*.3 && (Rr.end-L.end>sp*.3 || Rr.top-L.top>sp*.5))? 'n' : '#'; }   /* o pé do becuadro pode quedar cortado ao borrar unha liña */
-        else if(st.length===1){ const yb0=Math.round(st[0].end-sp*.9); let far=0; for(let y=Math.max(c.y0,yb0);y<=st[0].end;y++) for(let x=st[0].x+1;x<=c.x1;x++) if(s[y*w+x]) far=Math.max(far,x-st[0].x); if(far>=sp*.4) t='b'; }
+        const st=strokesOf(c), t=accType(c,st);
         if(OMR._dbgKey) OMR._dbgKey(g,c,st,t);
+        if(!t && !run.length && !OMR._noKeyBar2 && st.length===1 && c.x1-c.x0<=sp*.55 && c.x0-g.x1<=sp*.8){ last=c.x1; continue; }   /* 0.52: a outra raia da barra dobre (borrosa, separada da barra lida) */
         if(!t) break;
         if(t==='n'){ if(sh||fl) break; nat++; }
         else { if((t==='#'&&fl)||(t==='b'&&sh)) break; const k=sh+fl, exp=(t==='#'?[8,5,9,6,3,7,4]:[4,7,3,6,2,5,1])[k], yc=t==='#'?(c.y0+c.y1)/2:c.y1-sp*.55, pos=(S.bot-yc)/(sp/2);
           if(exp==null || Math.abs(pos-(exp+off))>1.6) break; if(t==='#') sh++; else fl++; }
         run.push(c); last=c.x1; }
       if(!run.length) return;
-      if(run.length===1){ const c=run[0], yc=(c.y0+c.y1)/2; if(heads.some(hd=>hd.l>=c.x1-sp*.2 && hd.l<=c.x1+sp*(g.kind==='double'?.7:1.8) && Math.abs(hd.y-yc)<sp*1.3)) return; }   /* alteración dunha nota (pegada á cabeza; despois dunha barra dobre a armadura deixa máis aire) */
+      if(run.length===1){ const c=run[0], yc=(c.y0+c.y1)/2; if(heads.some(hd=>hd.l>=c.x1-sp*.2 && hd.l<=c.x1+sp*(g.kind==='double'||(g.kind==='thick'&&!OMR._noThickDbl)?.7:1.8) && Math.abs(hd.y-yc)<sp*1.3)) return; }   /* alteración dunha nota (pegada á cabeza; despois dunha barra dobre a armadura deixa máis aire) */
       /* 0.50: unha soa alteración sen becuadros que deixaría menos alteracións do mesmo signo ca a cabeceira non é un cambio de armadura (faltarían os becuadros que anulan): é dunha nota */
       if(!OMR._noKeyDrop && run.length===1 && !nat){ const k1= sh? sh : -fl; if(Math.sign(k1)===Math.sign(hdr.fifths) && Math.abs(k1)<Math.abs(hdr.fifths)) return; }
       g.key = sh? sh : fl? -fl : 0; g.keyBox={x0:run[0].x0, x1:run[run.length-1].x1}; });
@@ -1249,7 +1267,7 @@ OMR.transcribe = function(pages, conf){
   const gvote=+vote(staffReads.flatMap(z=>z.R.map(r=>r.hdr.fifths)));
   const fifths = conf.key!=null ? conf.key : (SK.length && (SK.length===1 || SK[1].h===SK[0].ends) ? SK[0].h : gvote);
   { let cur=fifths; SK.forEach((k,zi)=>{ k.start=null;
-      const pb=zi>0 && (staffReads[zi-1].R[0].bars||[]).slice(-1)[0], dbl=!!pb && pb.kind==='double';   /* o sistema anterior remata en barra dobre */
+      const pb=zi>0 && (staffReads[zi-1].R[0].bars||[]).slice(-1)[0], dbl=!!pb && (pb.kind==='double' || (pb.kind==='thick' && !OMR._noThickDbl));   /* 0.52: nas fotos a barra dobre sae como unha raia grosa */   /* o sistema anterior remata en barra dobre */
       if(zi>0 && k.h!==cur && k.unan && (dbl || k.h===fifths || SK[zi-1].cour===k.h || (zi===SK.length-1 ? R0len(zi)>1 : SK[zi+1].h===k.ends))){ k.start=k.h; cur=k.h; }
       /* 0.48: un pentagrama sen compás na cabeceira que leu máis alteracións ca a armadura vixente tomou a alteración da primeira
          nota pola armadura: volve lerse coa cabeceira ata a última alteración da armadura (a da nota queda para a nota) */
