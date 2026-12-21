@@ -71,6 +71,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.53: fotos de lonxe (liña esvaída do pentagrama, sistema curto con barra de unión pegada, barras cortadas no medio). `-chord1` fotodura compases 70 → 100 %, notas 72,2 → 83,1 %; f01–f20 fotodura compases 95 → 100 %, notas 89,9 → 92,9 %; `-key` fotodura 64,1 → 67,5 %; `-struct`, bench-sys (`-sys`, `-sysp`) e o resto idénticos. Motor anterior: `OMR._noLine4=_noBarGap2=1`.
 
+0.54: cambios de armadura (becuadro cheo/cortado, cortesía alén do final medido do pentagrama). `-key` escáner notas 92,2 → 97,0 % (compases 90 → 100 %), fotodura 70,1 → 77,9 % (compases 50 → 70 %, armaduras 40 → 60 %), curva 94,2 → 95,8 %; f01–f20, `-struct`, `-chord1` e bench-sys (`-sys`, `-sysp`) idénticos. Motor anterior: `OMR._noNatExt=_noBlobNat2=_noKeyPast=1`.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir

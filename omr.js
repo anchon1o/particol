@@ -637,12 +637,18 @@ OMR.readStaff = function(A, S, si, hdr){
     const strokesOf=c=>{ const st=[]; let inS=false; for(let x=c.x0;x<=c.x1;x++){ let run=0, mx=0, top=0, end=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx){ mx=run; end=y; top=y-run+1; } } else run=0; }
       const isS=mx>=sp*1.3; if(isS&&!inS) st.push({top,end,x}); inS=isS; } return st; };
     const accType=(c,st)=>{ st=st||strokesOf(c); let t=null;
-      if(st.length>=2){ const L=st[0], Rr=st[st.length-1]; t=(Rr.top-L.top>sp*.3 && (Rr.end-L.end>sp*.3 || Rr.top-L.top>sp*.5))? 'n' : '#';   /* o pé do becuadro pode quedar cortado ao borrar unha liña */ }
+      if(st.length>=2){ const L=st[0], Rr=st[st.length-1]; t=(Rr.top-L.top>sp*.3 && (Rr.end-L.end>sp*.3 || Rr.top-L.top>sp*.5))? 'n' : '#';   /* o pé do becuadro pode quedar cortado ao borrar unha liña */
+        /* 0.54: becuadro cheo e cortado polas liñas (a carreira máis longa de cada raia non chega ao extremo): extremos da tinta en cada raia */
+        if(t==='#' && !OMR._noNatExt){ const ext=x0=>{ let t0=1e9,b0=-1; for(let x=Math.max(c.x0,x0);x<=Math.min(c.x1,x0+2);x++) for(let y=c.y0;y<=c.y1;y++) if(s[y*w+x]){ if(y<t0) t0=y; if(y>b0) b0=y; } return [t0,b0]; }, a=ext(L.x), b=ext(Rr.x);
+          if(b[0]-a[0]>sp*.5 && b[1]-a[1]>sp*.3) t='n'; } }
       else if(st.length===1 && !OMR._noBlobNat && (()=>{ const tb=(xa,xb)=>{ let t0=1e9,b0=-1; for(let x=xa;x<=xb;x++) for(let y=c.y0;y<=c.y1;y++) if(s[y*w+x]){ if(y<t0) t0=y; if(y>b0) b0=y; } return [t0,b0]; }, W3=Math.max(1,Math.round((c.x1-c.x0)/3)), L=tb(c.x0,c.x0+W3-1), R=tb(c.x1-W3+1,c.x1);
-          return R[1]-L[1]>sp*.3 && R[0]-L[0]>sp*.3; })()) t='n';   /* 0.52: becuadro cheo (borroso): a raia da esquerda sobe máis e a da dereita baixa máis (no bemol non baixa) */
+          if(R[1]-L[1]>sp*.3 && R[0]-L[0]>sp*.3) return true; if(OMR._noBlobNat2) return false;
+          /* 0.54: os mesmos extremos pero só das filas onde a terza parte está chea (≥ 60 %): as manchiñas soltas do borrón non contan */
+          const tbB=(xa,xb)=>{ const need=Math.max(1,Math.ceil((xb-xa+1)*.6)); let t0=1e9,b0=-1; for(let y=c.y0;y<=c.y1;y++){ let k=0; for(let x=xa;x<=xb;x++) if(s[y*w+x]) k++; if(k>=need){ if(y<t0) t0=y; b0=y; } } return [t0,b0]; }, LB=tbB(c.x0,c.x0+W3-1), RB=tbB(c.x1-W3+1,c.x1);
+          return LB[1]>=0 && RB[1]>=0 && RB[1]-LB[1]>sp*.3 && RB[0]-LB[0]>sp*.3; })()) t='n';   /* 0.52: becuadro cheo (borroso): a raia da esquerda sobe máis e a da dereita baixa máis (no bemol non baixa) */
       else if(st.length===1){ const yb0=Math.round(st[0].end-sp*.9); let far=0; for(let y=Math.max(c.y0,yb0);y<=st[0].end;y++) for(let x=st[0].x+1;x<=c.x1;x++) if(s[y*w+x]) far=Math.max(far,x-st[0].x); if(far>=sp*.4) t='b'; }
       return t; };
-    BL.forEach(g=>{ const xa=g.x1+1, xb=Math.min(S.x1-1, g.x1+sp*9); if(xb-xa<sp*1.5) return;
+    BL.forEach(g=>{ const xa=g.x1+1, xb=Math.min(OMR._noKeyPast? S.x1-1 : Math.min(w-1,Math.round(S.x1+sp*1.2)), g.x1+sp*9); if(xb-xa<sp*1.5) return;   /* 0.54: a armadura de cortesía pode pasar do final medido do pentagrama (liñas esvaídas no extremo) */
       /* as alteracións sobre unha liña quedan partidas ao borrar as liñas: xuntar os anacos co mesmo ancho */
       const raw=components(s,w,h,xa,S.top-sp*2,xb,S.bot+sp*2,Math.round(sp*sp*.03)).sort((a,b)=>a.x0-b.x0), cs=[];
       raw.forEach(k=>{ const q=cs.find(z=>{ const ov=Math.min(z.x1,k.x1)-Math.max(z.x0,k.x0), W=Math.max(z.x1,k.x1)-Math.min(z.x0,k.x0);
