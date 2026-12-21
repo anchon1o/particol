@@ -213,11 +213,23 @@ function findStaves(b, w, h, lt, d){
     let C=chain(i); if(C){ const C2=chain(C[1]); if(C2 && minM(C2)>minM(C)) C=C2; }   /* unha liña falsa xusto por riba: quedar coas cinco máis fortes */
     if(C){ const Y=fitLines(C.map(j=>lines[j].y));
       staves.push({lines:Y, sp:(Y[4]-Y[0])/4}); i=C[4]+1; } else i++; }
+  /* 0.53: catro liñas regulares cun oco de dous espazos (fotos de lonxe: unha liña interior esvaída non chega ao limiar) → a que falta,
+     se na súa altura hai polo menos un 30 % do ancho de tinta (con liñas grises ou entrecortadas) */
+  if(!OMR._noLine4){ const inS=y=>staves.some(S=>y>S.lines[0]-d*1.5 && y<S.lines[4]+d*1.5), tol=Math.max(2,d*.2);
+    for(let i=0;i+3<lines.length;i++){ const L=lines.slice(i,i+4); if(L.some(l=>inS(l.y))) continue;
+      const g=L.slice(1).map((l,k)=>l.y-L[k].y), gm=(L[3].y-L[0].y)/4; if(Math.abs(gm-d)>d*.35) continue;
+      const k2=g.findIndex(v=>Math.abs(v-2*gm)<tol); if(k2<0 || g.some((v,k)=>k!==k2 && Math.abs(v-gm)>tol)) continue;
+      const ym=(L[k2].y+L[k2+1].y)/2, mm=Math.min(...L.map(l=>l.m)); let best=0;
+      for(let y=Math.round(ym-tol);y<=Math.round(ym+tol);y++) if(y>=0&&y<h) best=Math.max(best,proj[y]);
+      if(best<w*.1 || mm<w*.35) continue;   /* as catro, enteiras (non filas de liñas adicionais) */
+      const Y=L.map(l=>l.y); Y.splice(k2+1,0,ym); const Yf=fitLines(Y); staves.push({lines:Yf, sp:(Yf[4]-Yf[0])/4}); i+=3; }
+    staves.sort((a,c)=>a.lines[0]-c.lines[0]); }
   /* 2.º pentagramas curtos (último sistema dun só compás, coda): liñas máis curtas (≥ 10 % do ancho) fóra dos xa atopados,
      cinco seguidas e regulares co mesmo espazo ca os outros, e finas (o texto non) */
   if(staves.length){ const spm=staves.map(S=>S.sp).sort((a,c)=>a-c)[staves.length>>1], free=y=>!staves.some(S=>y>S.lines[0]-spm*1.5 && y<S.lines[4]+spm*1.5), L2=[], t2=w*.1;
     for(let y=0;y<h;y++){ if(proj[y]<t2 || !free(y)) continue; let y1=y; while(y1+1<h && proj[y1+1]>=t2 && free(y1+1)) y1++;
-      let s=0,c=0; for(let k=y;k<=y1;k++){ s+=k*proj[k]; c+=proj[k]; } if(y1-y+1<=Math.max(3,lt*2.5)) L2.push(s/c); y=y1; }
+      let ya=y, yb=y1; if(!OMR._noLine4 && y1-y+1>Math.max(3,lt*2.5)){ let km=y; for(let k=y;k<=y1;k++) if(proj[k]>proj[km]) km=k; ya=yb=km; while(ya>y && proj[ya-1]>=proj[km]*.7) ya--; while(yb<y1 && proj[yb+1]>=proj[km]*.7) yb++; }   /* 0.53: liña con barra de unión pegada, como en 1.º */
+      let s=0,c=0; for(let k=ya;k<=yb;k++){ s+=k*proj[k]; c+=proj[k]; } if(yb-ya+1<=Math.max(3,lt*2.5)) L2.push(s/c); y=y1; }
     for(let i=0;i+4<L2.length;){ const L=L2.slice(i,i+5), gaps=L.slice(1).map((l,k)=>l-L[k]);
       if(gaps.every(g=>Math.abs(g-spm)<Math.max(1.5,spm*.15))){ { const Y=fitLines(L); staves.push({lines:Y, sp:(Y[4]-Y[0])/4, short:1}); } i+=5; } else i++; }
     staves.sort((a,c)=>a.lines[0]-c.lines[0]); }
@@ -557,7 +569,10 @@ function barlines(A, S){
   /* 0.50: nas fotos a raia fina pode quedar cortada 1–2 filas ao binarizar: admítense ata 3 filas sen tinta, non máis de 2 seguidas */
   const tol=OMR._noBarGap? 0 : 3;
   const full=new Uint8Array(S.x1+3);   /* 0 non, 1 chea, 2 con ocos */
-  for(let x=S.x0;x<=S.x1;x++){ let ok=true, miss=0, run=0; for(let y=ya;y<=yb;y++) if(!b[y*w+x]){ miss++; run++; if(miss>tol || run>2){ ok=false; break; } } else run=0; if(ok) full[x]=miss? 2 : 1; }
+  /* 0.53 (fotos de lonxe): ademais, un só oco máis longo (ata 0,35 espazos), no interior (non nos extremos: a punta dunha plica), se o resto da raia está enteiro */
+  const lg=OMR._noBarGap2||OMR._noBarGap? 0 : Math.max(3,Math.round(sp*.35));
+  for(let x=S.x0;x<=S.x1;x++){ let ok=true, miss=0, run=0, big=0; for(let y=ya;y<=yb+1;y++) if(y<=yb && !b[y*w+x]){ miss++; run++; } else { if(run>2){ if(!big && run<=lg && y-run>=ya+sp*.5 && y<=yb-sp*.5){ big=1; miss-=run; } else { ok=false; break; } } run=0; if(miss>tol){ ok=false; break; } }
+    if(ok) full[x]=miss||big? 2 : 1; }
   for(let x=S.x0;x<=S.x1;x++){ if(!full[x]) continue;
     if(full[x]===2 && [-2,-1,1,2].some(k=>full[x+k]===1)) continue;   /* os ocos só valen nunha raia que non ten ningunha columna chea ao lado (non xuntar a raia fina e a grosa dunha repetición) */
     // non debe saír do pentagrama (as plicas adoitan saír)
