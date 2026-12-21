@@ -554,7 +554,13 @@ function classifyHeader(A, S, xEnd){
     /* cifras ilexibles que en realidade son unha barra (inicio de repetición ao comezo do sistema): unha columna chea de alto a baixo */
     if(time && !OMR.readTime(A,S,time)){ let runs=0, inR=false, inkR=0, ink=0;
       for(let x=t.x0;x<=t.x1;x++){ let n=0, ms=0, mr=0, rr=0; for(let y=Math.round(S.top);y<=Math.round(S.bot);y++){ if(A.b[y*w+x]){ n++; rr=0; } else if(y>Math.round(S.top) && y<Math.round(S.bot)){ ms++; rr++; mr=Math.max(mr,rr); } } const full=n>=(S.bot-S.top)*.97 || (!OMR._noBarGap && ms<=3 && mr<=2);   /* 0.51: raia fina con 1–2 filas cortadas */ if(full&&!inR) runs++; inR=full; ink+=n; if(full) inkR+=n; }
-      if(runs>=2 || (runs===1 && inkR>=ink*.8)){ time=null; timeEnd=endX; } }   /* dúas raias enteiras (grosa e fina) ou unha raia e pouco máis */
+      if(runs>=2 || (runs===1 && inkR>=ink*.8)){ time=null; timeEnd=endX; }   /* dúas raias enteiras (grosa e fina) ou unha raia e pouco máis */
+      /* 0.56 (fotos de lonxe): a barra de inicio de repetición xuntada nunha raia grosa cos puntos pegados: raia enteira de ≥ 0,4 espazos ao comezo e, á dereita, só os dous puntos (pouca tinta nas filas das liñas 1, 3 e 5) */
+      else if(time && !OMR._noRepHdr && runs===1){ let a=-1, z=-1; for(let x=t.x0;x<=t.x1;x++){ let n=0, ms=0, mr=0, rr=0; for(let y=Math.round(S.top);y<=Math.round(S.bot);y++){ if(A.b[y*w+x]){ n++; rr=0; } else if(y>Math.round(S.top) && y<Math.round(S.bot)){ ms++; rr++; mr=Math.max(mr,rr); } } if(n>=(S.bot-S.top)*.97 || (ms<=3 && mr<=2)){ if(a<0) a=x; z=x; } }
+        /* á dereita da raia grosa: columnas case enteiras (a raia fina, con ocos) ou tinta só á altura dos puntos (2.º e 3.º espazo) */
+        let out=0; for(let x=z+1;x<=t.x1;x++){ let n=0; for(let y=Math.round(S.top);y<=Math.round(S.bot);y++) if(A.b[y*w+x]) n++; if(n>=(S.bot-S.top)*.8) continue;
+          for(let y=Math.round(S.top-sp*.5);y<=Math.round(S.bot+sp*.5);y++) if(s[y*w+x] && (y<S.top+sp*.9 || y>S.top+sp*3.1)) out++; }
+        if(a>=0 && a-t.x0<=sp*.3 && z-a+1>=sp*.4 && t.x1-z<=sp*1.1 && out<=sp*.8){ time=null; timeEnd=endX; } } }
     /* C ou ¢: só se o símbolo se recoñece (se non, podería ser a primeira nota) */
     if(!time || !OMR.readTime(A,S,time)){ let c=t; const u=G[i+1];   /* C partido en dous anacos (foto): xuntalos */
       if(u && u.x0-t.x1<=sp*.45 && Math.abs(u.y0-t.y0)<sp*.5 && Math.abs(u.y1-t.y1)<sp*.5 && u.x1-t.x0<=sp*2.6) c={x0:t.x0, x1:u.x1, y0:Math.min(t.y0,u.y0), y1:Math.max(t.y1,u.y1), parts:[...t.parts,...u.parts]};
@@ -579,7 +585,8 @@ function barlines(A, S){
     const up=b[Math.round(S.top-sp*.7)*w+x], dn=b[Math.round(S.bot+sp*.7)*w+x];
     out.push({x, out:up||dn}); }
   const G=[]; out.forEach(o=>{ const g=G[G.length-1]; if(g && o.x-g.x1<=1){ g.x1=o.x; g.out=g.out||o.out; } else G.push({x0:o.x,x1:o.x,out:o.out}); });
-  return G.filter(g=>(g.x1-g.x0+1)<=sp*.7); }
+  /* 0.56 (fotos de lonxe): a barra final ou de fin de repetición (fina + grosa xuntadas) pode medir ata 1 espazo; só ao final do pentagrama */
+  return G.filter(g=>(g.x1-g.x0+1)<=sp*.7 || (!OMR._noWideEnd && (g.x1-g.x0+1)<=sp*1.05 && g.x1>=S.x1-sp*.6)); }
 
 OMR.readStaff = function(A, S, si, hdr){
   const {s,w,h}=A, sp=S.sp;
@@ -619,7 +626,9 @@ OMR.readStaff = function(A, S, si, hdr){
   let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || wideBar(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || wideBar(g) || !blobBar(g)));
   if(OMR._dbgBars) OMR._dbgBars(RB, bars, heads, startX);
   // agrupar barras dobres
-  const BL=[]; bars.forEach(g=>{ const p=BL[BL.length-1]; if(p && g.x0-p.x1<sp*1.2){ p.x1=g.x1; p.double=true; p.lines.push(g); } else BL.push(Object.assign({lines:[g]},g)); });
+  /* 0.56: unha barra xa completa (fina + grosa: final ou fin de repetición) non colle a raia seguinte se está separada (as cifras dun cambio de compás xusto despois) */
+  const isThick=l=>(l.x1-l.x0+1)>=Math.max(3,sp*.3), done=(p,g)=>!OMR._noBarDone && p.lines.length>=2 && isThick(p.lines[p.lines.length-1]) && !isThick(p.lines[p.lines.length-2]) && g.x0-p.x1>sp*.6;
+  const BL=[]; bars.forEach(g=>{ const p=BL[BL.length-1]; if(p && g.x0-p.x1<sp*1.2 && !done(p,g)){ p.x1=g.x1; p.double=true; p.lines.push(g); } else BL.push(Object.assign({lines:[g]},g)); });
   /* tipo de barra: simple, dobre, final (fina+grosa), e puntos de repetición á esquerda (fin) ou á dereita (inicio) */
   /* puntos de repetición: unha mancha redonda en cada un dos dous espazos centrais, á mesma x, e baleiro enriba e debaixo de cada unha */
   const blob=(xc,yc)=>{ const r=Math.max(1,Math.round(sp*.15)); let n=0,t=0; for(let y=Math.round(yc)-r;y<=Math.round(yc)+r;y++) for(let x=Math.round(xc)-r;x<=Math.round(xc)+r;x++){ t++; if(s[y*w+x]) n++; }
@@ -627,7 +636,10 @@ OMR.readStaff = function(A, S, si, hdr){
     /* 0.51 (fotos): o puntillo borroso pégase ao resto da liña de enriba ou de abaixo: mirar tamén a 0,7 espazos */
     if(OMR._noRepDot) return false; const cnt=yy=>{ let k=0; for(let dx=-r;dx<=r;dx++) if(s[Math.round(yy)*w+Math.round(xc)+dx]) k++; return k; };
     return Math.min(cnt(yc-o),cnt(yc-sp*.7))+Math.min(cnt(yc+o),cnt(yc+sp*.7))<=r; };
-  const pair=(xa,xb)=>{ for(let x=Math.round(xa);x<=Math.round(xb);x++) if(blob(x,S.top+sp*1.5) && blob(x,S.top+sp*2.5)) return true; return false; };
+  /* 0.56 (fotos de lonxe): os puntos poden quedar uns píxeles desprazados (o borde do pentagrama medido na foto): probar tamén ±0,1 e ±0,2 espazos */
+  const DY=OMR._noRepShift? [0] : [0,1,-1,2,-2].map(k=>Math.round(k*sp*.1)).filter((v,i,a)=>a.indexOf(v)===i);
+  const narrow=(xc,yc)=>{ const y=Math.round(yc), x=Math.round(xc); let a=x, b=x; while(s[y*w+a-1] && x-a<sp) a--; while(s[y*w+b+1] && b-x<sp) b++; return b-a+1<=sp*.75; };   /* un punto, non unha cabeza */
+  const pair=(xa,xb)=>{ for(const dy of DY) for(let x=Math.round(xa);x<=Math.round(xb);x++) if(blob(x,S.top+sp*1.5+dy) && blob(x,S.top+sp*2.5+dy) && (!dy || (narrow(x,S.top+sp*1.5+dy) && narrow(x,S.top+sp*2.5+dy)))) return true; return false; };
   BL.forEach(g=>{ const W=g.lines.map(l=>l.x1-l.x0+1), thick=W.map(v=>v>=Math.max(3,sp*.3));
     g.kind = g.lines.length<2 ? (thick[0]?'thick':'single') : (thick[0]&&!thick[thick.length-1]) ? 'start' : (!thick[0]&&thick[thick.length-1]) ? 'final' : 'double';
     const L=[g.x0-sp*1.1, g.x0-sp*.2], R=[g.x1+sp*.2, g.x1+sp*1.1];
@@ -681,7 +693,8 @@ OMR.readStaff = function(A, S, si, hdr){
       if(!run.length) return;
       if(run.length===1){ const c=run[0], yc=(c.y0+c.y1)/2; if(heads.some(hd=>hd.l>=c.x1-sp*.2 && hd.l<=c.x1+sp*(g.kind==='double'||(g.kind==='thick'&&!OMR._noThickDbl)?.7:1.8) && Math.abs(hd.y-yc)<sp*1.3)) return; }   /* alteración dunha nota (pegada á cabeza; despois dunha barra dobre a armadura deixa máis aire) */
       /* 0.50: unha soa alteración sen becuadros que deixaría menos alteracións do mesmo signo ca a cabeceira non é un cambio de armadura (faltarían os becuadros que anulan): é dunha nota */
-      if(!OMR._noKeyDrop && run.length===1 && !nat){ const k1= sh? sh : -fl; if(Math.sign(k1)===Math.sign(hdr.fifths) && Math.abs(k1)<Math.abs(hdr.fifths)) return; }
+      /* 0.56: tamén con dúas ou máis (sen becuadros, menos ca na cabeceira: o bemol dunha nota tras os puntos dunha repetición) */
+      if(!OMR._noKeyDrop && (run.length===1 || !OMR._noKeyDrop2) && !nat){ const k1= sh? sh : -fl; if(Math.sign(k1)===Math.sign(hdr.fifths) && Math.abs(k1)<Math.abs(hdr.fifths)) return; }
       g.key = sh? sh : fl? -fl : 0; g.keyBox={x0:run[0].x0, x1:run[run.length-1].x1}; });
     if(BL.some(g=>g.keyBox)) heads=heads.filter(c=>!BL.some(g=>g.keyBox && c.x>=g.keyBox.x0-sp*.3 && c.x<=g.keyBox.x1+sp*.3)); }
   const inKey=c=>BL.some(g=>g.keyBox && c.x1>=g.keyBox.x0-1 && c.x0<=g.keyBox.x1+1);
@@ -766,7 +779,9 @@ OMR.readStaff = function(A, S, si, hdr){
   ev.forEach(e=>{ const comps=components(s,w,h,e.l-sp*2.6,e.y-sp*2.6,e.l+sp*.2,e.y+sp*2.6,Math.round(sp*sp*.12));
     if(OMR._dbgAccC) OMR._dbgAccC(e,comps,hdr);
     /* 0.48: alteración partida ao borrar unha liña (a barriga do bemol solta da súa raia; os dous trazos dun sostido ou becuadro): xuntar anacos veciños se o conxunto ten tamaño de alteración */
-    if(!OMR._noAccMerge){ const P=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)<sp*3.6 && (k.x1-k.x0)<sp*1.3 && (OMR._accHdr || k.x0>hdr.timeEnd));
+    /* 0.56: a alteración vai despois da barra anterior e, se é de inicio de repetición, despois dos seus puntos (non xuntar o puntiño co bemol) */
+    const bx=OMR._noAccBar? -1 : Math.max(-1, ...BL.filter(g=>g.x1<e.l).map(g=>g.x1+(g.rep.includes('s')? sp*.9 : 0)));
+    if(!OMR._noAccMerge){ const P=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0>e.l-sp*2.4 && k.x0>bx && (k.y1-k.y0)<sp*3.6 && (k.x1-k.x0)<sp*1.3 && (OMR._accHdr || k.x0>hdr.timeEnd));
       for(let i=0;i<P.length;i++) for(let j=0;j<P.length;j++){ const a=P[i], b=P[j]; if(i===j || !a || !b) continue;
         const tallA=(a.y1-a.y0)>=sp*1.4, gap=Math.max(a.x0,b.x0)-Math.min(a.x1,b.x1), yo=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0);
         if(!tallA || gap>sp*.35 || yo<Math.min(a.y1-a.y0,b.y1-b.y0)*.6) continue;
