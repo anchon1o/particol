@@ -682,7 +682,9 @@ OMR.readStaff = function(A, S, si, hdr){
       for(let i=cs.length-1;i>=0;i--) if(!okAcc(cs[i])) cs.splice(i,1);
       cs.sort((a,b)=>a.x0-b.x0);
       const run=[]; let last=xa, nat=0, sh=0, fl=0;
-      for(const c of cs){ if(c.x0-last>sp*(run.length?1.0:1.4)) break; if(run.length && c.x0<run[run.length-1].x0+sp*.3) break;   /* encima doutra: acorde de alteracións, non armadura */
+      for(let ci=0;ci<cs.length;ci++){ const c=cs[ci]; if(c.x0-last>sp*(run.length?1.0:1.4)) break; if(run.length && c.x0<run[run.length-1].x0+sp*.3) break;   /* encima doutra: acorde de alteracións, non armadura */
+        /* 0.58: C ou ¢ dun cambio de compás (enteiro ou partido en dúas metades ao borrar as liñas) non é un bemol */
+        if(!OMR._noKeySym){ const u=cs[ci+1]; if(readSym(A,S,c) || (u && u.x0-c.x1<=sp*.45 && Math.abs(u.y0-c.y0)<sp*.5 && Math.abs(u.y1-c.y1)<sp*.5 && readSym(A,S,{x0:c.x0,x1:u.x1,y0:Math.min(c.y0,u.y0),y1:Math.max(c.y1,u.y1)}))) break; }
         const st=strokesOf(c), t=accType(c,st);
         if(OMR._dbgKey) OMR._dbgKey(g,c,st,t);
         if(!t && !run.length && !OMR._noKeyBar2 && st.length===1 && c.x1-c.x0<=sp*.55 && c.x0-g.x1<=sp*.8){ last=c.x1; continue; }   /* 0.52: a outra raia da barra dobre (borrosa, separada da barra lida) */

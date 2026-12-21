@@ -79,6 +79,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.57: barra dobre apertada (fotos de lonxe) antes dun cambio de armadura con becuadro lido como cabeza. `-key` fotodura notas 79,2 → 85,5 %, compases 70 → 80 %, armaduras 60 → 70 %, curva 94,7 → 95,1 %; f01–f20, `-struct`, `-chord1` e bench-sys (`-sys`) idénticos. Motor anterior: `OMR._noDblW=1`.
 
+0.58: C/¢ dun cambio de compás tras unha barra de repetición lido como bemol (cambio de armadura falso). `-struct`: cambios de armadura falsos 1 → 0 en todos os tipos, cambios de compás limpa/escáner/foto/curva 90 → 100 %, fotodura 80 → 90 %, estrutura limpa/foto/curva 90 → 100 %, escáner 80 → 90 %, fotodura 30 → 40 %; notas idénticas; f01–f20, `-key`, `-chord1` e bench-sys (`-sys`) idénticos. Motor anterior: `OMR._noKeySym=1`.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir
