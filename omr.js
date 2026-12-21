@@ -620,7 +620,8 @@ OMR.readStaff = function(A, S, si, hdr){
   const reach=(g,c)=>{ if(OMR._noHeadReach || (c.y>=S.top-sp*.5 && c.y<=S.bot+sp*.5)) return true; const up=c.y<S.top, y0=Math.round(up? c.y+sp*.4 : S.bot), y1=Math.round(up? S.top : c.y-sp*.4); let miss=0;
     for(let y=y0;y<=y1;y++){ let k=0; for(let x=g.x0-1;x<=g.x1+1;x++) if(A.b[y*w+x]) k=1; if(!k && ++miss>2) return false; } return true; };
   /* 0.52: dúas raias finas pegadas que non saen do pentagrama son unha barra dobre (non plicas): unha «cabeza» ao lado (o becuadro cheo dunha armadura borrosa) non a anula */
-  const RB=barlines(A,S), dblPair=g=>!OMR._noDblPair && !g.out && RB.some(o=>o!==g && !o.out && Math.max(o.x0-g.x1,g.x0-o.x1)>=2 && Math.max(o.x1,g.x1)-Math.min(o.x0,g.x0)>=sp*.35 && Math.max(o.x0-g.x1,g.x0-o.x1)<=sp*.8);
+  /* 0.57 (fotos de lonxe): o ancho total cóntase coas dúas raias enteiras (+1 px) e basta con 0,3 espazos (barra dobre apertada na foto) */
+  const RB=barlines(A,S), dblPair=g=>!OMR._noDblPair && !g.out && RB.some(o=>o!==g && !o.out && Math.max(o.x0-g.x1,g.x0-o.x1)>=2 && Math.max(o.x1,g.x1)-Math.min(o.x0,g.x0)+(OMR._noDblW?0:1)>=sp*(OMR._noDblW?.35:.3) && Math.max(o.x0-g.x1,g.x0-o.x1)<=sp*.8);
   /* 0.55 (fotos de lonxe): unha raia de ≥ 0,35 espazos de ancho que cobre o pentagrama enteiro e non sae del é unha barra dobre xuntada (ou grosa), non unha plica: o bemol pegado dun cambio de armadura non a anula */
   const wideBar=g=>!OMR._noWideBar && !g.out && (g.x1-g.x0+1)>=Math.max(4,sp*.35);
   let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || wideBar(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || wideBar(g) || !blobBar(g)));
