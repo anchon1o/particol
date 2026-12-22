@@ -666,7 +666,11 @@ OMR.readStaff = function(A, S, si, hdr){
       if(st.length>=2){ const L=st[0], Rr=st[st.length-1]; t=(Rr.top-L.top>sp*.3 && (Rr.end-L.end>sp*.3 || Rr.top-L.top>sp*.5))? 'n' : '#';   /* o pé do becuadro pode quedar cortado ao borrar unha liña */
         /* 0.54: becuadro cheo e cortado polas liñas (a carreira máis longa de cada raia non chega ao extremo): extremos da tinta en cada raia */
         if(t==='#' && !OMR._noNatExt){ const ext=x0=>{ let t0=1e9,b0=-1; for(let x=Math.max(c.x0,x0);x<=Math.min(c.x1,x0+2);x++) for(let y=c.y0;y<=c.y1;y++) if(s[y*w+x]){ if(y<t0) t0=y; if(y>b0) b0=y; } return [t0,b0]; }, a=ext(L.x), b=ext(Rr.x);
-          if(b[0]-a[0]>sp*.5 && b[1]-a[1]>sp*.3) t='n'; } }
+          if(b[0]-a[0]>sp*.5 && b[1]-a[1]>sp*.3) t='n'; }
+        /* 0.61: becuadro borroso cun oco no medio da raia dereita (a primeira columna da raia dereita aínda é curta): comparar a carreira máis longa da primeira e da última columna de raia */
+        if(t==='#' && !OMR._noNatEdge){ const runAt=x=>{ let run=0,mx=0,end=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx){ mx=run; end=y; } } else run=0; } return mx>=sp*1.3? [end-mx+1,end] : null; };
+          let a=null,b=null; for(let x=c.x0;x<=c.x1&&!a;x++) a=runAt(x); for(let x=c.x1;x>=c.x0&&!b;x--) b=runAt(x);
+          if(a && b && b[0]-a[0]>sp*.4 && b[1]-a[1]>sp*.4) t='n'; } }
       else if(st.length===1 && !OMR._noBlobNat && (()=>{ const tb=(xa,xb)=>{ let t0=1e9,b0=-1; for(let x=xa;x<=xb;x++) for(let y=c.y0;y<=c.y1;y++) if(s[y*w+x]){ if(y<t0) t0=y; if(y>b0) b0=y; } return [t0,b0]; }, W3=Math.max(1,Math.round((c.x1-c.x0)/3)), L=tb(c.x0,c.x0+W3-1), R=tb(c.x1-W3+1,c.x1);
           if(R[1]-L[1]>sp*.3 && R[0]-L[0]>sp*.3) return true; if(OMR._noBlobNat2) return false;
           /* 0.54: os mesmos extremos pero só das filas onde a terza parte está chea (≥ 60 %): as manchiñas soltas do borrón non contan */
