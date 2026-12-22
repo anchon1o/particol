@@ -1418,11 +1418,13 @@ OMR.transcribe = function(pages, conf){
     /* silencio de redonda só no compás: compás enteiro de silencio (en calquera compás) */
     if(L.length===1 && L[0].rest && L[0].dur==='w' && !L[0].dots && !L[0].fix && Math.abs(cap-4)>1e-6) return [];
     L._xs=L.map(n=>n._x??null); L.forEach(n=>delete n._x); return L; };
-  const keys={}, times={}, reps={}, why={}, mconf=[], voltas={}, marks={}, jumps={};
+  const keys={}, times={}, reps={}, why={}, mconf=[], voltas={}, marks={}, jumps={}, sysDiff=[];
   const voteT=L=>{ const v=vote(L.filter(Boolean).map(t=>t.num+'/'+t.den+(t.sym?'/'+t.sym:''))); if(!v) return null; const q=v.split('/'); return q[2]? [+q[0],+q[1],q.slice(2).join('/')] : [+q[0],+q[1]]; };
   staffReads.forEach((z,zi)=>{ const nm=Math.max(...z.R.map(r=>r.meas.length));
     /* pentagramas do sistema con distinto número de compases: as barras non están claras */
     const nmDiff = z.R.slice(0,nStaves).some(r=>r.meas.length!==nm);
+    /* 0.66: lista para o aviso global da revisión (páxina, sistema na páxina, compases de cada pentagrama, primeiro compás) */
+    if(nmDiff && nStaves>1) sysDiff.push({page:z.pi, sys:staffReads.slice(0,zi).filter(q=>q.pi===z.pi).length, counts:z.R.slice(0,nStaves).map(r=>r.meas.length), m0:parts[0].length, m1:parts[0].length+nm-1});
     const VO=findVoltas(pages[z.pi], pages[z.pi].staves[z.sys[0]]), MKS=findMarks(pages[z.pi], pages[z.pi].staves[z.sys[0]]);
     /* textos de salto: «D.C. al», «D.S. al» e «To» seguidos do glifo da coda → al Coda (e ese glifo non é o sinal da coda) */
     const WDS=findWords(pages[z.pi], pages[z.pi].staves[z.sys[0]], MKS).filter(q=>{ const sp0=pages[z.pi].staves[z.sys[0]].sp, to={dcal:'dccoda', dsal:'dscoda', to:'tocoda'}[q.k]; if(!to) return true;
@@ -1478,7 +1480,7 @@ OMR.transcribe = function(pages, conf){
   const vk=Object.keys(voltas).map(Number).sort((a,b)=>a-b), vnum={}; let prev=null, k=0;
   vk.forEach(m=>{ const v=voltas[m]; if(prev && v===prev.v){ vnum[m]=prev.n; prev={v,n:prev.n,m}; return; }
     const adj=prev && (m===prev.m+1 || (m===prev.m+2 && (reps[m-1]||'').includes('e'))); k = adj? k+1 : 1;   /* despois do fin de repetición vén a seguinte casilla */ const n = v.n && (!adj || v.n===k) ? v.n : k; vnum[m]=n; k=n; prev={v,n,m}; });
-  return {fifths, keys, time, timeSrc, timeSym, times, reps, voltas:vnum, marks, jumps, why, conf:mconf, clefs, parts, parts2, flags, boxes, nStaves, nx}; };
+  return {fifths, keys, time, timeSrc, timeSym, times, reps, voltas:vnum, marks, jumps, why, conf:mconf, clefs, parts, parts2, flags, boxes, nStaves, nx, sysDiff}; };
 
 OMR.helpers={findWords, findMarks, dewarp, traceStaves, binarize, staffMetrics, findStaves, removeLines, components, resample, rotate, skewAngle, classifyHeader, barlines, headCandidates, BEATS};
 if(typeof module!=='undefined' && module.exports) module.exports=OMR; else root.OMR=OMR;

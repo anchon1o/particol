@@ -364,6 +364,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 .scink{display:flex;gap:10px;align-items:center;margin:6px 0 8px;padding:8px;border:1px solid var(--line);border-radius:10px}
 .scink img{width:84px;max-height:110px;object-fit:contain;border-radius:6px;background:#fff;flex:none}
 .scink .pair{gap:6px;flex-wrap:wrap;margin:4px 0}.scink .hint{margin:2px 0 0}
+.scwarn{margin:6px 0 8px;padding:8px;border:1px solid #E5533D;border-radius:10px}.scwarn b{color:#E5533D}.scwarn .hint{margin:4px 0 0}
 .inkz{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin:0 0 6px}
 .inkc{flex:none;position:relative;padding:2px;border:2px dashed var(--line);border-radius:8px;background:#fff;opacity:.55;cursor:pointer;min-height:44px}
 .inkc img{display:block;height:44px;max-width:92px;object-fit:contain}
@@ -1228,7 +1229,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.65 · 2026-12-22';
+const APP_VERSION = '0.66 · 2026-12-22';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3328,6 +3329,11 @@ Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el comp
 No cuadra con el compás.|Non cadra co compás.|No quadra amb el compàs.|Ez dator bat konpasarekin.
 Cambios de compás|Cambios de compás|Canvis de compàs|Konpas aldaketak
 Cambios de armadura|Cambios de armadura|Canvis d'armadura|Armadura aldaketak
+Sistemas con distinto número de compases por pentagrama|Sistemas con distinto número de compases por pentagrama|Sistemes amb diferent nombre de compassos per pentagrama|Pentagrama bakoitzean konpas kopuru desberdina duten sistemak
+pág.|páx.|pàg.|or.
+sist.|sist.|sist.|sist.
+c.|c.|c.|k.
+Falta o sobra una barra en algún pentagrama. Comprueba «Pentagramas por sistema»; después corrige esos compases en el panel de revisión con ✂ ⇥⇤ 🗑.|Falta ou sobra unha barra nalgún pentagrama. Comproba «Pentagramas por sistema»; despois corrixe eses compases no panel de revisión con ✂ ⇥⇤ 🗑.|Falta o sobra una barra en algun pentagrama. Comprova «Pentagrames per sistema»; després corregeix aquests compassos al tauler de revisió amb ✂ ⇥⇤ 🗑.|Barra bat falta edo soberan dago pentagramaren batean. Egiaztatu «Pentagramak sistemako»; gero zuzendu konpas horiek berrikuspen-panelean ✂ ⇥⇤ 🗑 erabiliz.
 repeticiones|repeticións|repeticions|errepikapen
 repetición|repetición|repetició|errepikapen
 No pude leer las cifras del compás: lo deduje de las figuras. Compruébalo.|Non puiden ler as cifras do compás: deducino das figuras. Compróbao.|No he pogut llegir les xifres del compàs: l'he deduït de les figures. Comprova-ho.|Ezin izan ditut konpasaren zifrak irakurri: figuretatik atera dut. Egiaztatu.
@@ -4331,6 +4337,9 @@ function scanConfirm(OMR, pages, g){
     ${thumb?`<img class="scan-thumb" src="${thumb}" alt="">`:''}
     <div class="frow"><label>Título</label><input type="text" id="scTitle" value="${escH(meta.title||'')}" placeholder="${escH(tr('Partitura escaneada'))}"></div>
     ${found?`<p class="hint">${escH(found)}</p>`:''}
+    ${(g.sysDiff||[]).length?`<div class="scwarn" role="note"><b>⚠ ${escH(tr('Sistemas con distinto número de compases por pentagrama'))}: ${g.sysDiff.length}</b>
+      <p class="hint">${g.sysDiff.slice(0,8).map(d=>`${pages.length>1?escH(tr('pág.'))+' '+(d.page+1)+' · ':''}${escH(tr('sist.'))} ${d.sys+1}: ${d.counts.join(' / ')} (${escH(tr('c.'))} ${d.m0+1}–${d.m1+1})`).join('<br>')}${g.sysDiff.length>8?'<br>…':''}</p>
+      <p class="hint">${escH(tr('Falta o sobra una barra en algún pentagrama. Comprueba «Pentagramas por sistema»; después corrige esos compases en el panel de revisión con ✂ ⇥⇤ 🗑.'))}</p></div>`:''}
     ${pages.some(A=>A.warp)?`<p class="hint">↺ ${escH(tr('Página curvada: enderezada antes de leer.'))}</p>`:''}
     ${nInk?`<div class="scink"><img src="${inkThumb(pages)}" alt=""><div><b>🖍️ ${escH(tr('Anotaciones a mano (color o lápiz)'))}: ${nInk}</b>
       <div class="pair">${[['omit','Omitir'],['read','Leer como notas']].map(([v,l])=>`<button class="btn${SCAN.inkMode===v?' primary':''}" data-ink="${v}" aria-pressed="${SCAN.inkMode===v}">${escH(tr(l))}</button>`).join('')}</div>
