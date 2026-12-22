@@ -1167,6 +1167,19 @@ function splitMeasure(){ if(!sel || !(sel.n>0)){ toast('Selecciona la primera no
   P.meas.splice(m+1,0,y); shiftClefs(m+1,1); remapScan(k=>k<m?k:k>m?k+1:[m,m+1]);
   sel={p:sel.p,v:sel.v,m:m+1,n:0}; range=null; render(); toast('Compás partido'); }
 /* 0.62: xuntar un compás co seguinte (barra de máis ao escanear) */
+/* 0.63: clave mal lida (escaneado): cambia a clave do tramo do pentagrama que contén o compás m
+   (desde o cambio de clave anterior ata o seguinte) e despraza as notas para que queden na mesma liña ou espazo */
+function clefSpan(p,m){ const part=P.parts[p], c=part.clefs||{}; let s0=m; while(s0>0 && !c[s0]) s0--; let s1=m+1; while(s1<nM() && !c[s1]) s1++; return [s0,s1]; }
+function reclef(p,m,nc){ const part=P.parts[p], oc=clefAt(p,m); if(!CLEFS[nc] || nc===oc || !CLEFS[oc]) return 0;
+  const d=CLEFS[nc].top-CLEFS[oc].top, [s0,s1]=clefSpan(p,m); let k=0;
+  const mv=q=>{ const r=fromDia(dia(q)+d); q.step=r.step; q.oct=r.oct; k++; };
+  VOICES(part).forEach(arr=>{ for(let i=s0;i<s1;i++) (arr[i]||[]).forEach(n=>{ if(!n.rest) pitchesOf(n).forEach(mv); (n.grace||[]).forEach(mv); }); });
+  if(s0===0 && !part.clefs[0]) part.clef=nc; else if(s0>0 && clefAt(p,s0-1)===nc) delete part.clefs[s0]; else part.clefs[s0]=nc;
+  return k; }
+function openReclefDlg(){ if(!P || !P.parts.length) return; const p=curPart(), m=sel?sel.m:0, part=P.parts[p], oc=clefAt(p,m), [s0,s1]=clefSpan(p,m);
+  dlg('Clave mal leída', `<div class="frow"><label>${escH(part.name||tr('Pentagrama')+' '+(p+1))}</label><select id="rcC">${Object.entries(CLEFS).filter(([k])=>k!=='percussion').map(([k,c])=>opt(k,c.name,k===oc)).join('')}</select></div>
+    <p class="hint">${escH(tr('Las notas se quedan en su línea o espacio y cambia su nombre (sirve para corregir una clave mal leída).'))} (c. ${s0+1}–${s1})</p>`,
+  b=>{ const nc=b.querySelector('#rcC').value; if(nc===oc) return; snapshot(); reclef(p,m,nc); render(); toast(tr('Clave cambiada')); }); }
 function joinMeasure(at){ const m=at!=null?at:sel?sel.m:range?range.m0:null; if(m==null || m>=nM()-1){ toast('No hay compás siguiente'); return; } snapshot();
   P.parts.forEach(p=>VOICES(p).forEach(a=>{ a[m]=(a[m]||[]).concat(a[m+1]||[]); a.splice(m+1,1); }));
   const x=P.meas[m], y=P.meas[m+1]||{}; delete x.len; if(y.rep&&y.rep.includes('e')) x.rep=(x.rep||'').replace('e','')+'e'; if(y.jump) x.jump=y.jump; if(y.omr && !x.omr){ x.omr=1; if(y.omrWhy) x.omrWhy=y.omrWhy; }
@@ -1202,7 +1215,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.62 · 2026-12-22';
+const APP_VERSION = '0.63 · 2026-12-22';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3326,6 +3339,10 @@ No hay compás siguiente|Non hai compás seguinte|No hi ha compàs següent|Ez d
 Compás partido|Compás partido|Compàs partit|Konpasa zatituta
 Compases unidos|Compases xuntados|Compassos units|Konpasak batuta
 Tiene más notas de las que caben: quizá falta una barra. Selecciona la primera nota del compás siguiente y pulsa ✂.|Ten máis notas das que caben: quizais falta unha barra. Selecciona a primeira nota do compás seguinte e preme ✂.|Té més notes de les que hi caben: potser falta una barra. Selecciona la primera nota del compàs següent i prem ✂.|Sartzen direnak baino nota gehiago ditu: agian marra bat falta da. Hautatu hurrengo konpasaren lehen nota eta sakatu ✂.
+Clave mal leída|Clave mal lida|Clau mal llegida|Giltza gaizki irakurria
+Armadura y compás|Armadura e compás|Armadura i compàs|Armadura eta konpasa
+Clave cambiada|Clave cambiada|Clau canviada|Giltza aldatuta
+Las notas se quedan en su línea o espacio y cambia su nombre (sirve para corregir una clave mal leída).|As notas quedan na súa liña ou espazo e cambia o seu nome (serve para corrixir unha clave mal lida).|Les notes es queden a la seva línia o espai i canvia el seu nom (serveix per corregir una clau mal llegida).|Notak beren lerroan edo tartean geratzen dira eta izena aldatzen zaie (gaizki irakurritako giltza bat zuzentzeko).
 Casi vacío: quizá es un compás de más. Si no está en el original, bórralo.|Case baleiro: quizais é un compás de máis. Se non está no orixinal, bórrao.|Gairebé buit: potser és un compàs de més. Si no és a l'original, esborra'l.|Ia hutsik: agian konpas bat soberan dago. Jatorrizkoan ez badago, ezabatu.
 compases por revisar|compases por revisar|compassos per revisar|berrikusteko konpas
 Este compás está bien|Este compás está ben|Aquest compàs està bé|Konpas hau ondo dago
@@ -4396,6 +4413,8 @@ function openScanReview(){
       if(a==='ok'){ if(!sel) return; snapshot(); delete P.meas[sel.m].omr; delete P.meas[sel.m].omrWhy; delete P.meas[sel.m].omrC; delete P.meas[sel.m].ink; delete P.meas[sel.m].fix; P.parts.forEach(pt=>VOICES(pt).forEach(v=>(v[sel.m]||[]).forEach(x=>delete x.omr))); const F2=scanFlags(); const t=F2.find(m=>m>sel.m) ?? F2[0]; if(t!=null) sel={p:sel.p,v:0,m:t,n:0}; render(); }
       if(a==='split'){ if(!sel || !(sel.n>0)){ toast(tr('Selecciona la primera nota del nuevo compás')); return; } splitMeasure(); }
       if(a==='join') joinMeasure(pm);
+      if(a==='clef') openReclefDlg();
+      if(a==='meas'){ if(!sel) sel={p:0,v:0,m:pm,n:0}; openMeasureDlg(); }
       if(a==='del'){ const m0=pm; delMeasure(m0); const F2=scanFlags(); const t=F2.find(m=>m>=m0) ?? F2[0]; sel= t!=null? {p:0,v:0,m:t,n:0} : null; render(); }
       if(a==='all'){ if(!confirm(tr('¿Dar por revisada toda la partitura? Se quitan todas las marcas.'))) return; snapshot(); P.meas.forEach(x=>{ if(x){ delete x.omr; delete x.omrWhy; delete x.omrC; delete x.ink; delete x.fix; } }); P.parts.forEach(pt=>VOICES(pt).forEach(v=>v.forEach(M=>(M||[]).forEach(x=>delete x.omr)))); render(); } }); }
   updateScanPanel(); }
@@ -4419,7 +4438,7 @@ function updateScanPanel(){ const p=$('scanPanel'); if(!p || !P) return;
     ${shape==='full'?`<p class="hint sr-why">✂ ${escH(tr('Tiene más notas de las que caben: quizá falta una barra. Selecciona la primera nota del compás siguiente y pulsa ✂.'))}</p>`:shape==='empty'?`<p class="hint sr-why">🗑 ${escH(tr('Casi vacío: quizá es un compás de más. Si no está en el original, bórralo.'))}</p>`:''}
     <div class="sr-img${flagged?' bad':''}">${img}</div>
     <div class="pair sr-act"><button class="btn" data-sr="prev" title="${escH(tr('Compás por revisar anterior'))}">◀</button><button class="btn primary" data-sr="ok" title="${escH(tr('Este compás está bien'))}">✓ ${escH(tr('Correcto'))}</button><button class="btn" data-sr="next" title="${escH(tr('Siguiente compás por revisar'))}">▶</button></div>
-    <div class="pair sr-act sr-struct"><button class="btn" data-sr="split" title="${escH(tr('Partir el compás en la nota seleccionada'))}" aria-label="${escH(tr('Partir el compás en la nota seleccionada'))}">✂</button><button class="btn" data-sr="join" title="${escH(tr('Unir el compás con el siguiente'))}" aria-label="${escH(tr('Unir el compás con el siguiente'))}">⇥⇤</button><button class="btn" data-sr="del" title="${escH(tr('Borrar este compás'))}" aria-label="${escH(tr('Borrar este compás'))}">🗑</button></div>
+    <div class="pair sr-act sr-struct"><button class="btn" data-sr="split" title="${escH(tr('Partir el compás en la nota seleccionada'))}" aria-label="${escH(tr('Partir el compás en la nota seleccionada'))}">✂</button><button class="btn" data-sr="join" title="${escH(tr('Unir el compás con el siguiente'))}" aria-label="${escH(tr('Unir el compás con el siguiente'))}">⇥⇤</button><button class="btn" data-sr="del" title="${escH(tr('Borrar este compás'))}" aria-label="${escH(tr('Borrar este compás'))}">🗑</button><button class="btn" data-sr="clef" title="${escH(tr('Clave mal leída'))}" aria-label="${escH(tr('Clave mal leída'))}">𝄞</button><button class="btn" data-sr="meas" title="${escH(tr('Armadura y compás'))}" aria-label="${escH(tr('Armadura y compás'))}">♯♭</button></div>
     <p class="hint sr-tip">${escH(tr('Corrige en el editor como siempre: en naranja, las notas dudosas; sombreados, los compases que no cuadran con el compás.'))}</p>
     ${F.length?`<button class="btn sr-all" data-sr="all">${escH(tr('Dar todo por revisado'))}</button>`:''}`; }
 
