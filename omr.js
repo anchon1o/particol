@@ -667,7 +667,9 @@ OMR.readStaff = function(A, S, si, hdr){
       /* as alteracións sobre unha liña quedan partidas ao borrar as liñas: xuntar os anacos co mesmo ancho */
       const raw=components(s,w,h,xa,S.top-sp*2,xb,S.bot+sp*2,Math.round(sp*sp*.03)).sort((a,b)=>a.x0-b.x0), cs=[];
       raw.forEach(k=>{ const q=cs.find(z=>{ const ov=Math.min(z.x1,k.x1)-Math.max(z.x0,k.x0), W=Math.max(z.x1,k.x1)-Math.min(z.x0,k.x0);
-          return ( (ov>=Math.min(z.x1-z.x0,k.x1-k.x0)*.5 && W<=sp*1.3) || (ov>=-sp*.15 && W<=sp*1.1 && Math.min(z.y1,k.y1)>Math.max(z.y0,k.y0)) ) && Math.max(z.y1,k.y1)-Math.min(z.y0,k.y0)<=sp*3.7 && Math.max(z.y0,k.y0)-Math.min(z.y1,k.y1)<=sp*.4; });
+          /* 0.59: bemol partido ao borrar a liña: a plica (estreita e alta) e a barriga (baixa, na metade de abaixo da plica, á dereita) separadas ata ¼ de espazo */
+          const flatJ=!OMR._noFlatJoin && ov>=-sp*.25 && W<=sp*1.1 && z.x1-z.x0<=sp*.4 && z.y1-z.y0>=sp*1.6 && k.x0>z.x1 && k.y1-k.y0<=sp*1.3 && k.y1-k.y0>=sp*.6 && k.x1-k.x0>=sp*.3 && k.y0>=z.y0+sp*.8 && k.y1<=z.y1+sp*.3;
+          return ( (ov>=Math.min(z.x1-z.x0,k.x1-k.x0)*.5 && W<=sp*1.3) || (ov>=-sp*.15 && W<=sp*1.1 && Math.min(z.y1,k.y1)>Math.max(z.y0,k.y0)) || flatJ ) &&Math.max(z.y1,k.y1)-Math.min(z.y0,k.y0)<=sp*3.7 && Math.max(z.y0,k.y0)-Math.min(z.y1,k.y1)<=sp*.4; });
         if(q){ q.x0=Math.min(q.x0,k.x0); q.x1=Math.max(q.x1,k.x1); q.y0=Math.min(q.y0,k.y0); q.y1=Math.max(q.y1,k.y1); q.n+=k.n; } else cs.push({x0:k.x0,x1:k.x1,y0:k.y0,y1:k.y1,n:k.n}); });
       const okAcc=k=>{ const hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; return hh>=1.6 && hh<=3.7 && ww>=.35 && ww<=1.3 && k.n>=sp*sp*.12; };
       /* 0.52: dúas alteracións pegadas (becuadros ou sostidos borrosos nas fotos) → partir pola columna onde as dúas metades son alteracións */
@@ -679,6 +681,7 @@ OMR.readStaff = function(A, S, si, hdr){
         if(best && best.ink>=1e4) best=null;
         if(OMR._dbgSplit) OMR._dbgSplit(k,best);
         if(best) cs.splice(i,1,best.a,best.b); }
+      if(OMR._dbgCs) OMR._dbgCs(g,raw,cs);
       for(let i=cs.length-1;i>=0;i--) if(!okAcc(cs[i])) cs.splice(i,1);
       cs.sort((a,b)=>a.x0-b.x0);
       const run=[]; let last=xa, nat=0, sh=0, fl=0;
