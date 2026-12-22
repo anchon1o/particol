@@ -1228,7 +1228,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.64 · 2026-12-22';
+const APP_VERSION = '0.65 · 2026-12-22';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3333,6 +3333,7 @@ repetición|repetición|repetició|errepikapen
 No pude leer las cifras del compás: lo deduje de las figuras. Compruébalo.|Non puiden ler as cifras do compás: deducino das figuras. Compróbao.|No he pogut llegir les xifres del compàs: l'he deduït de les figures. Comprova-ho.|Ezin izan ditut konpasaren zifrak irakurri: figuretatik atera dut. Egiaztatu.
 Prueba con una foto más recta y con más luz, o con un PDF.|Proba cunha foto máis recta e con máis luz, ou cun PDF.|Prova amb una foto més recta i amb més llum, o amb un PDF.|Probatu argazki zuzenago eta argitsuago batekin, edo PDF batekin.
 Partitura reconocida: revisa las marcas|Partitura recoñecida: revisa as marcas|Partitura reconeguda: revisa les marques|Partitura ezagututa: berrikusi markak
+Letra leída del PDF|Letra lida do PDF|Lletra llegida del PDF|Letra PDFtik irakurrita
 Esta partitura no viene de un escaneado.|Esta partitura non vén dun escaneado.|Aquesta partitura no ve d'un escaneig.|Partitura hau ez dator eskaneatu batetik.
 La imagen no sale de este dispositivo.|A imaxe non sae deste dispositivo.|La imatge no surt d'aquest dispositiu.|Irudia ez da gailu honetatik ateratzen.
 No quedan compases por revisar|Non quedan compases por revisar|No queden compassos per revisar|Ez da berrikusteko konpasik geratzen
@@ -4391,6 +4392,9 @@ function scanBuild(T, pages, opt2){
     /* segunda voz (plicas cara abaixo) cando o recoñecedor separou dúas voces */
     const V2=(T.parts2||[])[k]; if(V2 && V2.some(Boolean)) p.measures2=Array.from({length:nm},(_,m)=>(V2[m]||[]).map(e=>{ const x={acc:e.acc||null, dur:e.dur, dots:e.dots||0, rest:!!e.rest, tup:false, tie:!!e.tie&&!e.rest, arts:[]};
       if(!e.rest){ x.step=e.step; x.oct=e.oct; if(e.chord&&e.chord.length) x.chord=e.chord; } if(e.omr) x.omr=1; if(e.fix) fixAdd(m,e.fix); return x; })); });
+  /* 0.65: letra do texto do PDF (estrofas debaixo de cada pentagrama; cada sílaba á nota co centro máis próximo) */
+  let nLyr=0; try{ Object.entries(window.OMR && OMR.readLyrics ? OMR.readLyrics(pages,T) : {}).forEach(([k,ms])=>{ const p=parts[+k]; if(!p) return;
+    Object.entries(ms).forEach(([m,ns])=>Object.entries(ns).forEach(([i,vs])=>{ const n=(p.measures[+m]||[])[+i]; if(!n || n.rest) return; Object.entries(vs).forEach(([v,t])=>{ lyrSet(n,+v,t); nLyr++; }); })); }); }catch(e){ console.warn(e); }
   const meas=Array.from({length:nm},()=>({})); new Set(T.flags).forEach(m=>{ if(meas[m]){ meas[m].omr=1; const w=(T.why||{})[m]; if(w && w!=='sum') meas[m].omrWhy=w; } });
   (T.conf||[]).forEach((c,m)=>{ if(meas[m] && c<1) meas[m].omrC=Math.round(c*100); });   /* confianza do recoñecemento (%), só se non é total */
   /* compases con anotacións a cor: marcados para que a persoa decida se corrixen algo */
@@ -4415,7 +4419,7 @@ function scanBuild(T, pages, opt2){
   P2.scan={boxes:T.boxes.map(b=>({m:b.m,k:b.k,page:b.page,x0:Math.round(b.x0),x1:Math.round(b.x1),y0:Math.round(b.y0),y1:Math.round(b.y1),sp:+b.sp.toFixed(1)})), pages:pages.length}; if(pages.some(A=>A.inkZ&&A.inkZ.length)) P2.scan.ink=SCAN.inkMode;
   loadProject(P2, tr('Partitura reconocida: revisa las marcas'));
   const nf=meas.filter(x=>x.omr).length; sel={p:0,v:0,m:Math.max(0,meas.findIndex(x=>x.omr)),n:0}; if(!parts[0].measures[sel.m].length) sel.n=0;
-  render(); openScanReview(); if(nf) toast(nf===1? tr('1 compás por revisar') : nf+' '+tr('compases por revisar')); else toast(tr('Todos los compases cuadran: revisa las notas en naranja'));
+  render(); openScanReview(); const lyT=nLyr? ' · '+tr('Letra leída del PDF') : ''; if(nf) toast((nf===1? tr('1 compás por revisar') : nf+' '+tr('compases por revisar'))+lyT); else toast(tr('Todos los compases cuadran: revisa las notas en naranja')+lyT);
 }
 /* ---- marcas e panel de revisión ---- */
 function scanFlags(){ return P && P.meas ? P.meas.map((x,i)=>x&&x.omr?i:-1).filter(i=>i>=0) : []; }

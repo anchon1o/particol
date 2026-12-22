@@ -1,6 +1,7 @@
 /* Mide o recoñecemento contra as partituras de proba.   node bench.js [cartafol] [filtro]
    Por cada imaxe: compases, armadura, compás, clave e acerto nota a nota (distancia de edición). */
 const fs=require('fs'), path=require('path'); const OMR=require('../../omr.js');
+if(process.env.OFF) process.env.OFF.split(',').forEach(k=>OMR[k]=true);   /* OFF=_noSlant,… : desactivar regras (comparar antes/despois) */
 const {PNG}=require('pngjs'); const jpeg=require('jpeg-js');
 const DIR=path.resolve(process.argv[2]||path.join(__dirname,'fixtures')), FILT=process.argv[3]||'';
 function load(f){ const buf=fs.readFileSync(f); let w,h,d; if(f.endsWith('.png')){ const p=PNG.sync.read(buf); w=p.width; h=p.height; d=p.data; } else { const j=jpeg.decode(buf,{useTArray:true}); w=j.width; h=j.height; d=j.data; }
