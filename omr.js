@@ -578,7 +578,13 @@ function barlines(A, S){
   /* 0.53 (fotos de lonxe): ademais, un só oco máis longo (ata 0,35 espazos), no interior (non nos extremos: a punta dunha plica), se o resto da raia está enteiro */
   const lg=OMR._noBarGap2||OMR._noBarGap? 0 : Math.max(3,Math.round(sp*.35));
   for(let x=S.x0;x<=S.x1;x++){ let ok=true, miss=0, run=0, big=0; for(let y=ya;y<=yb+1;y++) if(y<=yb && !b[y*w+x]){ miss++; run++; } else { if(run>2){ if(!big && run<=lg && y-run>=ya+sp*.5 && y<=yb-sp*.5){ big=1; miss-=run; } else { ok=false; break; } } run=0; if(miss>tol){ ok=false; break; } }
-    if(ok) full[x]=miss||big? 2 : 1; }
+    if(ok) full[x]=miss||big? 2 : 1;
+    /* 0.60 (fotos de lonxe): raia esvaída a anacos (discontinua) → varios ocos interiores de ata 0,35 espazos, mirando a columna e a seguinte, se en total falta ≤ 0,6 espazos */
+    else if(lg && !OMR._noBarDash){ let tot=0, r=0, bad=false; const ink=y=>b[y*w+x]||b[y*w+x+1], m=Math.round(sp*.6);
+      /* nos ocos non pode haber tinta ao lado (± 0,6 espazos): a plica dun acorde, cortada entre cabezas, si a ten */
+      const SS=A.s||b, side=y=>{ for(let k=x-m;k<=x+1+m;k++) if(SS[y*w+k]) return true; return false; };
+      for(let y=ya;y<=yb+1 && !bad;y++){ if(y<=yb && !ink(y)){ tot++; r++; if(side(y)) bad=true; continue; } if(r>2 && (r>lg || y-r<ya+sp*.5 || y>yb-sp*.5)) bad=true; r=0; }
+      if(!bad && tot<=sp*.6 && tot>0) full[x]=2; } }
   for(let x=S.x0;x<=S.x1;x++){ if(!full[x]) continue;
     if(full[x]===2 && [-2,-1,1,2].some(k=>full[x+k]===1)) continue;   /* os ocos só valen nunha raia que non ten ningunha columna chea ao lado (non xuntar a raia fina e a grosa dunha repetición) */
     // non debe saír do pentagrama (as plicas adoitan saír)
@@ -615,7 +621,12 @@ OMR.readStaff = function(A, S, si, hdr){
   const blobBar=g=>{ if(OMR._noBlobBar) return false; let run=0, best=0; const xm=Math.round((g.x0+g.x1)/2);
     for(let y=Math.round(S.top-sp*.6);y<=Math.round(S.bot+sp*.6);y++){ if(!s[y*w+xm]){ run=0; continue; } let a=xm, b=xm; while(a>0 && s[y*w+a-1] && xm-a<sp*2) a--; while(b<w-1 && s[y*w+b+1] && b-xm<sp*2) b++;
       if(b-a+1>=sp*.9){ run++; if(run>best) best=run; } else run=0; }
-    return best>=sp*.8; };
+    if(best>=sp*.8) return true;
+    /* 0.60 (fotos de lonxe): acorde de brancas apiladas cuxas cabezas se xuntan nun bloque con ocos (o branco de dentro de cada cabeza) → a tinta conta ata 0,45 espazos de oco; só para raias que saen do pentagrama (plicas) */
+    if(OMR._noHollowBlob || !g.out) return false; const gap=Math.max(2,Math.round(sp*.45)); run=0; best=0;
+    for(let y=Math.round(S.top-sp*.6);y<=Math.round(S.bot+sp*.6);y++){ if(!s[y*w+xm]){ run=0; continue; } const ext=dir=>{ let x=xm, e=xm, miss=0; while(Math.abs(x-xm)<sp*2){ x+=dir; if(x<0||x>=w) break; if(s[y*w+x]){ e=x; miss=0; } else if(++miss>gap) break; } return e; };
+      const a=ext(-1), b=ext(1); if(b-a+1>=sp*.9){ run++; if(run>best) best=run; } else run=0; }
+    return best>=sp*1.6; };
   /* 0.51: unha «cabeza» fóra do pentagrama (o segno, un texto) só anula a barra se a raia chega ata ela (plica dunha nota con liñas adicionais) */
   const reach=(g,c)=>{ if(OMR._noHeadReach || (c.y>=S.top-sp*.5 && c.y<=S.bot+sp*.5)) return true; const up=c.y<S.top, y0=Math.round(up? c.y+sp*.4 : S.bot), y1=Math.round(up? S.top : c.y-sp*.4); let miss=0;
     for(let y=y0;y<=y1;y++){ let k=0; for(let x=g.x0-1;x<=g.x1+1;x++) if(A.b[y*w+x]) k=1; if(!k && ++miss>2) return false; } return true; };
