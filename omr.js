@@ -816,6 +816,11 @@ OMR.readStaff = function(A, S, si, hdr){
   // alteracións: compoñente á esquerda dunha cabeza
   ev.forEach(e=>{ const comps=components(s,w,h,e.l-sp*2.6,e.y-sp*2.6,e.l+sp*.2,e.y+sp*2.6,Math.round(sp*sp*.12));
     if(OMR._dbgAccC) OMR._dbgAccC(e,comps,hdr);
+    /* 0.71: alteración pegada polo resto dunha liña adicional ao puntillo ou á cabeza da nota anterior (compoñente demasiado ancho): cortar pola primeira columna case baleira a 0,4–1,3 espazos do bordo dereito */
+    if(!OMR._noAccCut) comps.slice().forEach(k=>{ if((k.x1-k.x0)<=sp*1.3 || k.x1>=e.l+sp*.15 || k.x1<e.l-sp*1.2 || (k.y1-k.y0)<sp*1.4) return;
+      const thr=Math.max(2,sp/6); let xs=-1; for(let x=Math.max(k.x0+1,Math.round(k.x1-sp*1.3)); x<=k.x1-sp*.4; x++){ let n=0; for(let y=k.y0;y<=k.y1;y++) if(s[y*w+x]) n++; if(n<=thr){ xs=x; break; } }
+      if(xs<0) return; const u={x0:1e9,x1:-1,y0:1e9,y1:-1,n:0}; for(let y=k.y0;y<=k.y1;y++) for(let x=xs+1;x<=k.x1;x++) if(s[y*w+x]){ u.n++; if(x<u.x0) u.x0=x; if(x>u.x1) u.x1=x; if(y<u.y0) u.y0=y; if(y>u.y1) u.y1=y; }
+      if(u.n>=sp*sp*.12 && (u.y1-u.y0)>=sp*1.4) comps.push(u); });
     /* 0.48: alteración partida ao borrar unha liña (a barriga do bemol solta da súa raia; os dous trazos dun sostido ou becuadro): xuntar anacos veciños se o conxunto ten tamaño de alteración */
     /* 0.56: a alteración vai despois da barra anterior e, se é de inicio de repetición, despois dos seus puntos (non xuntar o puntiño co bemol) */
     const bx=OMR._noAccBar? -1 : Math.max(-1, ...BL.filter(g=>g.x1<e.l).map(g=>g.x1+(g.rep.includes('s')? sp*.9 : 0)));
