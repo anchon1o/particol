@@ -568,7 +568,9 @@ function classifyHeader(A, S, xEnd){
         /* á dereita da raia grosa: columnas case enteiras (a raia fina, con ocos) ou tinta só á altura dos puntos (2.º e 3.º espazo) */
         let out=0; for(let x=z+1;x<=t.x1;x++){ let n=0; for(let y=Math.round(S.top);y<=Math.round(S.bot);y++) if(A.b[y*w+x]) n++; if(n>=(S.bot-S.top)*.8) continue;
           for(let y=Math.round(S.top-sp*.5);y<=Math.round(S.bot+sp*.5);y++) if(s[y*w+x] && (y<S.top+sp*.9 || y>S.top+sp*3.1)) out++; }
-        if(a>=0 && a-t.x0<=sp*.3 && z-a+1>=sp*.4 && t.x1-z<=sp*1.1 && out<=sp*.8){ time=null; timeEnd=endX; } } }
+        if(a>=0 && a-t.x0<=sp*.3 && z-a+1>=sp*.4 && t.x1-z<=sp*1.1 && out<=sp*.8){ time=null; timeEnd=endX; } }
+      /* 0.73: unha soa peza estreita (≤ 1,3 espazos) que non se le como cifras é o silencio de negra do comezo do compás nun sistema sen compás, non o compás */
+      if(time && !OMR._noRestHdr && t.parts.length===1 && (t.x1-t.x0+1)<=sp*1.3){ time=null; timeEnd=endX; } }
     /* C ou ¢: só se o símbolo se recoñece (se non, podería ser a primeira nota) */
     if(!time || !OMR.readTime(A,S,time)){ let c=t; const u=G[i+1];   /* C partido en dous anacos (foto): xuntalos */
       if(u && u.x0-t.x1<=sp*.45 && Math.abs(u.y0-t.y0)<sp*.5 && Math.abs(u.y1-t.y1)<sp*.5 && u.x1-t.x0<=sp*2.6) c={x0:t.x0, x1:u.x1, y0:Math.min(t.y0,u.y0), y1:Math.max(t.y1,u.y1), parts:[...t.parts,...u.parts]};
@@ -892,7 +894,9 @@ OMR.readStaff = function(A, S, si, hdr){
       /* semicorchea: diagonal recta (o bordo esquerdo avanza sempre cara á esquerda na metade inferior); negra: zigzag */
       const F=[]; for(let y=Math.round(c.y0+(c.y1-c.y0)*.4);y<=c.y1;y+=Math.max(1,Math.round(sp/6))){ let f=-1; for(let x=c.x1;x>=c.x0;x--) if(s[y*w+x]){ f=x; break; } if(f>=0) F.push(f); }   /* bordo dereito */
       let mono=0; for(let i=1;i<F.length;i++) if(F[i]<=F[i-1]+Math.max(1,sp*.05)) mono++;
-      dur = F.length>2 && mono/(F.length-1)>=.85 ? '16' : 'q'; }
+      /* 0.73: o bordo dereito da negra volve á dereita no gancho de abaixo (sobe ≥ 0,2 espazos); o da semicorchea só retrocede */
+      let rise=0, mn=1e9; for(const f of F){ mn=Math.min(mn,f); rise=Math.max(rise,f-mn); }
+      dur = F.length>2 && mono/(F.length-1)>=.85 && (OMR._noRestRise || rise<Math.max(2,sp*.2)) ? '16' : 'q'; }
     else if(ch>=1.3 && ch<2.2 && cw<=1.3) dur='8';
     if(!dur) return;
     // puntillo do silencio
