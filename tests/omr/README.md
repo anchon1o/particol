@@ -89,6 +89,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.67: plica de acorde de brancas (`blobBar`, 0.60) só se a tinta toca a raia (≤ max(2; 0,15 esp.)). `fixtures-msp` (voz e piano de MuseScore): sistemas desiguais 2 → 0 (`bench-pdf.js` lista «SISTEMAS DESIGUAIS»); f01–f20, `-chord1`, bench-sys (`-sys`, `-sysp`) idénticos. Motor anterior: `OMR._noBlobTouch=1`.
 
+0.70: bemol partido coa barriga pegada á plica abaixo da nota (`ownStem`). f01–f20 notas escáner 99,2 → 99,5 %, curva 96,8 → 96,9, foto 96,6 → 96,7, fotodura 93,6 → 93,8 %, limpa idéntica; `-key` escáner 98,8 → 99,1, curva 97,2 → 97,7 %; `-chord1` idéntico. Motor anterior: `OFF=_noOwnStem`.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir

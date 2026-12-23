@@ -828,7 +828,9 @@ OMR.readStaff = function(A, S, si, hdr){
         if(ev.some(o=>o!==e && o.r>=u.x0 && o.l<=u.x1 && Math.abs(o.y-e.y)<sp*2)) continue;
         P[i]=u; P[j]=null; comps.push(u); j=-1; }
     }
-    const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k) && (OMR._accHdr || k.x0>hdr.timeEnd)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
+    /* 0.70: a plica abaixo da propia nota (co anaco da alteración que se lle pega) non é a alteración: se non, tapaba o bemol partido xusto á súa esquerda */
+    const ownStem=k=>!OMR._noOwnStem && e.stem && e.stem.dir<0 && k.x1>=e.stem.x-1 && k.y1>e.y+sp*.8;
+    const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k) && (OMR._accHdr || k.x0>hdr.timeEnd) && !ownStem(k)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
     if(ev.some(o=>o!==e && o.r>=c.x0 && o.l<=c.x1 && Math.abs(o.y-e.y)<sp*2)) return;
     const strokes=[]; let inS=false; for(let x=c.x0;x<=c.x1;x++){ let run=0, mx=0, top=0, end=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx){ mx=run; end=y; top=y-run+1; } } else run=0; }
       const isS=mx>=sp*1.3; if(isS&&!inS) strokes.push({top,end,x}); inS=isS; }
