@@ -18,7 +18,7 @@ const srv=http.createServer((q,r)=>{ let f=path.join(ROOT,decodeURIComponent(q.u
     const R=await pg.evaluate(async b64=>{ const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)), file=new File([bin],'x.pdf',{type:'application/pdf'});
       const OMR=await loadOMR(), cvs=await fileCanvases(file,()=>{}); SCAN.cvs=cvs; SCAN.inkMode='omit'; SCAN.inkRead=[];
       const pages=await scanAnalyze(OMR,cvs,'omit',()=>{}), g=OMR.transcribe(pages); scanConfirm(OMR,pages,g); document.querySelector('[data-dlg=ok]').click();
-      return {png:cvs.map(c=>c.toDataURL('image/png')), meas:P.parts[0].measures.map(L=>L.map(n=>({rest:n.rest,step:n.step,oct:n.oct,dur:n.dur,dots:n.dots,lyric:n.lyric||'', lyric2:(n.lyrv||{})[2]||''}))), keys:P.meas.map((x,i)=>x&&x.key?i+1+':'+x.key:null).filter(Boolean), title:P.title, nParts:P.parts.length, keySig:P.keySig, time:P.timeSig}; }, b64);
+      return {sd:g.sysDiff||[], png:cvs.map(c=>c.toDataURL('image/png')), meas:P.parts[0].measures.map(L=>L.map(n=>({rest:n.rest,step:n.step,oct:n.oct,dur:n.dur,dots:n.dots,lyric:n.lyric||'', lyric2:(n.lyrv||{})[2]||''}))), keys:P.meas.map((x,i)=>x&&x.key?i+1+':'+x.key:null).filter(Boolean), title:P.title, nParts:P.parts.length, keySig:P.keySig, time:P.timeSig}; }, b64);
     if(process.env.SHOT){ await pg.waitForTimeout(600); await pg.screenshot({path:path.join(process.env.SHOT,f.replace(/\.pdf$/,'')+'.png')}); }
     if(process.env.DUMP) R.png.forEach((u,i)=>fs.writeFileSync(path.join(process.env.DUMP,f.replace(/\.pdf$/,'')+'-p'+(i+1)+'.png'),Buffer.from(u.split(',')[1],'base64')));
     const S=sol.measures, nm=Math.max(S.length,R.meas.length); let mok=0,n=0,nok=0,l=0,lok=0,lf=0; const diffs=[];
@@ -32,7 +32,7 @@ const srv=http.createServer((q,r)=>{ let f=path.join(ROOT,decodeURIComponent(q.u
       if(!same && process.env.VERB>1) diffs.push(`c${m+1}: ${JSON.stringify(a.map(x=>x.rest?'r'+x.dur:x.step+x.oct+x.dur))} ≠ ${JSON.stringify(c.map(x=>x.rest?'r'+x.dur:x.step+x.oct+x.dur+(x.dots?'.':'')))}`);
       if(same) mok++; }
     tot.m+=S.length; tot.mok+=mok; tot.n+=n; tot.nok+=nok; tot.l+=l; tot.lok+=lok; tot.lfalse+=lf;
-    console.log(`${f}: compases ${R.meas.length}/${S.length} (ben ${mok}) · notas ${(100*nok/n).toFixed(1)} % · letra ${l?(100*lok/l).toFixed(1):'-'} % (falsa ${lf}) · ${R.nParts} parte(s) · ${R.time.num}/${R.time.den} · «${R.title}»${R.keys.length?' · ARMADURA FALSA '+R.keys.join(','):''}`);
+    console.log(`${f}: compases ${R.meas.length}/${S.length} (ben ${mok}) · notas ${(100*nok/n).toFixed(1)} % · letra ${l?(100*lok/l).toFixed(1):'-'} % (falsa ${lf}) · ${R.nParts} parte(s) · ${R.time.num}/${R.time.den} · «${R.title}»${R.keys.length?' · ARMADURA FALSA '+R.keys.join(','):''}${R.sd.length?' · SISTEMAS DESIGUAIS '+R.sd.map(d=>`p${d.page+1}s${d.sys+1}:${d.counts.join('/')}`).join(','):''}`);
     if(process.env.VERB) diffs.filter(d=>process.env.VERB>2||!d.includes("letra")).forEach(d=>console.log('   '+d)); }
   console.log(`TOTAL compases ben ${tot.mok}/${tot.m} · notas ${(100*tot.nok/tot.n).toFixed(1)} % · letra ${tot.l?(100*tot.lok/tot.l).toFixed(1):'-'} % (falsa ${tot.lfalse})`);
   if(errs.length) console.log('ERROS', [...new Set(errs)].slice(0,10));

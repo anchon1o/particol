@@ -632,7 +632,9 @@ OMR.readStaff = function(A, S, si, hdr){
     if(best>=sp*.8) return true;
     /* 0.60 (fotos de lonxe): acorde de brancas apiladas cuxas cabezas se xuntan nun bloque con ocos (o branco de dentro de cada cabeza) → a tinta conta ata 0,45 espazos de oco; só para raias que saen do pentagrama (plicas) */
     if(OMR._noHollowBlob || !g.out) return false; const gap=Math.max(2,Math.round(sp*.45)); run=0; best=0;
-    for(let y=Math.round(S.top-sp*.6);y<=Math.round(S.bot+sp*.6);y++){ if(!s[y*w+xm]){ run=0; continue; } const ext=dir=>{ let x=xm, e=xm, miss=0; while(Math.abs(x-xm)<sp*2){ x+=dir; if(x<0||x>=w) break; if(s[y*w+x]){ e=x; miss=0; } else if(++miss>gap) break; } return e; };
+    /* 0.67: a plica toca as cabezas: o primeiro oco despois da raia só pode ser de max(2; 0,15 espazos) (unha barra con becuadros e un acorde de redondas xusto despois non é plica: PDF de MuseScore) */
+    const g1=Math.max(2,Math.round(sp*.15));
+    for(let y=Math.round(S.top-sp*.6);y<=Math.round(S.bot+sp*.6);y++){ if(!s[y*w+xm]){ run=0; continue; } const ext=dir=>{ let x=xm, e=xm, miss=0, touch=!!OMR._noBlobTouch; while(Math.abs(x-xm)<sp*2){ x+=dir; if(x<0||x>=w) break; const inL=x>=g.x0 && x<=g.x1; if(s[y*w+x]){ e=x; miss=0; if(!inL) touch=true; } else if(++miss>(touch||inL?gap:g1)) break; } return e; };
       const a=ext(-1), b=ext(1); if(b-a+1>=sp*.9){ run++; if(run>best) best=run; } else run=0; }
     return best>=sp*1.6; };
   /* 0.51: unha «cabeza» fóra do pentagrama (o segno, un texto) só anula a barra se a raia chega ata ela (plica dunha nota con liñas adicionais) */
