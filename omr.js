@@ -755,7 +755,10 @@ OMR.readStaff = function(A, S, si, hdr){
       const seqEnd=x=>{ if(OMR._noBeamSeq) return yb; const X=Math.round(x); let y=Math.round(ya), last=null, inR=false; const lim=Math.round(yb);
         for(;toward>0? y<=lim : y>=lim; y+=toward){ const on=s[y*w+X]; if(on){ if(!inR){ if(last==null? Math.abs(y-ya)>sp*1.2 : Math.abs(y-last)>sp*.75) return y-toward; inR=true; } } else if(inR){ inR=false; last=y; } }
         return yb; };
-      const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w) continue; cnt.push(bandsG(A,s,w,x,ya,seqEnd(x),th,sp)); }
+      /* 0.72: unha columna con tinta seguida desde preto da punta ata máis alá da xanela é un trazo vertical (barra de compás ou plica veciña), non un corchete */
+      const vert=x=>{ if(OMR._noBarFlag) return false; const X=Math.round(x), y1=Math.round(yb+toward*sp*.5); if(y1<1||y1>=h-1||X<1||X>=w-1) return false; let miss=0;
+        for(let y=Math.round(ya+toward*sp*.3); toward>0? y<=y1 : y>=y1; y+=toward){ if(s[y*w+X]||s[y*w+X-1]||s[y*w+X+1]) miss=0; else if(++miss>1) return false; } return true; };
+      const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w||vert(x)) continue; cnt.push(bandsG(A,s,w,x,ya,seqEnd(x),th,sp)); }
       return Math.min(3, Math.max(0,...cnt)); };
     let beams=stem? beamsOf(stem) : 0;
     /* branca que a binarización enche (fotos borrosas): o centro da cabeza, na imaxe en grises, segue sendo moito máis claro ca o aro */
