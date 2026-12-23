@@ -1229,7 +1229,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.67 · 2026-12-23';
+const APP_VERSION = '0.68 · 2026-12-23';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3305,6 +3305,8 @@ Página curvada: enderezada antes de leer.|Páxina curvada: endereitada antes de
 Compás leído del original.|Compás lido do orixinal.|Compàs llegit de l'original.|Konpasa jatorrizkotik irakurria.
 casillas|casiñas|caselles|laukiak
 Cuadra, pero con muchas notas dudosas.|Cadra, pero con moitas notas dubidosas.|Quadra, però amb moltes notes dubtoses.|Bat dator, baina nota zalantzazko asko ditu.
+Alteración dudosa (en naranja): comprueba si es ♯, ♭ o ♮.|Alteración dubidosa (en laranxa): comproba se é ♯, ♭ ou ♮.|Alteració dubtosa (en taronja): comprova si és ♯, ♭ o ♮.|Alterazio zalantzazkoa (laranjaz): egiaztatu ♯, ♭ ala ♮ den.
+Acorde raro en esta parte (en naranja): puede ser una mancha o una nota repetida.|Acorde raro nesta parte (en laranxa): pode ser unha mancha ou unha nota repetida.|Acord estrany en aquesta part (en taronja): pot ser una taca o una nota repetida.|Akorde arraroa zati honetan (laranjaz): orban bat edo nota errepikatu bat izan daiteke.
 Nota unida al acorde aunque no se ve toda la plica: compruébala.|Nota unida ao acorde aínda que non se ve toda a plica: compróbaa.|Nota unida a l'acord tot i que no es veu tota la plica: comprova-la.|Nota akordeari lotuta, zurtoin osoa ikusten ez den arren: egiaztatu.
 Confianza de la lectura|Confianza da lectura|Confiança de la lectura|Irakurketaren konfiantza
 Anotaciones a mano (color o lápiz)|Anotacións a man (cor ou lapis)|Anotacions a mà (color o llapis)|Eskuzko oharrak (kolorea edo arkatza)
@@ -4464,7 +4466,7 @@ function updateScanPanel(){ const p=$('scanPanel'); if(!p || !P) return;
   let shape=''; if(flagged && P.meas[m].omrWhy!=='ink'){ const cap=capAt(m), U=P.parts.flatMap(pt=>VOICES(pt).filter(Boolean).map(v=>v[m]||[])), notes=U.reduce((k,L)=>k+L.filter(n=>!n.rest).length,0), mx=Math.max(0,...U.map(used));
     if(mx>cap+1e-6) shape='full'; else if(notes<=1 && mx<cap*.5+1e-6) shape='empty'; }
   p.innerHTML=`<div class="sr-h"><b>${escH(tr('Revisión'))}</b><span class="hint">${tr('Compás')} ${m+1}${P.meas[m]&&P.meas[m].omrC!=null?` · <span class="sr-conf ${P.meas[m].omrC<60?'lo':P.meas[m].omrC<85?'mid':'hi'}" title="${escH(tr('Confianza de la lectura'))}">${P.meas[m].omrC} %</span>`:''} · ${F.length} ${escH(tr('por revisar'))}</span><button class="iconbtn" data-sr="close" aria-label="${escH(tr('Cerrar'))}">✕</button></div>
-    ${flagged&&P.meas[m].omrWhy!=='ink'?`<p class="hint sr-why">⚠ ${escH(tr(P.meas[m].omrWhy==='bars'?'Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.':P.meas[m].omrWhy==='doubt'?'Cuadra, pero con muchas notas dudosas.':P.meas[m].omrWhy==='chord'?'Nota unida al acorde aunque no se ve toda la plica: compruébala.':'No cuadra con el compás.'))}</p>`:''}
+    ${flagged&&P.meas[m].omrWhy!=='ink'?`<p class="hint sr-why">⚠ ${escH(tr(P.meas[m].omrWhy==='bars'?'Las barras no coinciden entre pentagramas: revisa dónde empieza y acaba el compás.':P.meas[m].omrWhy==='doubt'?'Cuadra, pero con muchas notas dudosas.':P.meas[m].omrWhy==='chord'?'Nota unida al acorde aunque no se ve toda la plica: compruébala.':P.meas[m].omrWhy==='acc'?'Alteración dudosa (en naranja): comprueba si es ♯, ♭ o ♮.':P.meas[m].omrWhy==='chord1'?'Acorde raro en esta parte (en naranja): puede ser una mancha o una nota repetida.':'No cuadra con el compás.'))}</p>`:''}
     ${P.meas[m]&&P.meas[m].fix?`<p class="hint sr-ink">✏️ ${escH(tr(P.meas[m].fix==='x'?'Nota tachada a mano: se quitó la impresa. Compruébalo.':'Nota corregida a mano: se leyó la escrita en color en lugar de la impresa. Compruébala.'))}</p>`:P.meas[m]&&P.meas[m].ink?`<p class="hint sr-ink">🖍️ ${escH(tr(P.scan&&P.scan.ink==='read'?'Anotación a mano (leída como notas): compruébala.':P.scan&&P.scan.ink==='mix'?'Anotación a mano: comprueba si se leyó u omitió bien.':'Anotación a mano (no leída): mira si corrige algo.'))}</p>`:''}
     ${shape==='full'?`<p class="hint sr-why">✂ ${escH(tr('Tiene más notas de las que caben: quizá falta una barra. Selecciona la primera nota del compás siguiente y pulsa ✂.'))}</p>`:shape==='empty'?`<p class="hint sr-why">🗑 ${escH(tr('Casi vacío: quizá es un compás de más. Si no está en el original, bórralo.'))}</p>`:''}
     <div class="sr-img${flagged?' bad':''}">${img}</div>
