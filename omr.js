@@ -764,7 +764,8 @@ OMR.readStaff = function(A, S, si, hdr){
       /* 0.56: tamén con dúas ou máis (sen becuadros, menos ca na cabeceira: o bemol dunha nota tras os puntos dunha repetición) */
       if(!OMR._noKeyDrop && (run.length===1 || !OMR._noKeyDrop2) && !nat){ const k1= sh? sh : -fl; if(Math.sign(k1)===Math.sign(hdr.fifths) && Math.abs(k1)<Math.abs(hdr.fifths)) return; }
       g.key = sh? sh : fl? -fl : 0; g.keyBox={x0:run[0].x0, x1:run[run.length-1].x1}; });
-    if(BL.some(g=>g.keyBox)) heads=heads.filter(c=>!BL.some(g=>g.keyBox && c.x>=g.keyBox.x0-sp*.3 && c.x<=g.keyBox.x1+sp*.3)); }
+    if(BL.some(g=>g.keyBox)) heads=heads.filter(c=>!BL.some(g=>g.keyBox && c.x>=(OMR._noKeyHead? g.keyBox.x0-sp*.3 : Math.min(g.keyBox.x0-sp*.3, g.x0)) && c.x<=g.keyBox.x1+sp*.3)); }
+  /* 0.79: tamén a «cabeza» entre a barra e a armadura (o primeiro becuadro pegado á barra dobre xuntada da foto parecía unha redonda: compás de máis e a cortesía perdida) */
   const inKey=c=>BL.some(g=>g.keyBox && c.x1>=g.keyBox.x0-1 && c.x0<=g.keyBox.x1+1);
   const sPr=A._split? A._split.sP : s;
   heads.forEach(c=>{

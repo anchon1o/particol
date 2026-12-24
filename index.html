@@ -1229,7 +1229,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '0.78 · 2026-12-24';
+const APP_VERSION = '0.79 · 2026-12-24';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3479,7 +3479,7 @@ Violín II|Violín II|Violí II|II. biolina
 const I18N = {}; I18N_SRC.trim().split('\n').forEach(l=>{ const a=l.split('|'); if(a.length===4) I18N[a[0]]={gl:a[1],ca:a[2],eu:a[3]}; });
 /* textos con partes variables */
 const I18N_PAT = [
-  [/^Voz (\d) \(plicas (arriba|abajo)\)$/, {gl:(v,d)=>`Voz ${v} (plicas ${d==='arriba'?'arriba':'abaixo'})`, ca:(v,d)=>`Veu ${v} (pliques ${d==='arriba'?'amunt':'avall'})`, eu:(v,d)=>`${v}. ahotsa (zurtoinak ${d==='arriba'?'gora':'behera'})`}],
+  [/^Voz (\d) (?:\(plicas (arriba|abajo)\)|· plicas (arriba|abajo))(.*)$/, {gl:(v,a,b,r)=>`Voz ${v} ${a?'(':'· '}plicas ${(a||b)==='arriba'?'arriba':'abaixo'}${a?')':''}${r}`, ca:(v,a,b,r)=>`Veu ${v} ${a?'(':'· '}pliques ${(a||b)==='arriba'?'amunt':'avall'}${a?')':''}${r}`, eu:(v,a,b,r)=>`${v}. ahotsa ${a?'(':'· '}zurtoinak ${(a||b)==='arriba'?'gora':'behera'}${a?')':''}${r}`}],
   [/^Voz (\d)(.*)$/, {gl:(v,r)=>`Voz ${v}${tr(r)}`, ca:(v,r)=>`Veu ${v}${tr(r)}`, eu:(v,r)=>`${v}. ahotsa${tr(r)}`}],
   [/^Dinámica (\S+)$/, {gl:d=>`Dinámica ${d}`, ca:d=>`Dinàmica ${d}`, eu:d=>`${d} dinamika`}],
   [/^Estrofa (\d)$/, {gl:k=>`Estrofa ${k}`, ca:k=>`Estrofa ${k}`, eu:k=>`${k}. ahapaldia`}],
