@@ -820,8 +820,8 @@ OMR.readStaff = function(A, S, si, hdr){
     N.forEach(e=>{ if(gone.has(e)) return; N.forEach(o=>{ if(o===e || gone.has(o) || gone.has(e) || o.stem.dir===e.stem.dir || o.stem.x<e.l-sp*.3 || o.stem.x>e.r+sp*.3 || e.stem.x<o.l-sp*.3 || e.stem.x>o.r+sp*.3) return;
       if(Math.min(Math.abs(o.stem.tip-e.y),Math.abs(e.stem.tip-o.y))>sp*1.2 || Math.max(Math.abs(o.stem.tip-e.y),Math.abs(e.stem.tip-o.y))>sp*1.7) return;   /* o corchete alonga a plica */
       const bad= e.hollow!==o.hollow ? (e.hollow? e : o) : ((e.conf||0)<=(o.conf||0)? e : o); gone.add(bad); }); });
-    /* cabeza sen plica na punta da plica doutra nota con corchete ou barras (o corchete pechado parece unha cabeza) */
-    ev.forEach(e=>{ if(e.k!=='n' || e.stem || e.hand || gone.has(e)) return; if(N.some(o=>!gone.has(o) && o.beams>=1 && Math.abs(o.stem.tip-e.y)<sp*.8 && e.x>=o.stem.x-sp*1.4 && e.x<=o.stem.x+sp*1.4 && Math.abs(o.y-e.y)>sp*2)) gone.add(e); });
+    /* cabeza sen plica na punta da plica doutra nota con corchete ou barras (o corchete pechado parece unha cabeza); 0.75: tamén ata 1,45 espazos por dentro da punta (o anaco da 2.ª barra pegado á 1.ª na foto; `OMR._noStubHead`) */
+    ev.forEach(e=>{ if(e.k!=='n' || e.stem || e.hand || gone.has(e)) return; if(N.some(o=>!gone.has(o) && o.beams>=1 && (Math.abs(o.stem.tip-e.y)<sp*.8 || (!OMR._noStubHead && (e.y-o.stem.tip)*(o.stem.dir>0?1:-1)>=0 && (e.y-o.stem.tip)*(o.stem.dir>0?1:-1)<sp*1.45)) && e.x>=o.stem.x-sp*1.4 && e.x<=o.stem.x+sp*1.4 && Math.abs(o.y-e.y)>sp*2)) gone.add(e); });
     ev.forEach((e,i)=>{ if(e.k!=='n' || gone.has(e)) return; ev.slice(i+1).forEach(o=>{ if(o.k==='n' && !gone.has(o) && o.pos===e.pos && Math.abs(o.x-e.x)<sp*.6 && !o.hand && !e.hand) gone.add((o.conf||0)>(e.conf||0)? e : o); }); });
     if(gone.size) for(let i=ev.length-1;i>=0;i--) if(gone.has(ev[i])) ev.splice(i,1); }
   // alteracións: compoñente á esquerda dunha cabeza
