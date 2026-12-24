@@ -839,6 +839,7 @@ OMR.readStaff = function(A, S, si, hdr){
     ev.forEach((e,i)=>{ if(e.k!=='n' || gone.has(e)) return; ev.slice(i+1).forEach(o=>{ if(o.k==='n' && !gone.has(o) && o.pos===e.pos && Math.abs(o.x-e.x)<sp*.6 && !o.hand && !e.hand) gone.add((o.conf||0)>(e.conf||0)? e : o); }); });
     if(gone.size) for(let i=ev.length-1;i>=0;i--) if(gone.has(ev[i])) ev.splice(i,1); }
   // alteracións: compoñente á esquerda dunha cabeza
+  const accGone=new Set();
   ev.forEach(e=>{ const comps=components(s,w,h,e.l-sp*2.6,e.y-sp*2.6,e.l+sp*.2,e.y+sp*2.6,Math.round(sp*sp*.12));
     if(OMR._dbgAccC) OMR._dbgAccC(e,comps,hdr);
     /* 0.71: alteración pegada polo resto dunha liña adicional ao puntillo ou á cabeza da nota anterior (compoñente demasiado ancho): cortar pola primeira columna case baleira a 0,4–1,3 espazos do bordo dereito */
@@ -861,7 +862,10 @@ OMR.readStaff = function(A, S, si, hdr){
     /* 0.70: a plica abaixo da propia nota (co anaco da alteración que se lle pega) non é a alteración: se non, tapaba o bemol partido xusto á súa esquerda */
     const ownStem=k=>!OMR._noOwnStem && e.stem && e.stem.dir<0 && k.x1>=e.stem.x-1 && k.y1>e.y+sp*.8;
     const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k) && (OMR._accHdr || k.x0>hdr.timeEnd) && !ownStem(k)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
-    if(ev.some(o=>o!==e && o.r>=c.x0 && o.l<=c.x1 && Math.abs(o.y-e.y)<sp*2)) return;
+    /* 0.77: unha «cabeza» chea sen plica metida dentro dunha alteración alta (o cruce dos trazos dun sostido borroso) non tapa a alteración: quítase despois */
+    const fakeH=o=>!OMR._noAccHead && o.k==='n' && !o.stem && !o.hollow && !o.hand && !o.fix && !o.strike && o.l>=c.x0-2 && o.r<=c.x1+2 && (c.y1-c.y0)>=sp*2.2;
+    if(ev.some(o=>o!==e && !fakeH(o) && o.r>=c.x0 && o.l<=c.x1 && Math.abs(o.y-e.y)<sp*2)) return;
+    const fk=ev.filter(o=>o!==e && fakeH(o) && o.r>=c.x0 && o.l<=c.x1);
     const strokes=[]; let inS=false; for(let x=c.x0;x<=c.x1;x++){ let run=0, mx=0, top=0, end=0; for(let y=c.y0;y<=c.y1;y++){ if(s[y*w+x]){ run++; if(run>mx){ mx=run; end=y; top=y-run+1; } } else run=0; }
       const isS=mx>=sp*1.3; if(isS&&!inS) strokes.push({top,end,x}); inS=isS; }
     if(OMR._dbgAcc) OMR._dbgAcc(e,c,strokes);
@@ -877,7 +881,8 @@ OMR.readStaff = function(A, S, si, hdr){
       /* 0.68: o bemol ten a barriga á altura da cabeza e a raia sobe por riba (cabeza no terzo de abaixo); fóra dos acordes (a alteración pode ser doutra cabeza), un trazo centrado na cabeza
          (≥ 1 espazo por baixo e case o mesmo por riba) é un becuadro ou sostido borroso que perdeu un trazo: estreito → becuadro; dubidoso */
       if(!OMR._noAccQ && !ev.some(o=>o!==e && o.k==='n' && Math.abs(o.x-e.x)<sp*1.5 && Math.abs(o.y-e.y)<sp*3)){ const up=e.y-c.y0, dn=c.y1-e.y; if(dn>=sp && up-dn<sp*.5){ e.acc=(c.x1-c.x0)<sp*.95? 'n' : '#'; e.accQ=1; } } }
-    e.accBox=c; });
+    e.accBox=c; if(e.acc) fk.forEach(o=>accGone.add(o)); });
+  if(accGone.size) for(let i=ev.length-1;i>=0;i--) if(accGone.has(ev[i])) ev.splice(i,1);
   /* 0.44: unha cabeza chea sen plica nin acorde ao que unirse (ver 0.37 máis abaixo) non é unha negra: nas fotos borrosas o
      punto do silencio de corchea parece unha cabeza (o trazo inclinado non dá plica); se ten outra cabeza na súa columna
      é un acorde coa plica perdida e queda. Quítase antes de buscar os silencios,

@@ -101,6 +101,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.76: redonda co bemol pegado (cabeza ancha recortada pola esquerda) e cabeza oca nun espazo sen aro ao borrar liñas. f01–f20 notas foto 97,9 → 98,3, curva 98,3 → 98,4, fotodura 96,2 → 96,4 %; `-key` foto 97,7 → 97,9 %; `-chord1` curva 81,6 → 82,1, foto 91,0 → 91,1 %; `-struct` foto 94,8 → 95,3, fotodura 78,5 → 78,7 %; bench-sys limpa 98,5 → 98,9, escáner 98,3 → 98,7, bit 95,8 → 96,6 %; limpa, escáner e bench-pdf (`-ms`, `-msp`) idénticos. `WHERE=1` lista tamén «nota-silencio». Motor anterior: `OFF=_noRingTrim,_noRingH`.
 
+0.77: «cabeza» sen plica dentro dun sostido alto (cruce dos trazos) xa non anula a alteración. f01–f20 notas escáner 99,3 → 99,7, fotodura 95,9 → 96,6 %; `-key` foto 97,7 → 98,1, fotodura 94,5 → 95,4 %; `-chord1` foto 90,4 → 91,0, fotodura 86,4 → 86,6 %; `-struct` foto 95,1 → 95,3, fotodura 94,4 → 94,8 %; limpa, curva, bench-sys e bench-pdf (`-ms`, `-msp`) idénticos. Motor anterior: `OFF=_noAccHead`. `DEBUG=12` amosa os 12 compases (antes só 4).
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir
