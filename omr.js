@@ -644,9 +644,15 @@ OMR.readStaff = function(A, S, si, hdr){
     for(let y=y0;y<=y1;y++){ let k=0; for(let x=g.x0-1;x<=g.x1+1;x++) if(A.b[y*w+x]) k=1; if(!k && ++miss>2) return false; } return true; };
   /* 0.52: dúas raias finas pegadas que non saen do pentagrama son unha barra dobre (non plicas): unha «cabeza» ao lado (o becuadro cheo dunha armadura borrosa) non a anula */
   /* 0.57 (fotos de lonxe): o ancho total cóntase coas dúas raias enteiras (+1 px) e basta con 0,3 espazos (barra dobre apertada na foto) */
-  const RB=barlines(A,S), dblPair=g=>!OMR._noDblPair && !g.out && RB.some(o=>o!==g && !o.out && Math.max(o.x0-g.x1,g.x0-o.x1)>=2 && Math.max(o.x1,g.x1)-Math.min(o.x0,g.x0)+(OMR._noDblW?0:1)>=sp*(OMR._noDblW?.35:.3) && Math.max(o.x0-g.x1,g.x0-o.x1)<=sp*.8);
+  /* 0.74 (fotos): entre as dúas raias ten que haber papel: se todas as columnas do medio teñen tinta en ≥ 50 % do pentagrama (imaxe sen liñas) é unha soa raia partida (a plica dunha nota), non unha barra dobre (`OMR._noDblGap`) */
+  const gapInk=(a,b)=>{ if(OMR._noDblGap) return false; const y0=Math.round(S.top), y1=Math.round(S.bot); for(let x=a;x<=b;x++){ let n=0; for(let y=y0;y<=y1;y++) if(s[y*w+x]) n++; if(n<(y1-y0+1)*.5) return false; } return a<=b; };
+  const RB=barlines(A,S), dblPair=g=>!OMR._noDblPair && !g.out && RB.some(o=>o!==g && !o.out && Math.max(o.x0-g.x1,g.x0-o.x1)>=2 && Math.max(o.x1,g.x1)-Math.min(o.x0,g.x0)+(OMR._noDblW?0:1)>=sp*(OMR._noDblW?.35:.3) && Math.max(o.x0-g.x1,g.x0-o.x1)<=sp*.8 && (!gapInk(Math.min(g.x1,o.x1)+1, Math.max(g.x0,o.x0)-1) || wideJoin(g,o)));
   /* 0.55 (fotos de lonxe): unha raia de ≥ 0,35 espazos de ancho que cobre o pentagrama enteiro e non sae del é unha barra dobre xuntada (ou grosa), non unha plica: o bemol pegado dun cambio de armadura non a anula */
-  const wideBar=g=>!OMR._noWideBar && !g.out && (g.x1-g.x0+1)>=Math.max(4,sp*.35);
+  /* 0.74 (fotos de lonxe): a raia ten que chegar ás dúas liñas de fóra (±0,2 espazos, imaxe sen liñas): a plica engordada dunha nota coa plica abaixo desde o espazo de arriba remata antes da 1.ª liña e non é barra (`OMR._noWideReach`) */
+  const fullH=g=>{ if(OMR._noWideReach) return true; let a=1e9, b=-1; for(let x=g.x0;x<=g.x1;x++) for(let y=Math.round(S.top-sp*.5);y<=Math.round(S.bot+sp*.5);y++) if(s[y*w+x]){ if(y<a) a=y; if(y>b) b=y; } return a<=S.top+sp*.2 && b>=S.bot-sp*.2; };
+  const wideBar=g=>!OMR._noWideBar && !g.out && (g.x1-g.x0+1)>=Math.max(4,sp*.35) && fullH(g);
+  /* 0.74: as dúas raias xuntadas pola foto (barra dobre apertada e borrosa) valen se o conxunto é unha barra ancha que chega ás dúas liñas de fóra (a plica partida non) */
+  const wideJoin=(g,o)=>{ const j={x0:Math.min(g.x0,o.x0), x1:Math.max(g.x1,o.x1)}; return (j.x1-j.x0+1)>=Math.max(4,sp*.35) && fullH(j); };
   let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || wideBar(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || wideBar(g) || !blobBar(g)));
   if(OMR._dbgBars) OMR._dbgBars(RB, bars, heads, startX);
   // agrupar barras dobres
