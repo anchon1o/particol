@@ -601,8 +601,16 @@ function barlines(A, S){
   const full=new Uint8Array(S.x1+3);   /* 0 non, 1 chea, 2 con ocos */
   /* 0.53 (fotos de lonxe): ademais, un só oco máis longo (ata 0,35 espazos), no interior (non nos extremos: a punta dunha plica), se o resto da raia está enteiro */
   const lg=OMR._noBarGap2||OMR._noBarGap? 0 : Math.max(3,Math.round(sp*.35));
-  for(let x=S.x0;x<=S.x1;x++){ let ok=true, miss=0, run=0, big=0; for(let y=ya;y<=yb+1;y++) if(y<=yb && !b[y*w+x]){ miss++; run++; } else { if(run>2){ if(!big && run<=lg && y-run>=ya+sp*.5 && y<=yb-sp*.5){ big=1; miss-=run; } else { ok=false; break; } } run=0; if(miss>tol){ ok=false; break; } }
-    if(ok) full[x]=miss||big? 2 : 1;
+  /* 0.78 (fotos): raia esvaída cun oco que a binarización deixou en branco pero que nos grises segue escuro (máis preto da tinta da propia raia ca do papel de ±5 px): o oco énchese (`OMR._noBarGray`) */
+  const GG=A.g&&A.g.data, useG=GG && !OMR._noBarGray && sp>=8;
+  const colOk=(x,inkAt)=>{ let ok=true, miss=0, run=0, big=0; for(let y=ya;y<=yb+1;y++) if(y<=yb && !inkAt(y)){ miss++; run++; } else { if(run>2){ if(!big && run<=lg && y-run>=ya+sp*.5 && y<=yb-sp*.5){ big=1; miss-=run; } else { ok=false; break; } } run=0; if(miss>tol){ ok=false; break; } }
+    return ok? (miss||big? 2 : 1) : 0; };
+  const grayFill=x=>{ if(x<6||x>=w-6) return null; const mg=y=>Math.min(GG[y*w+x-1],GG[y*w+x],GG[y*w+x+1]); const inkV=[]; for(let y=ya;y<=yb;y++) if(b[y*w+x]) inkV.push(mg(y)); if(inkV.length<(yb-ya+1)*.6) return null;
+    inkV.sort((p,q)=>p-q); const ref=inkV[inkV.length>>1];
+    return y=>{ if(b[y*w+x]) return true; const paper=Math.min(GG[y*w+x-5],GG[y*w+x+5]); return paper-ref>=40 && mg(y)<=(paper+ref)/2; }; };
+  for(let x=S.x0;x<=S.x1;x++){ let ok=colOk(x,y=>b[y*w+x]);
+    if(!ok && useG){ const f=grayFill(x); if(f && colOk(x,f)) ok=2; }
+    if(ok) full[x]=ok;
     /* 0.60 (fotos de lonxe): raia esvaída a anacos (discontinua) → varios ocos interiores de ata 0,35 espazos, mirando a columna e a seguinte, se en total falta ≤ 0,6 espazos */
     else if(lg && !OMR._noBarDash){ let tot=0, r=0, bad=false; const ink=y=>b[y*w+x]||b[y*w+x+1], m=Math.round(sp*.6);
       /* nos ocos non pode haber tinta ao lado (± 0,6 espazos): a plica dun acorde, cortada entre cabezas, si a ten */
@@ -666,7 +674,11 @@ OMR.readStaff = function(A, S, si, hdr){
   const fullH=g=>{ if(OMR._noWideReach) return true; let a=1e9, b=-1; for(let x=g.x0;x<=g.x1;x++) for(let y=Math.round(S.top-sp*.5);y<=Math.round(S.bot+sp*.5);y++) if(s[y*w+x]){ if(y<a) a=y; if(y>b) b=y; } return a<=S.top+sp*.2 && b>=S.bot-sp*.2; };
   const wideBar=g=>!OMR._noWideBar && !g.out && (g.x1-g.x0+1)>=Math.max(4,sp*.35) && fullH(g);
   /* 0.74: as dúas raias xuntadas pola foto (barra dobre apertada e borrosa) valen se o conxunto é unha barra ancha que chega ás dúas liñas de fóra (a plica partida non) */
-  const wideJoin=(g,o)=>{ const j={x0:Math.min(g.x0,o.x0), x1:Math.max(g.x1,o.x1)}; return (j.x1-j.x0+1)>=Math.max(4,sp*.35) && fullH(j); };
+  /* 0.78 (fotos de lonxe): o ancho mídese coa tinta real ao lado das dúas raias (columnas con tinta en ≥ 50 % do pentagrama, ata 2 px por lado): a barra dobre borrosa mide máis ca as columnas enteiras que atopa `barlines` (`OMR._noJoinExt`) */
+  const colFull=x=>{ const y0=Math.round(S.top), y1=Math.round(S.bot); let n=0; for(let y=y0;y<=y1;y++) if(s[y*w+x]) n++; return n>=(y1-y0+1)*.5; };
+  const wideJoin=(g,o)=>{ const j={x0:Math.min(g.x0,o.x0), x1:Math.max(g.x1,o.x1)};
+    if(!OMR._noJoinExt){ for(let k=0;k<2 && colFull(j.x0-1);k++) j.x0--; for(let k=0;k<2 && colFull(j.x1+1);k++) j.x1++; }
+    return (j.x1-j.x0+1)>=Math.max(4,sp*.35) && fullH(j); };
   let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || wideBar(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || wideBar(g) || !blobBar(g)));
   if(OMR._dbgBars) OMR._dbgBars(RB, bars, heads, startX);
   // agrupar barras dobres
