@@ -99,6 +99,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.75: anaco da 2.ª barra de unión pegado á 1.ª lido como cabeza (negra de máis ao final do grupo). f01–f20 notas foto 97,5 → 98,1, curva 95,5 → 95,6, fotodura 96,1 → 96,2 %; `-key` foto 95,9 → 96,5, curva 97,7 → 97,9, fotodura 93,8 → 94,0 %; limpa, escáner e `-chord1` idénticos. Motor anterior: `OFF=_noStubHead`.
 
+0.76: redonda co bemol pegado (cabeza ancha recortada pola esquerda) e cabeza oca nun espazo sen aro ao borrar liñas. f01–f20 notas foto 97,9 → 98,3, curva 98,3 → 98,4, fotodura 96,2 → 96,4 %; `-key` foto 97,7 → 97,9 %; `-chord1` curva 81,6 → 82,1, foto 91,0 → 91,1 %; `-struct` foto 94,8 → 95,3, fotodura 78,5 → 78,7 %; bench-sys limpa 98,5 → 98,9, escáner 98,3 → 98,7, bit 95,8 → 96,6 %; limpa, escáner e bench-pdf (`-ms`, `-msp`) idénticos. `WHERE=1` lista tamén «nota-silencio». Motor anterior: `OFF=_noRingTrim,_noRingH`.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir

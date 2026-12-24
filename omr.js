@@ -452,6 +452,20 @@ function headCandidates(A, S){
       const nl= left? c.r-hW+1 : c.l, nr= left? c.r : c.l+hW-1, fr=yy=>{ const y=Math.round(yy); if(y<y0||y>=y1) return 0; let n=0; for(let x=nl;x<=nr;x++) if(F[(y-y0)*W+(x-x0)]) n++; return n/(nr-nl+1); };
       if(fr(c.y-sp*.8)>.4 || fr(c.y+sp*.8)>.4) return c;   /* enriba ou embaixo hai máis tinta: barras de unión, non unha cabeza */
       c.l=nl; c.r=nr; c.x=(c.l+c.r)/2; c.second=1; } return c; })
+    .map(c=>{ /* 0.76: cabeza oca pegada a outra cousa á esquerda (o bemol da propia nota na foto): a fila colle as dúas e sae ancha de máis.
+                 Co oco máis ancho da fila, a esquerda recórtase ao groso do aro dereito (+2 px) */
+      if(OMR._noRingTrim || !c.hollow || (c.r-c.l+1)/sp<=1.9) return c;
+      const yy=Math.round(c.y); if(yy<y0||yy>=y1) return c; const hm=x=>holeMask[(yy-y0)*W+(x-x0)];
+      let hl=-1, hr=-2; for(let x=c.l+1;x<c.r;x++) if(hm(x)){ let z=x; while(z+1<c.r && hm(z+1)) z++; if(z-x>hr-hl){ hl=x; hr=z; } x=z; } if(hl<0) return c;   /* o oco máis ancho da fila (o da cabeza, non a barriga do bemol) */
+      const rl=hl-c.l, rr=c.r-hr, rg=rr+2; if(rl<=rr || rg<sp*.15 || (hr-hl+1)<sp*.45) return c;   /* só se corta a esquerda (onde van as alteracións); o oco dun sostido é máis estreito */
+      const l=hl-Math.min(rl,rg), r=c.r; if((r-l+1)/sp<.85 || (r-l+1)/sp>2.1) return c;
+      return Object.assign(c,{l, r, x:(l+r)/2, trim:1}); })
+    .map(c=>{ /* 0.76: redonda/branca oca nun espazo: ao borrar as liñas o aro de arriba e de abaixo vaise coa liña e na columna do centro só queda o oco (< 0,72 espazos).
+                 Mídese o alto nas columnas do aro (a ¼ do ancho a cada lado do centro), co mesmo tope de 0,6 espazos */
+      if(OMR._noRingH || !c.hollow || (c.b-c.t+1)/sp>=.72 || (c.b-c.t+1)/sp<.45 || (c.r-c.l+1)/sp<.85 || (c.r-c.l+1)/sp>2.0 || c.ink>.68) return c;   /* non: sostido + cabeza xuntos (ancho, moita tinta) */
+      const yy=Math.round(c.y), q=Math.max(2,Math.round((c.r-c.l)/4)), ink=(x,y)=>y>=y0&&y<y1&&Ff[(y-y0)*W+(x-x0)];
+      let t=c.t, b=c.b; for(const xx of [Math.round(c.x)-q, Math.round(c.x)+q]){ if(xx<=x0||xx>=x1 || !ink(xx,yy)) continue; let a=yy, z=yy; while(ink(xx,a-1) && c.y-a<sp*.6) a--; while(ink(xx,z+1) && z-c.y<sp*.6) z++; t=Math.min(t,a); b=Math.max(b,z); }
+      if((b-t+1)/sp>=.72 && (b-t+1)/sp<=1.2){ c.t=t; c.b=b; c.ring=1; } return c; })
     .filter(c=>{ const hw2=(c.r-c.l+1)/sp, hh2=(c.b-c.t+1)/sp; return hh2>=.72 && hh2<=1.35 && hw2>=.85 && (hw2<=1.9 || (c.hollow && hw2<=2.15 && !OMR._noWideW)); })   /* 0.65: redondas anchas (Leland) */
     .filter((c,i,L)=>!L.slice(0,i).some(k=>Math.abs(k.x-c.x)<sp*.5 && Math.abs(k.y-c.y)<sp*.35)); }
 
