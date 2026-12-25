@@ -437,14 +437,20 @@ function headCandidates(A, S){
        n cabezas separadas un espazo. Segunda (cabeza desprazada ao outro lado da plica): a fila de tinta colle as dúas → recórtase
        ao ancho dunha cabeza polo lado do centro */
     const ext=(c.b-c.t+1)/sp;
-    if(!c.hollow && ext>1.35 && ext<=4.6){ const n=Math.round(ext-1)+1, hH=(c.b-c.t+1)-(n-1)*sp; if(n<2 || hH<sp*.72 || hH>sp*1.3) return [c];
+    /* 0.80: tamén brancas apiladas cuxos ocos se enchen na foto (candidata «oca» pero con moita tinta): o oco de cada cabeza mídese á parte */
+    const hst=c.hollow && c.ink>=.7 && !OMR._noHollowStack;
+    if((!c.hollow || hst) && ext>1.35 && ext<=4.6){ const n=Math.round(ext-1)+1, hH=(c.b-c.t+1)-(n-1)*sp; if(n<2 || hH<sp*.72 || hH>sp*1.3) return [c];
       if(!keep2.some(k=>k!==c && Math.abs(k.x-c.x)<sp*.5 && k.y>c.t+sp*.2 && k.y<c.b-sp*.2 && Math.abs(k.y-c.y)>=sp*.6)) return [c];   /* outra cabeza candidata na mesma columna */
       const out=[]; for(let i=0;i<n;i++){ const yc=c.t+hH/2+i*sp, yy=Math.round(yc), xx=Math.round(c.x); let l=xx, r=xx; const ink=(x,y)=>Ff[(y-y0)*W+(x-x0)];
         while(l>x0 && ink(l-1,yy)) l--; while(r<x1 && ink(r+1,yy)) r++; if((r-l+1)<sp*1.0) return [c];
-        out.push(Object.assign({},c,{y:yc, t:Math.round(yc-hH/2), b:Math.round(yc+hH/2), l, r, stack:1})); }
+        const o=Object.assign({},c,{y:yc, t:Math.round(yc-hH/2), b:Math.round(yc+hH/2), l, r, stack:1});
+        if(hst){ const qx=Math.round(c.x)-x0, qy=yy-y0, hole=boxSum(IH,W,qx-(hw>>2),qy-(hh>>2),qx+(hw>>2),qy+(hh>>2)), ik=boxSum(IS,W,qx-(hw>>1),qy-(hh>>1),qx+(hw>>1),qy+(hh>>1))/(((hw>>1)*2)*((hh>>1)*2)); o.hollow=hole>0 && ik<.82; o.ink=ik; }
+        out.push(o); }
       /* sostido ou becuadro (trazos verticais por dentro que saen por riba ou por baixo), non cabezas */
       const L0=Math.min(...out.map(o=>o.l)), R0=Math.max(...out.map(o=>o.r)), m=(R0-L0)*.22, iv=(x,y)=>y>=y0&&y<y1&&F[(Math.round(y)-y0)*W+(x-x0)];
-      for(let x=Math.round(L0+m);x<=Math.round(R0-m);x++) if((iv(x,c.t-sp*.25)&&iv(x,c.t-sp*.45)) || (iv(x,c.b+sp*.25)&&iv(x,c.b+sp*.45))) return [c];
+      /* 0.80: a plica do acorde (nun lado, longa: segue ≥ 1,6 espazos alén das cabezas) non é un trazo de sostido */
+      const stemAt=(x,dir)=>!OMR._noStackStem && (x<L0+(R0-L0)*.35 || x>R0-(R0-L0)*.35) && (dir<0? iv(x,c.t-sp*1.6)&&iv(x,c.t-sp)&&iv(x,c.t-sp*.7) : iv(x,c.b+sp*1.6)&&iv(x,c.b+sp)&&iv(x,c.b+sp*.7));
+      for(let x=Math.round(L0+m);x<=Math.round(R0-m);x++) if((iv(x,c.t-sp*.25)&&iv(x,c.t-sp*.45)&&!stemAt(x,-1)) || (iv(x,c.b+sp*.25)&&iv(x,c.b+sp*.45)&&!stemAt(x,1))) return [c];
       return out; }
     return [c]; }).map(c=>{ const hw2=(c.r-c.l+1)/sp; if(hw2>1.9 && hw2<=2.8 && (c.b-c.t+1)/sp<=1.35){ const hW=Math.round(sp*1.3), left=c.x-c.l > c.r-c.x;
       /* só se a outra metade é outra cabeza candidata, a media liña por riba ou por baixo (non unha barra de unión) */
@@ -802,6 +808,9 @@ OMR.readStaff = function(A, S, si, hdr){
     /* cabeza compartida por dúas voces: plica cara arriba e outra cara abaixo */
     let stem2=null, dur2=null;
     if(stem){ if(stem.dir>0 && dn.len>=sp*2.4) stem2={dir:-1, x:c.l, tip:dn.tip, len:dn.len}; else if(stem.dir<0 && up.len>=sp*2.4) stem2={dir:1, x:c.r, tip:up.tip, len:up.len}; }
+    /* 0.80: a «segunda plica» que só percorre o bordo das cabezas apiladas do mesmo acorde (non sae ≥ 1 espazo alén da última) non é doutra voz */
+    if(stem2 && !OMR._noStem2Stack){ const col=heads.filter(k=>k!==c && Math.abs((k.l+k.r)/2-cx)<sp*.5 && (stem2.dir>0? k.y<c.y && k.t>=stem2.tip-sp*.5 : k.y>c.y && k.b<=stem2.tip+sp*.5));
+      if(col.length){ const ext=stem2.dir>0? Math.min(...col.map(k=>k.t))-stem2.tip : stem2.tip-Math.max(...col.map(k=>k.b)); if(ext<sp) stem2=null; } }
     if(stem2){ const b2=beamsOf(stem2); dur2 = c.hollow ? 'h' : (['q','8','16','32'][b2]||'32'); }
     // puntillo: punto pequeno á dereita
     let dot=isDot(c.r, c.y)?1:0;
