@@ -449,8 +449,13 @@ function headCandidates(A, S){
       /* sostido ou becuadro (trazos verticais por dentro que saen por riba ou por baixo), non cabezas */
       const L0=Math.min(...out.map(o=>o.l)), R0=Math.max(...out.map(o=>o.r)), m=(R0-L0)*.22, iv=(x,y)=>y>=y0&&y<y1&&F[(Math.round(y)-y0)*W+(x-x0)];
       /* 0.80: a plica do acorde (nun lado, longa: segue ≥ 1,6 espazos alén das cabezas) non é un trazo de sostido */
-      const stemAt=(x,dir)=>!OMR._noStackStem && (x<L0+(R0-L0)*.35 || x>R0-(R0-L0)*.35) && (dir<0? iv(x,c.t-sp*1.6)&&iv(x,c.t-sp)&&iv(x,c.t-sp*.7) : iv(x,c.b+sp*1.6)&&iv(x,c.b+sp)&&iv(x,c.b+sp*.7));
-      for(let x=Math.round(L0+m);x<=Math.round(R0-m);x++) if((iv(x,c.t-sp*.25)&&iv(x,c.t-sp*.45)&&!stemAt(x,-1)) || (iv(x,c.b+sp*.25)&&iv(x,c.b+sp*.45)&&!stemAt(x,1))) return [c];
+      const stem1=(x,dir)=>dir<0? iv(x,c.t-sp*1.6)&&iv(x,c.t-sp)&&iv(x,c.t-sp*.7) : iv(x,c.b+sp*1.6)&&iv(x,c.b+sp)&&iv(x,c.b+sp*.7);
+      /* 0.81: na foto a plica engorda onde toca as cabezas: a columna ao lado da plica (±2 px) tamén é plica */
+      const stemAt=(x,dir)=>!OMR._noStackStem && (x<L0+(R0-L0)*.35 || x>R0-(R0-L0)*.35) && (stem1(x,dir) || (!OMR._noStemNear && [-2,-1,1,2].some(k=>stem1(x+k,dir))));
+      /* 0.81: outra cabeza do acorde a media cabeza por riba ou por baixo (cuarta sobre a terceira apilada: a3+do4+fa4) non é un trazo de sostido: alí a fila de tinta é ancha coma unha cabeza (≥ 0,8 espazos) */
+      const runW=(x,y)=>{ y=Math.round(y); if(y<y0||y>=y1) return 0; const R=(y-y0)*W; let a=x, z=x; while(a>x0 && F[R+a-1-x0]) a--; while(z<x1-1 && F[R+z+1-x0]) z++; return z-a+1; };
+      const headAt=(x,y)=>!OMR._noStackGap && runW(x,y)>=sp*.8;
+      for(let x=Math.round(L0+m);x<=Math.round(R0-m);x++) if((iv(x,c.t-sp*.25)&&iv(x,c.t-sp*.45)&&!stemAt(x,-1)&&!headAt(x,c.t-sp*.45)) || (iv(x,c.b+sp*.25)&&iv(x,c.b+sp*.45)&&!stemAt(x,1)&&!headAt(x,c.b+sp*.45))) return [c];
       return out; }
     return [c]; }).map(c=>{ const hw2=(c.r-c.l+1)/sp; if(hw2>1.9 && hw2<=2.8 && (c.b-c.t+1)/sp<=1.35){ const hW=Math.round(sp*1.3), left=c.x-c.l > c.r-c.x;
       /* só se a outra metade é outra cabeza candidata, a media liña por riba ou por baixo (non unha barra de unión) */
