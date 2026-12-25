@@ -879,10 +879,15 @@ OMR.readStaff = function(A, S, si, hdr){
   /* 0.47 (fotos): (1) o corchete dunha nota coa plica abaixo pecha un oco ao final da plica e parece unha cabeza (branca) coa
      mesma plica cara arriba: dúas cabezas unidas pola mesma plica en sentidos opostos (cada punta chega á outra cabeza) → a que
      non é cabeza é a da punta sen barras nin corchete propio (a de menos tinta); (2) dúas cabezas na mesma altura e columna → unha */
+  /* 0.85: «cabeza» que é o cruce da punta da plica coa barra de unión (e a barra parcial da semicorchea): a tinta segue en horizontal
+     (a barra) polo menos 2 espazos a un lado, á altura do centro (±0,6 espazos); unha cabeza de verdade non */
+  const beamy=e=>{ const y0=Math.round(e.y-sp*.6), y1=Math.round(e.y+sp*.6), L=Math.round(sp*2);
+    const side=(x0,dx)=>{ let n=0; for(let k=0;k<L;k++){ const x=Math.round(x0+dx*k); if(x<0||x>=w){ return false; } let on=false; for(let y=Math.max(0,y0);y<=Math.min(h-1,y1);y++) if(s[y*w+x]){ on=true; break; } if(on) n++; } return n>=L*.9; };
+    return side(e.r+2,1) || side(e.l-2,-1); };
   if(!OMR._noFlagHead){ const gone=new Set(), N=ev.filter(e=>e.k==='n' && e.stem && !e.hand);
     N.forEach(e=>{ if(gone.has(e)) return; N.forEach(o=>{ if(o===e || gone.has(o) || gone.has(e) || o.stem.dir===e.stem.dir || o.stem.x<e.l-sp*.3 || o.stem.x>e.r+sp*.3 || e.stem.x<o.l-sp*.3 || e.stem.x>o.r+sp*.3) return;
       if(Math.min(Math.abs(o.stem.tip-e.y),Math.abs(e.stem.tip-o.y))>sp*1.2 || Math.max(Math.abs(o.stem.tip-e.y),Math.abs(e.stem.tip-o.y))>sp*1.7) return;   /* o corchete alonga a plica */
-      const bad= e.hollow!==o.hollow ? (e.hollow? e : o) : ((e.conf||0)<=(o.conf||0)? e : o); gone.add(bad); }); });
+      const be=beamy(e), bo=beamy(o); const bad= (!OMR._noBeamKeep && be!==bo)? (be? e : o) : e.hollow!==o.hollow ? (e.hollow? e : o) : ((e.conf||0)<=(o.conf||0)? e : o); gone.add(bad); }); });
     /* cabeza sen plica na punta da plica doutra nota con corchete ou barras (o corchete pechado parece unha cabeza); 0.75: tamén ata 1,45 espazos por dentro da punta (o anaco da 2.ª barra pegado á 1.ª na foto; `OMR._noStubHead`) */
     ev.forEach(e=>{ if(e.k!=='n' || e.stem || e.hand || gone.has(e)) return; if(N.some(o=>!gone.has(o) && o.beams>=1 && (Math.abs(o.stem.tip-e.y)<sp*.8 || (!OMR._noStubHead && (e.y-o.stem.tip)*(o.stem.dir>0?1:-1)>=0 && (e.y-o.stem.tip)*(o.stem.dir>0?1:-1)<sp*1.45)) && e.x>=o.stem.x-sp*1.4 && e.x<=o.stem.x+sp*1.4 && Math.abs(o.y-e.y)>sp*2)) gone.add(e); });
     ev.forEach((e,i)=>{ if(e.k!=='n' || gone.has(e)) return; ev.slice(i+1).forEach(o=>{ if(o.k==='n' && !gone.has(o) && o.pos===e.pos && Math.abs(o.x-e.x)<sp*.6 && !o.hand && !e.hand) gone.add((o.conf||0)>(e.conf||0)? e : o); }); });
