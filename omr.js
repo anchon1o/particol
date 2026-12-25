@@ -639,7 +639,13 @@ function barlines(A, S){
     out.push({x, out:up||dn}); }
   const G=[]; out.forEach(o=>{ const g=G[G.length-1]; if(g && o.x-g.x1<=1){ g.x1=o.x; g.out=g.out||o.out; } else G.push({x0:o.x,x1:o.x,out:o.out}); });
   /* 0.56 (fotos de lonxe): a barra final ou de fin de repetición (fina + grosa xuntadas) pode medir ata 1 espazo; só ao final do pentagrama */
-  return G.filter(g=>(g.x1-g.x0+1)<=sp*.7 || (!OMR._noWideEnd && (g.x1-g.x0+1)<=sp*1.05 && g.x1>=S.x1-sp*.6)); }
+  /* 0.83 (fotos de lonxe): a barra de repetición a metade do pentagrama (raia fina gris xuntada coa grosa) tamén pode medir ata 1 espazo se ten os dous puntos ao lado (`OMR._noWideRep`) */
+  const SS=A.s||b, dotAt=(x,y,dir)=>{ const r=Math.max(1,Math.round(sp*.15)); let n=0,t=0; for(let yy=Math.round(y)-r;yy<=Math.round(y)+r;yy++) for(let xx=x-r;xx<=x+r;xx++){ t++; if(SS[yy*w+xx]) n++; } if(n<t*.7) return false;
+    /* o punto pode tocar a barra (foto borrosa): o ancho mídese só cara a fóra da barra */
+    let a=x, c=x; const yy=Math.round(y); if(dir<0){ while(SS[yy*w+a-1] && x-a<sp) a--; if(x-a>sp*.6) return false; } else { while(SS[yy*w+c+1] && c-x<sp) c++; if(c-x>sp*.6) return false; }
+    for(const dy of [-.5,.5]) for(let dx=-r;dx<=r;dx++) if(SS[Math.round(y+dy*sp)*w+x+dx]) return false; return true; };
+  const repDots=g=>{ for(const [a,c,dir] of [[g.x0-sp*1.1,g.x0-sp*.15,-1],[g.x1+sp*.15,g.x1+sp*1.1,1]]) for(let x=Math.round(a);x<=Math.round(c);x++) if(x>2 && x<w-3 && dotAt(x,S.top+sp*1.5,dir) && dotAt(x,S.top+sp*2.5,dir)) return true; return false; };
+  return G.filter(g=>(g.x1-g.x0+1)<=sp*.7 || (!OMR._noWideEnd && (g.x1-g.x0+1)<=sp*1.05 && g.x1>=S.x1-sp*.6) || (!OMR._noWideRep && !g.out && (g.x1-g.x0+1)<=sp*1.05 && repDots(g))); }
 
 OMR.readStaff = function(A, S, si, hdr){
   const {s,w,h}=A, sp=S.sp;
