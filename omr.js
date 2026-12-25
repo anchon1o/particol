@@ -481,6 +481,14 @@ function headCandidates(A, S){
       const yy=Math.round(c.y), q=Math.max(2,Math.round((c.r-c.l)/4)), ink=(x,y)=>y>=y0&&y<y1&&Ff[(y-y0)*W+(x-x0)];
       let t=c.t, b=c.b; for(const xx of [Math.round(c.x)-q, Math.round(c.x)+q]){ if(xx<=x0||xx>=x1 || !ink(xx,yy)) continue; let a=yy, z=yy; while(ink(xx,a-1) && c.y-a<sp*.6) a--; while(ink(xx,z+1) && z-c.y<sp*.6) z++; t=Math.min(t,a); b=Math.max(b,z); }
       if((b-t+1)/sp>=.72 && (b-t+1)/sp<=1.2){ c.t=t; c.b=b; c.ring=1; } return c; })
+    .map(c=>{ /* 0.84: cabeza chea ancha de máis porque o oco entre o sostido e a plica (pechado polas liñas) se tomou por oco de branca e xunta sostido, plica e cabeza nunha fila:
+                 se no centro hai tinta de verdade (F, sen ocos) e a súa fila mide o ancho dunha cabeza, usar esa fila; o oco só conta se queda dentro (`OMR._noHoleTrim`) */
+      if(OMR._noHoleTrim || (c.r-c.l+1)/sp<=(c.hollow?2.15:1.9)) return c;
+      const yy=Math.round(c.y), xx=Math.round(c.x), raw=(x,y)=>y>=y0&&y<y1&&x>=x0&&x<=x1&&F[(y-y0)*W+(x-x0)]; if(!raw(xx,yy)) return c;
+      let l=xx, r=xx; while(raw(l-1,yy) && xx-l<sp*2) l--; while(raw(r+1,yy) && r-xx<sp*2) r++; if((r-l+1)/sp<.85 || (r-l+1)/sp>1.6 || r<c.r-1 || l<=c.l) return c;   /* só se recorta a esquerda (onde van as alteracións): unha barra de unión con ocos non */
+      let t=yy, b=yy; while(raw(xx,t-1) && yy-t<sp) t--; while(raw(xx,b+1) && b-yy<sp) b++; if((b-t+1)/sp<.72 || (b-t+1)/sp>1.35) return c;
+      const hole=boxSum(IH,W,l-x0,t-y0,r-x0+1,b-y0+1), ik=boxSum(IS,W,l-x0,t-y0,r-x0+1,b-y0+1)/((r-l+1)*(b-t+1));
+      return Object.assign(c,{l, r, t, b, x:(l+r)/2, hollow: hole>0 && ik<.82, ink:ik, htrim:1}); })
     .filter(c=>{ const hw2=(c.r-c.l+1)/sp, hh2=(c.b-c.t+1)/sp; return hh2>=.72 && hh2<=1.35 && hw2>=.85 && (hw2<=1.9 || (c.hollow && hw2<=2.15 && !OMR._noWideW)); })   /* 0.65: redondas anchas (Leland) */
     .filter((c,i,L)=>!L.slice(0,i).some(k=>Math.abs(k.x-c.x)<sp*.5 && Math.abs(k.y-c.y)<sp*.35)); }
 

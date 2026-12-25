@@ -115,6 +115,7 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.83: barra de fin de repetición a metade do pentagrama xuntada nunha mancha de > 0,7 espazos (fotos de lonxe). `-struct` fotodura notas 88,6 → 94,6 %, compases 90 → 100 %, repeticións 80 → 100 %, estrutura 50 → 70 %; f01–f20, `-chord1`, `-key`, bench-sys (`-sys`) e bench-pdf (`-ms`, `-msp`) idénticos. Motor anterior: `OFF=_noWideRep`.
 
+0.84: cabeza con sostido á esquerda e plica abaixo (o oco sostido–plica pechado polas liñas enchía a fila: cabeza ancha de máis descartada e plica lida como barra). f01–f20 curva notas 95,6 → 98,3 % (compases 95 → 100 %), foto 97,9 → 98,1 %, mal lidos marcados 85,2 → 92,4 %; `-key` curva 98,2 → 98,8, foto 97,7 → 97,9 %; `-chord1` curva 96,3 → 96,5 %; limpa, escáner, fotodura, `-struct`, bench-sys (`-sys`) e bench-pdf (`-ms`, `-msp`) idénticos. Motor anterior: `OFF=_noHoleTrim`.
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir
