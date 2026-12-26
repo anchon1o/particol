@@ -748,7 +748,9 @@ OMR.readStaff = function(A, S, si, hdr){
           if(R[1]-L[1]>sp*.3 && R[0]-L[0]>sp*.3) return true; if(OMR._noBlobNat2) return false;
           /* 0.54: os mesmos extremos pero só das filas onde a terza parte está chea (≥ 60 %): as manchiñas soltas do borrón non contan */
           const tbB=(xa,xb)=>{ const need=Math.max(1,Math.ceil((xb-xa+1)*.6)); let t0=1e9,b0=-1; for(let y=c.y0;y<=c.y1;y++){ let k=0; for(let x=xa;x<=xb;x++) if(s[y*w+x]) k++; if(k>=need){ if(y<t0) t0=y; b0=y; } } return [t0,b0]; }, LB=tbB(c.x0,c.x0+W3-1), RB=tbB(c.x1-W3+1,c.x1);
-          return LB[1]>=0 && RB[1]>=0 && RB[1]-LB[1]>sp*.3 && RB[0]-LB[0]>sp*.3; })()) t='n';   /* 0.52: becuadro cheo (borroso): a raia da esquerda sobe máis e a da dereita baixa máis (no bemol non baixa) */
+          if(LB[1]>=0 && RB[1]>=0 && RB[1]-LB[1]>sp*.3 && RB[0]-LB[0]>sp*.3) return true; if(OMR._noBlobNat3) return false;
+          /* 0.88: becuadro cheo partido dun veciño pegado: a raia dereita (filas cheas) mide ≥ 1,6 espazos, empeza > 0,3 máis abaixo e remata á altura da esquerda ou máis abaixo (a barriga do bemol só mide ~1 espazo; no sostido a dereita empeza máis arriba) */
+          return LB[1]>=0 && RB[1]>=0 && RB[1]-RB[0]>=sp*1.6 && RB[0]-LB[0]>sp*.3 && RB[1]-LB[1]>=-sp*.1; })()) t='n';   /* 0.52: becuadro cheo (borroso): a raia da esquerda sobe máis e a da dereita baixa máis (no bemol non baixa) */
       else if(st.length===1){ const yb0=Math.round(st[0].end-sp*.9); let far=0; for(let y=Math.max(c.y0,yb0);y<=st[0].end;y++) for(let x=st[0].x+1;x<=c.x1;x++) if(s[y*w+x]) far=Math.max(far,x-st[0].x); if(far>=sp*.4) t='b';
         /* 0.65: un silencio de negra tras a barra (MuseScore, Leland) tamén ten unha carreira vertical longa e tinta á dereita abaixo: no bemol a plica está no bordo esquerdo
            (a proba «parte de arriba estreita» rompía os bemoles borrosos das fotos) */
