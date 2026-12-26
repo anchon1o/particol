@@ -457,15 +457,17 @@ function headCandidates(A, S){
       const headAt=(x,y)=>!OMR._noStackGap && runW(x,y)>=sp*.8;
       for(let x=Math.round(L0+m);x<=Math.round(R0-m);x++) if((iv(x,c.t-sp*.25)&&iv(x,c.t-sp*.45)&&!stemAt(x,-1)&&!headAt(x,c.t-sp*.45)) || (iv(x,c.b+sp*.25)&&iv(x,c.b+sp*.45)&&!stemAt(x,1)&&!headAt(x,c.b+sp*.45))) return [c];
       return out; }
-    return [c]; }).map(c=>{ const hw2=(c.r-c.l+1)/sp; if(hw2>1.9 && hw2<=2.8 && (c.b-c.t+1)/sp<=1.35){ const hW=Math.round(sp*1.3), left=c.x-c.l > c.r-c.x;
+    return [c]; }).map(c=>{ const hw2=(c.r-c.l+1)/sp, tall=(c.b-c.t+1)/sp>1.35; if(hw2>1.9 && hw2<=2.8 && (!tall || (!OMR._noSec2H && !OMR._noSecond && !c.hollow && (c.b-c.t+1)/sp<=3.6))){   /* 0.90: segunda coa plica abaixo na foto: as dúas cabezas e a plica no medio forman unha mancha en diagonal e a columna do centro (a plica) sae alta; o alto mídese despois polas filas da metade que queda */ const hW=Math.round(sp*1.3), left=c.x-c.l > c.r-c.x;
       /* só se a outra metade é outra cabeza candidata, a media liña por riba ou por baixo (non unha barra de unión) */
-      const kq=keep2.find(k=>k!==c && Math.abs(Math.abs(k.y-c.y)-sp*.5)<=sp*.25 && (left? k.x<c.x-sp*.7 && k.x>c.l : k.x>c.x+sp*.7 && k.x<c.r)); if(!kq) return c;
+      const ycq=q=>{ const hm=(q.b-q.t+1)/sp; return (OMR._noSec2Y || hm<.8 || hm>1.4)? q.y : hm<=1.2? (q.y+(q.t+q.b)/2)/2 : (q.t+q.b)/2; };   /* 0.90: centro corrixido coma na nota (a xanela da outra cabeza pegada sae baixa na foto) */
+      const kq=keep2.find(k=>k!==c && (Math.abs(Math.abs(k.y-c.y)-sp*.5)<=sp*.25 || Math.abs(Math.abs(ycq(k)-c.y)-sp*.5)<=sp*.25) && (left? k.x<c.x-sp*.7 && k.x>c.l : k.x>c.x+sp*.7 && k.x<c.r)); if(!kq) return c;
       const nl= left? c.r-hW+1 : c.l, nr= left? c.r : c.l+hW-1, fr=yy=>{ const y=Math.round(yy); if(y<y0||y>=y1) return 0; let n=0; for(let x=nl;x<=nr;x++) if(F[(y-y0)*W+(x-x0)]) n++; return n/(nr-nl+1); };
-      if(OMR._noSecond){ if(fr(c.y-sp*.8)>.4 || fr(c.y+sp*.8)>.4) return c; }   /* enriba ou embaixo hai máis tinta: barras de unión, non unha cabeza */
+      if(OMR._noSecond){ if(tall || fr(c.y-sp*.8)>.4 || fr(c.y+sp*.8)>.4) return c; }   /* enriba ou embaixo hai máis tinta: barras de unión, non unha cabeza */
       else { /* 0.82: o centro da xanela pode quedar descentrado na cabeza (escáner): mídese o alto da tinta seguida (filas > 40 %) desde o centro; máis de 1,3 espazos → barras de unión; menos de 0,75 → non é unha cabeza enteira */
         let ta=Math.round(c.y), tb=ta; while(c.y-ta<sp*1.5 && fr(ta-1)>.4) ta--; while(tb-c.y<sp*1.5 && fr(tb+1)>.4) tb++; if(tb-ta+1>sp*1.3 || tb-ta+1<sp*.75) return c;
         /* a tinta de máis só pode estar no lado contrario á outra cabeza (a propia cabeza, cara a onde quedou descentrada a xanela); do lado da outra cabeza, barras de unión */
-        if(kq.y<c.y? fr(c.y-sp*.8)>.4 : fr(c.y+sp*.8)>.4) return c; }
+        if(kq.y<c.y? fr(c.y-sp*.8)>.4 : fr(c.y+sp*.8)>.4) return c;
+        if(tall){ c.t=ta; c.b=tb; } }
       c.l=nl; c.r=nr; c.x=(c.l+c.r)/2; c.second=1; } return c; })
     .map(c=>{ /* 0.76: cabeza oca pegada a outra cousa á esquerda (o bemol da propia nota na foto): a fila colle as dúas e sae ancha de máis.
                  Co oco máis ancho da fila, a esquerda recórtase ao groso do aro dereito (+2 px) */
@@ -816,7 +818,9 @@ OMR.readStaff = function(A, S, si, hdr){
     if(!stem && !c.hand){ const lu=vRun(s,w,h,c.l-1,c.l+Math.max(2,sp*.2),c.y,-1);
       /* 0.82: segunda nun acorde coa plica arriba: a cabeza de riba vai á dereita da plica, que lle queda á esquerda e sobe (coma un bemol). Se á esquerda hai outra cabeza chea
          medio espazo máis abaixo e a ~1 cabeza (o bordo dereito na plica ou dentro da fila da desprazada), é a cabeza desprazada: queda sen plica e únese ao acorde máis abaixo (0.37) */
-      const sec2=()=>!OMR._noSecond && heads.some(k=>k!==c && !k.hollow && k.x<c.x-sp*.6 && c.x-k.x<=sp*1.5 && k.r>=c.l-Math.max(3,sp*.3) && k.y-c.y>=sp*.3 && k.y-c.y<=sp*.75 && (()=>{ const r=vRun(s,w,h,k.r-Math.max(2,sp*.25),k.r+Math.max(1,sp*.12),k.y,-1); return r.len>=sp*2.4 && Math.abs(r.tip-lu.tip)<=sp*.5; })());   /* a mesma plica: sobe desde a outra cabeza ata a mesma punta (o trazo dun becuadro non) */
+      /* 0.90: na foto a cabeza de abaixo pega coa desprazada e o centro da xanela sae ata ¼ de espazo fóra: vale tamén se as alturas (centro corrixido coma na nota, máis abaixo) quedan a unha nota */
+      const posC=q=>{ const hm=(q.b-q.t+1)/sp, yc=(hm>=.8&&hm<=1.2)? (q.y+(q.t+q.b)/2)/2 : (hm>1.2&&hm<=1.4)? (q.t+q.b)/2 : q.y; return Math.round((S.bot-yc)/(sp/2)); };
+      const sec2=()=>!OMR._noSecond && heads.some(k=>k!==c && !k.hollow && k.x<c.x-sp*.6 && c.x-k.x<=sp*1.5 && k.r>=c.l-Math.max(3,sp*.3) && ((k.y-c.y>=sp*.3 && k.y-c.y<=sp*.75) || (!OMR._noSec2Dy && k.y-c.y>=sp*.15 && k.y-c.y<=sp*.95 && posC(k)===posC(c)-1)) && (()=>{ const r=vRun(s,w,h,k.r-Math.max(2,sp*.25),k.r+Math.max(1,sp*.12),k.y,-1); return r.len>=sp*2.4 && Math.abs(r.tip-lu.tip)<=sp*.5; })());   /* a mesma plica: sobe desde a outra cabeza ata a mesma punta (o trazo dun becuadro non) */
       if(lu.len>=sp*1.6 && !c.hollow && !sec2()) return;
       if(c.hollow && hwid<sp*1.28){ if(hwid<sp*1.08) return;   /* blanca con plica curta (dúas voces, notas agudas): aceptala */
         { let k=0, inS=false; for(let x=Math.round(c.l-sp*.4);x<=Math.round(c.r+sp*.4);x++){ let a=0; for(let y=Math.round(c.y-sp*1.2);y<=Math.round(c.y+sp*1.2);y++) if(s[y*w+x]) a++; const isS=a>=sp*2.2; if(isS&&!inS) k++; inS=isS; } if(k>=2) return; }   /* dous trazos verticais longos: sostido ou becuadro */
