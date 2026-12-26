@@ -954,20 +954,25 @@ OMR.readStaff = function(A, S, si, hdr){
     if(ev.some(e=>(e.accBox && c.x0<=e.accBox.x1 && c.x1>=e.accBox.x0 && c.y0<=e.accBox.y1 && c.y1>=e.accBox.y0) || (c.x1>=e.l-sp*.2 && c.x0<=e.r+sp*.2 && c.y1>=(e.yN??e.y)-sp*.6 && c.y0<=(e.yN??e.y)+sp*.6))) return;
     /* 0.65: silencio de branca ou redonda (bloque cheo pegado á 3.ª liña por riba ou á 4.ª por baixo) xusto despois dunha plica (MuseScore, notas apertadas): non é un corchete */
     const blk=!OMR._noRestBlk && cw>=.8 && cw<=1.6 && ch<=.75 && c.n/((c.x1-c.x0+1)*(c.y1-c.y0+1))>.85 && (Math.abs(c.y1-(S.top+sp*2))<=sp*.25 || Math.abs(c.y0-(S.top+sp))<=sp*.25);
-    if(!blk && ev.some(e=>{ const st=e.stem||e.stemX, ey=e.yN??e.y; return st && c.x0<=st.x+sp*1.1 && c.x1>=st.x-sp*1.1 && c.y0<=Math.max(st.tip,ey)+sp*.4 && c.y1>=Math.min(st.tip,ey)-sp*.4; })) return;
+    if(!blk && ev.some(e=>{ const st=e.stem||e.stemX, ey=e.yN??e.y; return st && c.x0<=st.x+sp*1.1 && c.x1>=st.x-sp*1.1 && (OMR._noLeftFlag || c.x1>=st.x-sp*.15 /* 0.86: o corchete vai sempre á dereita da plica: o que remata antes dela (silencio pegado á nota seguinte) non o é */) && c.y0<=Math.max(st.tip,ey)+sp*.4 && c.y1>=Math.min(st.tip,ey)-sp*.4; })) return;
     if(ev.some(e=>e.k==='n' && Math.abs(cx-e.r-sp*.6)<sp*.8 && cw<.7 && ch<.7)) return;   // puntillos
     if(ev.some(e=>e.k==='n' && c.x0<=e.r && c.x1>=e.l && e.y<c.y0) && ev.some(e=>e.k==='n' && c.x0<=e.r && c.x1>=e.l && e.y>c.y1)) return;   /* entre dúas cabezas do mesmo acorde: non é silencio */
     let dur=null, dense=c.n/((c.x1-c.x0+1)*(c.y1-c.y0+1)), dotM=0;
     /* 0.44: nas fotos borrosas o puntillo do silencio pégase ao silencio (compoñente ancho; ás veces por un resto de liña):
        córtase pola columna con menos tinta; se a parte da dereita é baixa (≤ 0,8 espazos) e de 0,3–0,95 espazos de ancho,
        é o puntillo e o resto lese como silencio */
-    if(!OMR._noRestDot && ch>=1.3 && ch<=3.6 && cw>1.3 && cw<=2.5){ let x=-1, mn=1e9;
+    if(!OMR._noRestDot && ch>=1.3 && ch<=3.6 && cw>1.3 && cw<=2.5){ let x=-1, mn=1e9, xl=-1;
       const cnt=xx=>{ let n=0; for(let y=c.y0;y<=c.y1;y++) if(s[y*w+xx]) n++; return n; };
-      for(let xx=Math.round(c.x0+sp*.6);xx<=Math.round(c.x1-sp*.25);xx++){ const n=cnt(xx); if(n<mn){ mn=n; x=xx; } }
+      for(let xx=Math.round(c.x0+sp*.6);xx<=Math.round(c.x1-sp*.25);xx++){ const n=cnt(xx); if(n<mn){ mn=n; x=xx; } if(n===mn) xl=xx; }
+      /* 0.86: se co primeiro corte (a columna máis baleira) o puntillo sae ancho de máis, próbase a última columna igual de baleira (o oco entre o gancho e o puntillo) */
+      for(const xc of (OMR._noWide8 || xl===x? [x] : [x,xl])){ let x=xc;
       let rt=1e9, rb=-1; if(x>0) for(let y=c.y0;y<=c.y1;y++) for(let xx=x+1;xx<=c.x1;xx++) if(s[y*w+xx]){ if(y<rt) rt=y; if(y>rb) rb=y; }
       const dw=(c.x1-x)/sp, mw=(x-c.x0)/sp;
-      if(x>0 && mn<=Math.max(2,sp*.2) && rb-rt+1<=sp*.8 && dw>=.3 && dw<=.95 && mw<=1.3 && mw>=.5){ x--; let n=0, t=1e9, b=-1; for(let y=c.y0;y<=c.y1;y++) for(let xx=c.x0;xx<=x;xx++) if(s[y*w+xx]){ n++; if(y<t) t=y; if(y>b) b=y; }
-        c={x0:c.x0, x1:x, y0:t, y1:b, n}; cw=mw; ch=(b-t+1)/sp; dense=n/((x-c.x0+1)*(b-t+1)); dotM=1; cx=(c.x0+c.x1)/2; } }
+      if(x>0 && mn<=Math.max(OMR._noWide8?2:3,sp*.2) && rb-rt+1<=sp*.8 && dw>=.3 && dw<=.95 && (mw<=1.3 || (!OMR._noWide8 && mw<=1.6 && ch<2.2)) && mw>=.5){ x--; let n=0, t=1e9, b=-1; for(let y=c.y0;y<=c.y1;y++) for(let xx=c.x0;xx<=x;xx++) if(s[y*w+xx]){ n++; if(y<t) t=y; if(y>b) b=y; }
+        c={x0:c.x0, x1:x, y0:t, y1:b, n}; cw=mw; ch=(b-t+1)/sp; dense=n/((x-c.x0+1)*(b-t+1)); dotM=1; cx=(c.x0+c.x1)/2; break; } } }
+    /* 0.86: un fío fino por riba (resto dunha plica ou liña: ≤ max(2 px; 0,15 espazos) por fila) alonga o silencio de corchea e lese como semicorchea: quítase se así queda de corchea */
+    if(!OMR._noRestSpike && ch>=2.2 && ch<2.8 && cw<=1.6){ let t=c.y0; const thin=Math.max(2,sp*.15); for(;t<c.y1;t++){ let k=0; for(let x=c.x0;x<=c.x1;x++) if(s[t*w+x]) k++; if(k>thin) break; }
+      const ch2=(c.y1-t+1)/sp; if(t-c.y0>=2 && ch2>=1.3 && ch2<2.2){ c=Object.assign({},c,{y0:t}); ch=ch2; } }
     if(cw>=.8 && cw<=1.6 && ((ch<=.75 && dense>.6) || (!OMR._noRestH && ch<=.92 && dense>.88))){   /* 0.47: nas fotos o bloque engorda co desenfoque e a liña (rectángulo case cheo; unha cabeza é ovalada) */ const mid=(c.y0+c.y1)/2; dur = mid < S.top+sp*1.5 ? 'w' : 'h'; }
     else if(ch>=2.2 && ch<=3.6 && (cw<=1.4 || (!OMR._noWideRest && cw<=1.6 && ch>=2.5))){ // negra ou semicorchea (0.50: na páxina curvada o cizallamento ensancha o silencio)
       /* semicorchea: diagonal recta (o bordo esquerdo avanza sempre cara á esquerda na metade inferior); negra: zigzag */
@@ -976,7 +981,7 @@ OMR.readStaff = function(A, S, si, hdr){
       /* 0.73: o bordo dereito da negra volve á dereita no gancho de abaixo (sobe ≥ 0,2 espazos); o da semicorchea só retrocede */
       let rise=0, mn=1e9; for(const f of F){ mn=Math.min(mn,f); rise=Math.max(rise,f-mn); }
       dur = F.length>2 && mono/(F.length-1)>=.85 && (OMR._noRestRise || rise<Math.max(2,sp*.2)) ? '16' : 'q'; }
-    else if(ch>=1.3 && ch<2.2 && cw<=1.3) dur='8';
+    else if(ch>=1.3 && ch<2.2 && (cw<=1.3 || (!OMR._noWide8 && cw<=1.6))) dur='8';   /* 0.86: na páxina curvada e nas fotos de lonxe o silencio de corchea sae ata 1,6 espazos de ancho (cizallamento, gancho engordado) */
     if(!dur) return;
     // puntillo do silencio
     let dot=dotM||isDot(c.x1, (c.y0+c.y1)/2, true)?1:0;
