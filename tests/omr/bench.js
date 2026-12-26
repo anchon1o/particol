@@ -35,12 +35,15 @@ for(const f of files){ const truth=JSON.parse(fs.readFileSync(path.join(DIR,f.sp
     const x=a[i], y=b[j]; if(!!x.r!==!!y.rest){ err(x.r?'silencio lido como nota':'nota lida como silencio'); if(process.env.WHERE) console.log('   nota-silencio',f,'c.'+(m+1),'pos',j+1,x.r?'r'+x.d:x.s+x.o+' '+x.d,'→',y.rest?'r'+y.dur:y.step+y.oct+' '+y.dur); return; }
     if(x.r){ if(x.d!==y.dur){ err('silencio '+x.d+' lido '+y.dur); if(process.env.WHERE) console.log('   silencio',f,'c.'+(m+1),'pos',j+1,x.d,'→',y.dur); } if((x.dt||0)!==(y.dots||0)) err('puntillo de silencio'); return; }
     if(x.s!==y.step||x.o!==y.oct){ const dd=(y.oct*7+'cdefgab'.indexOf(y.step))-(x.o*7+'cdefgab'.indexOf(x.s)); err('altura '+(dd>0?'+':'')+dd); if(process.env.WHERE) console.log('   altura',f,'c.'+(m+1),'nota',j+1,x.s+x.o,'→',y.step+y.oct); }
-    if((x.a||'')!==(y.acc||'')){ err('alteración '+(x.a||'·')+'→'+(y.acc||'·')); if(process.env.WHERE) console.log('   alteración',f,'c.'+(m+1),'nota',j+1,x.s+x.o,(x.a||'·')+'→'+(y.acc||'·')); }
+    const yq=(x.ch&&y.chord)? [y, ...y.chord].find(q=>q.step===x.s&&q.oct===x.o) : null; const yAcc=yq? yq.acc : y.acc;   /* 0.91: no acorde, a alteración da mesma altura (a nota principal lida pode ser outra) */
+    if((x.a||'')!==(yAcc||'')){ err('alteración '+(x.a||'·')+'→'+(yAcc||'·')); if(process.env.WHERE) console.log('   alteración',f,'c.'+(m+1),'nota',j+1,x.s+x.o,(x.a||'·')+'→'+(yAcc||'·')); }
     if(x.d!==y.dur){ err('figura '+x.d+'→'+y.dur); if(process.env.WHERE) console.log('   figura',f,'c.'+(m+1),'nota',j+1,y.step+y.oct,x.d+'→'+y.dur); } if((x.dt||0)!==(y.dots||0)){ err('puntillo '+(x.dt||0)+'→'+(y.dots||0)); if(process.env.WHERE) console.log('   puntillo',f,'c.'+(m+1),'nota',j+1,y.step+y.oct,y.dur,(x.dt||0)+'→'+(y.dots||0)); } }); }
   /* acordes (0.37): as notas do acorde (todas as alturas) lidas iguais; e notas soltas lidas como acorde */
   if(truth.measures.some(M=>M.some(n=>n.ch))) for(let m=0;m<truth.measures.length;m++){ const a=truth.measures[m], b=P[m]||[];
     align(a,b).forEach(([i,j])=>{ if(i<0||j<0||a[i].r) return; const x=a[i], y=b[j]; if(y.rest) return;
       const want=[x.s+x.o, ...(x.ch||[])].sort().join(' '), got=[y.step+y.oct, ...(y.chord||[]).map(c=>c.step+c.oct)].sort().join(' ');
+      if(x.ch && want===got){ const wa=[x.s+x.o+(x.a||''), ...x.ch].sort().join(' '), ga=[y.step+y.oct+(y.acc||''), ...(y.chord||[]).map(c=>c.step+c.oct+(c.acc||''))].sort().join(' ');   /* 0.91: alteracións das notas do acorde (cada alteración só na súa cabeza) */
+        add(kind+' acordes con alteracións ben',wa===ga?1:0,1); if(wa!==ga){ err('alteración no acorde'); if(process.env.WHERE) console.log('   alteración-acorde',f,'c.'+(m+1),'ben:',wa,'lido:',ga); } }
       if(x.ch){ add(kind+' acordes',want===got?1:0,1); if(want!==got){ err('acorde '+(x.ch.length+1)+'→'+(1+(y.chord||[]).length)); if(process.env.WHERE) console.log('   acorde',f,'c.'+(m+1),'ben:',want,'lido:',got); } }
       else add(kind+' notas soltas sen acorde falso',(y.chord||[]).length?0:1,1); }); }
   /* confianza: os compases ben lidos deben ter máis ca os mal lidos; e as marcas, caer nos mal lidos */

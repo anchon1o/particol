@@ -950,6 +950,14 @@ OMR.readStaff = function(A, S, si, hdr){
       if(!OMR._noAccQ && !ev.some(o=>o!==e && o.k==='n' && Math.abs(o.x-e.x)<sp*1.5 && Math.abs(o.y-e.y)<sp*3)){ const up=e.y-c.y0, dn=c.y1-e.y; if(dn>=sp && up-dn<sp*.5){ e.acc=(c.x1-c.x0)<sp*.95? 'n' : '#'; e.accQ=1; } } }
     e.accBox=c; if(e.acc) fk.forEach(o=>accGone.add(o)); });
   if(accGone.size) for(let i=ev.length-1;i>=0;i--) if(accGone.has(ev[i])) ev.splice(i,1);
+  /* 0.91: nun acorde, a mesma alteración (sostido ou becuadro de ~3 espazos de alto) cubría tamén a cabeza a unha terceira e poñíase en varias notas
+     (sol♯ + si + re → si♯ e sol♯): a alteración vai só á cabeza que mellor cadra co seu centro (♯ ♮: o medio; ♭: a barriga, abaixo) */
+  if(!OMR._noAccOne){ const A2=ev.filter(e=>e.acc && e.accBox);
+    A2.forEach(e=>{ if(!e.acc) return; const c=e.accBox;
+      const G=A2.filter(o=>o.acc && Math.abs(o.accBox.x0-c.x0)<=2 && Math.abs(o.accBox.x1-c.x1)<=2 && Math.abs(o.accBox.y0-c.y0)<=2 && Math.abs(o.accBox.y1-c.y1)<=2);
+      if(G.length<2) return; const yc=e.acc==='b'? c.y1-sp*.6 : (c.y0+c.y1)/2;
+      const best=G.slice().sort((a,b)=>Math.abs(a.y-yc)-Math.abs(b.y-yc))[0];
+      G.forEach(o=>{ if(o!==best){ o.acc=undefined; o.accQ=undefined; o.accBox=undefined; } }); }); }
   /* 0.44: unha cabeza chea sen plica nin acorde ao que unirse (ver 0.37 máis abaixo) non é unha negra: nas fotos borrosas o
      punto do silencio de corchea parece unha cabeza (o trazo inclinado non dá plica); se ten outra cabeza na súa columna
      é un acorde coa plica perdida e queda. Quítase antes de buscar os silencios,
