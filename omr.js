@@ -483,6 +483,14 @@ function headCandidates(A, S){
       const yy=Math.round(c.y), q=Math.max(2,Math.round((c.r-c.l)/4)), ink=(x,y)=>y>=y0&&y<y1&&Ff[(y-y0)*W+(x-x0)];
       let t=c.t, b=c.b; for(const xx of [Math.round(c.x)-q, Math.round(c.x)+q]){ if(xx<=x0||xx>=x1 || !ink(xx,yy)) continue; let a=yy, z=yy; while(ink(xx,a-1) && c.y-a<sp*.6) a--; while(ink(xx,z+1) && z-c.y<sp*.6) z++; t=Math.min(t,a); b=Math.max(b,z); }
       if((b-t+1)/sp>=.72 && (b-t+1)/sp<=1.2){ c.t=t; c.b=b; c.ring=1; } return c; })
+    .map(c=>{ /* 0.97: branca/redonda oca cuxo aro quedou cortado ao borrar unha liña (do pentagrama ou a dunha liña adicional que non existe, p. ex. sol5 baixo a posición do la5):
+                 o oco escapa polo corte e na columna do centro a cabeza sae baixa (< 0,72 espazos). Mídese o alto na imaxe coas liñas (`bn`) + ocos, no centro e a ¼ do ancho, co tope de 0,6 espazos */
+      if(OMR._noRingBn || !c.hollow || c.ring || (c.b-c.t+1)/sp>=.72 || (c.r-c.l+1)/sp<.85 || (c.r-c.l+1)/sp>1.6 || c.ink>.8) return c;
+      const BN=A.bn||A.b, yy=Math.round(c.y), q=Math.max(2,Math.round((c.r-c.l)/4)), ink=(x,y)=>y>=y0&&y<y1&&x>=x0&&x<=x1&&(BN[y*w+x]||holeMask[(y-y0)*W+(x-x0)]);
+      /* cada columna á parte (a de ¼ pode ser a plica); vale a do centro ou, se non, a primeira que dea o alto dunha cabeza */
+      for(const xx of [Math.round(c.x), Math.round(c.x)-q, Math.round(c.x)+q]){ if(!ink(xx,yy)) continue; let a=yy, z=yy; while(ink(xx,a-1) && c.y-a<sp*.6) a--; while(ink(xx,z+1) && z-c.y<sp*.6) z++;
+        if((z-a+1)/sp>=.72 && (z-a+1)/sp<=1.2){ c.t=Math.min(c.t,a); c.b=Math.max(c.b,z); c.ringB=1; break; } }
+      return c; })
     .map(c=>{ /* 0.84: cabeza chea ancha de máis porque o oco entre o sostido e a plica (pechado polas liñas) se tomou por oco de branca e xunta sostido, plica e cabeza nunha fila:
                  se no centro hai tinta de verdade (F, sen ocos) e a súa fila mide o ancho dunha cabeza, usar esa fila; o oco só conta se queda dentro (`OMR._noHoleTrim`) */
       if(OMR._noHoleTrim || (c.r-c.l+1)/sp<=(c.hollow?2.15:1.9)) return c;
