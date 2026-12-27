@@ -703,10 +703,13 @@ OMR.readStaff = function(A, S, si, hdr){
   /* 0.55 (fotos de lonxe): unha raia de ≥ 0,35 espazos de ancho que cobre o pentagrama enteiro e non sae del é unha barra dobre xuntada (ou grosa), non unha plica: o bemol pegado dun cambio de armadura non a anula */
   /* 0.74 (fotos de lonxe): a raia ten que chegar ás dúas liñas de fóra (±0,2 espazos, imaxe sen liñas): a plica engordada dunha nota coa plica abaixo desde o espazo de arriba remata antes da 1.ª liña e non é barra (`OMR._noWideReach`) */
   const fullH=g=>{ if(OMR._noWideReach) return true; let a=1e9, b=-1; for(let x=g.x0;x<=g.x1;x++) for(let y=Math.round(S.top-sp*.5);y<=Math.round(S.bot+sp*.5);y++) if(s[y*w+x]){ if(y<a) a=y; if(y>b) b=y; } return a<=S.top+sp*.2 && b>=S.bot-sp*.2; };
-  const wideBar=g=>!OMR._noWideBar && !g.out && (g.x1-g.x0+1)>=Math.max(4,sp*.35) && fullH(g);
+  const wideBar=g=>!OMR._noWideBar && !g.out && (wideW(g)>=Math.max(4,sp*.35)) && fullH(g);
   /* 0.74: as dúas raias xuntadas pola foto (barra dobre apertada e borrosa) valen se o conxunto é unha barra ancha que chega ás dúas liñas de fóra (a plica partida non) */
   /* 0.78 (fotos de lonxe): o ancho mídese coa tinta real ao lado das dúas raias (columnas con tinta en ≥ 50 % do pentagrama, ata 2 px por lado): a barra dobre borrosa mide máis ca as columnas enteiras que atopa `barlines` (`OMR._noJoinExt`) */
+  const colFrac=x=>{ const y0=Math.round(S.top), y1=Math.round(S.bot); let n=0; for(let y=y0;y<=y1;y++) if(s[y*w+x]) n++; return n/(y1-y0+1); };
   const colFull=x=>{ const y0=Math.round(S.top), y1=Math.round(S.bot); let n=0; for(let y=y0;y<=y1;y++) if(s[y*w+x]) n++; return n>=(y1-y0+1)*.5; };
+  /* 0.93 (fotos de lonxe): a barra dobre xuntada nunha banda gris mídese tamén coa tinta real a cada lado (ata 2 px por lado, coma `wideJoin`; só se a raia xa mide ≥ max(3 px; ¼ de espazo) e a banda queda illada, con < 15 % de tinta nas dúas columnas de cada lado: a plica cunha cabeza e unha barra de unión ao lado non): `barlines` só colle as columnas enteiras do medio (`OMR._noWideExt`) */
+  const wideW=g=>{ let a=g.x0, b=g.x1; if(!OMR._noWideExt && b-a+1>=Math.max(3,sp*.25)){ for(let k=0;k<2 && colFull(a-1);k++) a--; for(let k=0;k<2 && colFull(b+1);k++) b++; if(Math.max(colFrac(a-1),colFrac(a-2),colFrac(b+1),colFrac(b+2))>=.15){ a=g.x0; b=g.x1; } } if(OMR._dbgW) OMR._dbgW(g,a,b); return b-a+1; };
   const wideJoin=(g,o)=>{ const j={x0:Math.min(g.x0,o.x0), x1:Math.max(g.x1,o.x1)};
     if(!OMR._noJoinExt){ for(let k=0;k<2 && colFull(j.x0-1);k++) j.x0--; for(let k=0;k<2 && colFull(j.x1+1);k++) j.x1++; }
     return (j.x1-j.x0+1)>=Math.max(4,sp*.35) && fullH(j); };
@@ -788,7 +791,9 @@ OMR.readStaff = function(A, S, si, hdr){
       for(let ci=0;ci<cs.length;ci++){ const c=cs[ci]; if(c.x0-last>sp*(run.length?1.0:1.4)) break; if(run.length && c.x0<run[run.length-1].x0+sp*.3) break;   /* encima doutra: acorde de alteracións, non armadura */
         /* 0.58: C ou ¢ dun cambio de compás (enteiro ou partido en dúas metades ao borrar as liñas) non é un bemol */
         if(!OMR._noKeySym){ const u=cs[ci+1]; if(readSym(A,S,c) || (u && u.x0-c.x1<=sp*.45 && Math.abs(u.y0-c.y0)<sp*.5 && Math.abs(u.y1-c.y1)<sp*.5 && readSym(A,S,{x0:c.x0,x1:u.x1,y0:Math.min(c.y0,u.y0),y1:Math.max(c.y1,u.y1)}))) break; }
-        const st=strokesOf(c), t=accType(c,st);
+        const st=strokesOf(c); let t=accType(c,st);
+        /* 0.93 (fotos de lonxe, cortesía): despois dun bemol non pode vir un becuadro: un «becuadro» de dúas raias coa dereita curta (< 1,5 espazos) que remata á altura da esquerda (±0,2) é un bemol de barriga grosa (`OMR._noFlatAfter`; sen bemol antes non se toca: rompía escáner e curva) */
+        if(t==='n' && fl && !OMR._noFlatAfter && st.length===2){ const L=st[0], Rr=st[1]; if(Rr.end-Rr.top<sp*1.5 && Math.abs(Rr.end-L.end)<=sp*.2 && Rr.x-L.x<=sp*.8) t='b'; }
         if(OMR._dbgKey) OMR._dbgKey(g,c,st,t);
         if(!t && !run.length && !OMR._noKeyBar2 && st.length===1 && c.x1-c.x0<=sp*.55 && c.x0-g.x1<=sp*.8){ last=c.x1; continue; }   /* 0.52: a outra raia da barra dobre (borrosa, separada da barra lida) */
         if(!t) break;
