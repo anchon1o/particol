@@ -549,6 +549,8 @@ function classifyHeader(A, S, xEnd){
   /* raia de comezo do sistema (ou un anaco dela, se a imaxe está torta); 0k: punta da chave do piano cortada no bordo do pentagrama (estreita, sae por riba ou por baixo e non cobre o pentagrama: a barra grosa da clave de do si) */
   const brTip=g=>(g.x1-g.x0)<=sp*.55 && g.x0<S.x0+sp*1.2 && (g.y1>S.bot+sp*.6 || g.y0<S.top-sp*.6) && ((g.y0>S.top+sp*.5 || g.y1<S.bot-sp*.5) || (g.y1-g.y0)>=sp*4.8 /* raia esvaída + chave, máis alta ca unha clave de do */);
   while(G.length && (((G[0].x1-G[0].x0)<=sp*.45 && (G[0].y1-G[0].y0)>=sp*3.5) || ((G[0].x1-G[0].x0)<=sp*.2 && (G[0].y1-G[0].y0)>=sp*1.2) || brTip(G[0]))) G.shift();
+  /* 0.95 (páxina curvada): raia inicial do sistema recortada pola curvatura (2,6–3,5 espazos, fina, ao comezo, dentro do pentagrama) seguida dunha clave de sol: tomábase pola barra da clave de do (`OMR._noShortBar` desactívao) */
+  if(!OMR._noShortBar && G.length>1){ const a=G[0], c=G[1], hh=(a.y1-a.y0)/sp; if((a.x1-a.x0)<=sp*.5 && hh>=2.6 && hh<3.5 && a.x0<S.x0+sp*.8 && a.y0>=S.top-sp*.5 && a.y1<=S.bot+sp*.5 && c.x0>a.x1 && (c.y1-c.y0)>=sp*4.6) G.shift(); }   /* só diante dunha clave de sol (≥ 4,6 espazos): a clave de do non a leva diante */
   /* clave partida en anacos que se solapan en horizontal (a de fa, ao borrar as liñas): xuntalos */
   /* (0k) nas fotos borrosas a clave engorda: se o primeiro anaco é estreito (o brazo de arriba da de fa), admítese algo máis de ancho */
   while(G.length>1 && Math.min(G[0].x1,G[1].x1)-Math.max(G[0].x0,G[1].x0)>=0 && Math.max(G[0].x1,G[1].x1)-Math.min(G[0].x0,G[1].x0)<=sp*((G[0].x1-G[0].x0)<sp*1.2 && (G[0].y1-G[0].y0)<sp*2.2 ? 3.1 : 2.7)){ const a=G[0], c=G.splice(1,1)[0];
@@ -911,6 +913,9 @@ OMR.readStaff = function(A, S, si, hdr){
       const bad= (!OMR._noBeamKeep && be!==bo)? (be? e : o) : e.hollow!==o.hollow ? (e.hollow? e : o) : (!OMR._noStemPast && pe!==po)? (pe? o : e) : ((e.conf||0)<=(o.conf||0)? e : o); gone.add(bad); }); });
     /* cabeza sen plica na punta da plica doutra nota con corchete ou barras (o corchete pechado parece unha cabeza); 0.75: tamén ata 1,45 espazos por dentro da punta (o anaco da 2.ª barra pegado á 1.ª na foto; `OMR._noStubHead`) */
     ev.forEach(e=>{ if(e.k!=='n' || e.stem || e.hand || gone.has(e)) return; if(N.some(o=>!gone.has(o) && o.beams>=1 && (Math.abs(o.stem.tip-e.y)<sp*.8 || (!OMR._noStubHead && (e.y-o.stem.tip)*(o.stem.dir>0?1:-1)>=0 && (e.y-o.stem.tip)*(o.stem.dir>0?1:-1)<sp*1.45)) && e.x>=o.stem.x-sp*1.4 && e.x<=o.stem.x+sp*1.4 && Math.abs(o.y-e.y)>sp*2)) gone.add(e); });
+    /* 0.95 (fotos): o corchete dunha corchea coa plica arriba pecha un oco coa liña xunto á plica e parece unha cabeza oca coa mesma plica (branca de máis a metade da plica): unha cabeza oca pegada pola esquerda á plica dunha nota chea con corchete/barras, entre a cabeza e a punta (≤ 2,2 espazos da punta, ≥ 1,2 da cabeza), é parte do corchete (`OMR._noFlagHole` desactívao) */
+    if(!OMR._noFlagHole) ev.forEach(e=>{ if(e.k!=='n' || !e.hollow || e.hand || gone.has(e)) return; if(N.some(o=>{ if(o===e || gone.has(o) || o.hollow || !(o.beams>=1)) return false; const g=o.stem.dir>0?1:-1, d1=(e.y-o.stem.tip)*g, d2=(o.y-e.y)*g;
+      return e.l>=o.stem.x-sp*.3 && e.l<=o.stem.x+sp*.3 && d1>=-sp*.3 && d1<=sp*2.2 && d2>=sp*1.2; })) gone.add(e); });
     ev.forEach((e,i)=>{ if(e.k!=='n' || gone.has(e)) return; ev.slice(i+1).forEach(o=>{ if(o.k==='n' && !gone.has(o) && o.pos===e.pos && Math.abs(o.x-e.x)<sp*.6 && !o.hand && !e.hand) gone.add((o.conf||0)>(e.conf||0)? e : o); }); });
     if(gone.size) for(let i=ev.length-1;i>=0;i--) if(gone.has(ev[i])) ev.splice(i,1); }
   // alteracións: compoñente á esquerda dunha cabeza
