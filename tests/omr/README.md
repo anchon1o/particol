@@ -127,6 +127,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 0.94: bemol da armadura da cabeceira partido pola liña curvada (barriga a ≤ ½ espazo da plica). f01–f20 curva armadura e compás 95 → 100 %, notas 98,3 → 98,8 % (f20-curva 87 → 96 %); limpa, escáner, foto, fotodura, `-key`, `-chord1`, `-struct` e bench-pdf (`-ms`, `-msp`) idénticos; bench-sys bit notas 96,8 → 97,0 %. Motor anterior: `OFF=_noHdrFlat`.
 0.95: `OMR._noFlagHole` (cabeza oca falsa no oco do corchete pechado pola liña, xunto á plica) e `OMR._noShortBar` (raia inicial recortada pola curvatura lida como clave de do). f01–f20 notas: foto 98,8 → 99,0, fotodura 97,6 → 97,9, curva 99,0 → 99,1 %; `-struct` fotodura 96,1 → 96,8 %; `-key` curva armaduras 90 → 100 %, notas 98,6 → 98,9 %; `-sysf` curva 95,2 → 95,9 %; limpa, escáner, `-chord1` e `-sys` idénticos (comparado con `/tmp` diff: saída do motor con e sen cada bandeira).
 
+0.96: banda longa vertical (plica do bemol baixo a barra parcial) contada como barra (`longCut`). f01–f20 notas limpa 99,9 → 100, escáner 99,8 → 99,9, foto 99,2 → 99,6, curva 99,4 → 99,6, fotodura 97,8 → 97,9 % («figura 16→32» 5 → 0); `-chord1` foto 97,0 → 97,4, curva 96,2 → 96,7, fotodura 96,2 → 96,5 %; `-key` escáner 99,3 → 99,5, fotodura 92,8 → 93,3 %; `-struct` fotodura 97,6 → 97,8 %; bench-pdf (`-msp`) idéntico. Motor anterior: `OFF=_noLongBand`.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir

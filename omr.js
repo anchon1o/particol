@@ -846,7 +846,12 @@ OMR.readStaff = function(A, S, si, hdr){
       /* 0.72: unha columna con tinta seguida desde preto da punta ata máis alá da xanela é un trazo vertical (barra de compás ou plica veciña), non un corchete */
       const vert=x=>{ if(OMR._noBarFlag) return false; const X=Math.round(x), y1=Math.round(yb+toward*sp*.5); if(y1<1||y1>=h-1||X<1||X>=w-1) return false; let miss=0;
         for(let y=Math.round(ya+toward*sp*.3); toward>0? y<=y1 : y>=y1; y+=toward){ if(s[y*w+X]||s[y*w+X-1]||s[y*w+X+1]) miss=0; else if(++miss>1) return false; } return true; };
-      const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w||vert(x)) continue; cnt.push(bandsG(A,s,w,x,ya,seqEnd(x),th,sp)); }
+      /* 0.96: unha banda que non empeza na punta e mide (enteira, tamén alén da xanela) máis de 1,7 espazos é un trazo vertical (a plica do bemol da nota seguinte, xusto debaixo da barra parcial): a xanela remata antes dela */
+      const longCut=(x,end)=>{ if(OMR._noLongBand) return end; const X=Math.round(x); if(X<1||X>=w-1) return end; const lim=Math.round(end); let y=Math.round(ya);
+        for(;toward>0? y<=lim : y>=lim; y+=toward){ if(!s[y*w+X] || (y!==Math.round(ya) && s[(y-toward)*w+X])) continue; if(Math.abs(y-ya)<sp*.3) continue;
+          let e=y; const on=q=>s[q*w+X]||s[q*w+X-1]||s[q*w+X+1]; while(e+toward>=0 && e+toward<h && on(e+toward)) e+=toward; if(Math.abs(e-y)+1>sp*1.7) return y-toward; }
+        return end; };
+      const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w||vert(x)) continue; cnt.push(bandsG(A,s,w,x,ya,longCut(x,seqEnd(x)),th,sp)); }
       return Math.min(3, Math.max(0,...cnt)); };
     let beams=stem? beamsOf(stem) : 0;
     /* branca que a binarización enche (fotos borrosas): o centro da cabeza, na imaxe en grises, segue sendo moito máis claro ca o aro */
