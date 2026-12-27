@@ -768,8 +768,9 @@ OMR.readStaff = function(A, S, si, hdr){
         if(q){ q.x0=Math.min(q.x0,k.x0); q.x1=Math.max(q.x1,k.x1); q.y0=Math.min(q.y0,k.y0); q.y1=Math.max(q.y1,k.y1); q.n+=k.n; } else cs.push({x0:k.x0,x1:k.x1,y0:k.y0,y1:k.y1,n:k.n}); });
       const okAcc=k=>{ const hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; return hh>=1.6 && hh<=3.7 && ww>=.35 && ww<=1.3 && k.n>=sp*sp*.12; };
       /* 0.89: alén do final medido do pentagrama as liñas non se borran: o anaco de liña pegado á dereita da última alteración da cortesía (columnas con só o groso dunha liña) non conta */
-      if(!OMR._noLineTail){ const lmax=Math.max(2,(A.lt||2)+1); cs.forEach(k=>{ if(k.x1<=S.x1) return; const col=x=>{ let n=0; for(let y=k.y0;y<=k.y1;y++) if(s[y*w+x]) n++; return n; };
-        let x1=k.x1; while(x1>Math.max(k.x0+sp*.35, S.x1-2) && col(x1)<=lmax) x1--; if(x1===k.x1) return;
+      /* 0.92: tamén ata 0,8 espazos antes do final medido (páxina curvada: a liña desvíase uns px no extremo e non se borra enteira); entón córtase como moito 0,9 espazos */
+      if(!OMR._noLineTail){ const lmax=Math.max(2,(A.lt||2)+1); cs.forEach(k=>{ const near=!OMR._noLineTail2 && k.x1<=S.x1 && k.x1>=S.x1-sp*.8; if(k.x1<=S.x1 && !near) return; const col=x=>{ let n=0; for(let y=k.y0;y<=k.y1;y++) if(s[y*w+x]) n++; return n; };
+        let x1=k.x1; const xlo=near? Math.max(k.x0+sp*.35, k.x1-sp*.9) : Math.max(k.x0+sp*.35, S.x1-2); while(x1>xlo && col(x1)<=lmax) x1--; if(x1===k.x1) return;
         let y0=1e9,y1=-1,n=0; for(let y=k.y0;y<=k.y1;y++) for(let x=k.x0;x<=x1;x++) if(s[y*w+x]){ n++; if(y<y0) y0=y; if(y>y1) y1=y; } if(y1<0) return; Object.assign(k,{x1,y0,y1,n}); }); }
       /* 0.52: dúas alteracións pegadas (becuadros ou sostidos borrosos nas fotos) → partir pola columna onde as dúas metades son alteracións */
       if(!OMR._noKeySplit) for(let i=cs.length-1;i>=0;i--){ const k=cs[i], hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; if(!(hh>=1.6 && hh<=4.6 && ww>1.3 && ww<=2.7)) continue;
