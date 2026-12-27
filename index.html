@@ -2583,11 +2583,15 @@ let SB=null, ME=null;
 const CLOUD={id:null, role:null, chan:null, peers:{}, base:null, applying:false, loading:false, me:Math.random().toString(36).slice(2,10), state:'off'};
 const cloudOn = () => !!(CFG.url && CFG.key && window.supabase);
 const MAX_BYTES = 900000;
+const cagLib=()=>new Promise((si,non)=>{if(window.Cagando)return si(window.Cagando);const s=document.createElement('script');s.src='https://cagar.vercel.app/conta.js';s.onload=()=>window.Cagando?si(window.Cagando):non(new Error('conta.js'));s.onerror=()=>non(new Error('conta.js'));document.head.appendChild(s)});
+const cagNome=c=>/@contas\.cagar\.vercel\.app$/.test(c||'')?(localStorage.getItem('cag-nome')||'Cagando'):c;
+const cagEntra=()=>cagLib().then(C=>C.entrar('particol')).catch(()=>toast('Sin conexión con Cagando. Prueba más tarde'));
 function initCloud(){
   if(!cloudOn()){ cloudBadge(); return; }
+  const cagVolta=location.hash.includes('cag_codigo=');
   SB = window.supabase.createClient(CFG.url, CFG.key, {auth:{persistSession:true, detectSessionInUrl:true, flowType:'pkce'}});
   SB.auth.onAuthStateChange((ev, s)=>{ ME = s? s.user : null; cloudBadge(); if(ev==='SIGNED_IN') setTimeout(afterLogin,0); });
-  SB.auth.getSession().then(({data})=>{ ME = data.session? data.session.user : null; cloudBadge(); afterLogin(); });
+  SB.auth.getSession().then(({data})=>{ ME = data.session? data.session.user : null; cloudBadge(); if(cagVolta) cagLib().then(C=>C.volta('particol', async r=>{ let e=1; if(r&&r.access_token) e=(await SB.auth.setSession({access_token:r.access_token, refresh_token:r.refresh_token})).error; if(e) toast('No hemos podido entrar con Cagando. Prueba otra vez'); else toast('Has entrado como '+r.usuario); })).catch(()=>toast('Sin conexión con Cagando. Prueba más tarde')); else afterLogin(); });
 }
 async function afterLogin(){
   const q=new URLSearchParams(location.search), join=q.get('join'), sid=q.get('s');
@@ -2683,7 +2687,7 @@ function cloudBadge(st){
 /* ---------- diálogos ---------- */
 async function openCloudDlg(){
   if(!cloudOn()){ dlg('Nube', '<p class="hint">Esta copia de Particol no está conectada a la nube. Para activarla, rellena <b>config.js</b> con la dirección y la clave pública de Supabase (lo explica el README).</p>', null); return; }
-  if(!ME){ dlg('Entrar en Particol', `<p class="hint">Te enviamos un enlace al correo para entrar, sin contraseña.</p><div class="frow"><label>Correo</label><input type="text" id="cMail" inputmode="email" autocomplete="email" placeholder="tu@correo.gal"></div>`,
+  if(!ME){ dlg('Entrar en Particol', `<p class="hint">Te enviamos un enlace al correo para entrar, sin contraseña.</p><div class="frow"><label>Correo</label><input type="text" id="cMail" inputmode="email" autocomplete="email" placeholder="tu@correo.gal"></div><p class="hint">¿Tienes carné de Cagando? Entra con él, sin correo.</p><button class="btn" type="button" onclick="cagEntra()">Entrar con Cagando</button>`,
       b=>{ const em=b.querySelector('#cMail').value.trim(); if(!/\S+@\S+\.\S+/.test(em)){ toast('Escribe un correo válido'); return false; }
         SB.auth.signInWithOtp({email:em, options:{emailRedirectTo: location.href}}).then(({error})=>toast(error? 'Error: '+error.message : 'Mira tu correo y abre el enlace para entrar')); }, 'Enviar enlace'); return; }
   const {data:list, error}=await SB.from('pc_scores').select('id,title,updated_at,owner').order('updated_at',{ascending:false}).limit(300);
@@ -2692,7 +2696,7 @@ async function openCloudDlg(){
     : `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">Ahora mismo solo está en este equipo.</span><div class="pair"><button class="btn primary" data-c="up">Subir a la nube</button></div></div>`;
   const rows=(list||[]).map(s=>`<div class="verrow" data-id="${s.id}"><div class="vinfo"><b>${escH(s.title)}</b><span class="hint">${s.owner===ME.id?'tuya':'compartida contigo'} · ${new Date(s.updated_at).toLocaleString()}</span></div>
       <button class="btn" data-c="open">Abrir</button>${s.owner===ME.id?'<button class="iconbtn" data-c="del" title="Borrar de la nube"><svg class="ic"><use href="#i-trash"/></svg></button>':''}</div>`).join('');
-  const box=dlg('Particol en la nube', `<p class="hint">Conectada como <b>${escH(ME.email)}</b> · <a href="#" data-c="out">salir</a></p>${cur}
+  const box=dlg('Particol en la nube', `<p class="hint">Conectada como <b>${escH(cagNome(ME.email))}</b> · <a href="#" data-c="out">salir</a></p>${cur}
     <div class="ins-sec"><b>Tus partituras</b>${error?`<span class="hint">${escH(error.message)}</span>`:rows||'<span class="hint">Aún no tienes partituras en la nube.</span>'}</div>`, null);
   box.addEventListener('click', async e=>{ const b=e.target.closest('[data-c]'); if(!b) return; e.preventDefault(); const c=b.dataset.c, id=(b.closest('[data-id]')||{}).dataset?.id;
     if(c==='open') openCloud(id);
@@ -3196,6 +3200,10 @@ Unir|Unir|Unir|Bateratu
 Partitura completa|Partitura completa|Partitura completa|Partitura osoa
 Particol en la nube|Particol na nube|Particol al núvol|Particol hodeian
 Entrar en Particol|Entrar en Particol|Entrar a Particol|Sartu Particol-en
+¿Tienes carné de Cagando? Entra con él, sin correo.|Tes carné de Cagando? Entra con el, sen correo.|Tens el carnet de Cagando? Entra-hi, sense correu.|Cagandoren txartela duzu? Sartu horrekin, postarik gabe.
+Entrar con Cagando|Entrar con Cagando|Entrar amb Cagando|Sartu Cagandorekin
+No hemos podido entrar con Cagando. Prueba otra vez|Non puidemos entrar con Cagando. Próbao outra vez|No hem pogut entrar amb Cagando. Torna-ho a provar|Ezin izan dugu Cagandorekin sartu. Saiatu berriro
+Sin conexión con Cagando. Prueba más tarde|Sen conexión con Cagando. Próbao máis tarde|Sense connexió amb Cagando. Prova-ho més tard|Ez dago Cagandorekin konexiorik. Saiatu geroago
 Te enviamos un enlace al correo para entrar, sin contraseña.|Enviámosche unha ligazón ao correo para entrar, sen contrasinal.|T'enviem un enllaç al correu per entrar, sense contrasenya.|Esteka bat bidaliko dizugu posta elektronikora sartzeko, pasahitzik gabe.
 Correo|Correo|Correu|Posta elektronikoa
 Enviar enlace|Enviar ligazón|Enviar enllaç|Bidali esteka
