@@ -31,7 +31,7 @@
 html,body{margin:0;height:100%;font-family:var(--sans);color:var(--text);background:var(--rail);font-size:14px;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer;border:1px solid transparent;background:transparent;border-radius:var(--radius);padding:6px 10px;transition:background .12s,border-color .12s,color .12s}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-select,input[type=text],input[type=number]{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:var(--radius);background:var(--rail-2);color:var(--text);min-width:0}
+select,input[type=text],input[type=email],input[type=search],input[type=number]{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:var(--radius);background:var(--rail-2);color:var(--text);min-width:0}
 input[type=number]{width:64px}
 .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
 .tx{font:600 15px var(--sans);line-height:1}
@@ -208,6 +208,12 @@ footer label{color:var(--muted);font-size:13px;display:flex;align-items:center;g
 
 /* táctil: sin atajos de teclado en los botones */
 @media (pointer:coarse){ .tools kbd{display:none} }
+/* pantallas medianas (iPad): lo menos usado pasa a «Más opciones» */
+@media (min-width:1281px){ .only-t{display:none!important} }
+@media (min-width:641px) and (max-width:1280px){ .hide-t{display:none!important} header .brand small{display:none} header{gap:4px} #sheet{left:50%;right:auto;transform:translateX(-50%);width:min(760px,96vw)} }
+@media (min-width:641px) and (max-width:800px){ header .brand span:not(.logo-slot){display:none} }
+@media not all and (pointer:coarse){ .touch-ed{display:none!important} }
+@media (pointer:coarse) and (min-width:641px){ footer button[data-tool]{min-width:42px;min-height:42px} #zoomVal{display:none} }
 /* tablet */
 @media (min-width:641px) and (max-width:1100px){
   #app{grid-template-columns:76px 1fr!important}
@@ -355,6 +361,11 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 .scan-pick{justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
 .scan-pick .ic{width:18px;height:18px;vertical-align:-4px}
 .scan-tips{margin:8px 0 0;padding-left:18px;line-height:1.5}
+.btn.wide{display:block;width:100%;padding:12px;margin:4px 0 8px}
+.orline{display:flex;align-items:center;gap:10px;margin:10px 0;opacity:.6;font-size:12px}.orline::before,.orline::after{content:"";flex:1;height:1px;background:var(--line)}
+.mailrow{grid-template-columns:auto 1fr auto!important}.mailrow input{min-width:0;width:100%}
+.peers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.peerchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:none;color:inherit;border-radius:99px;padding:6px 10px;font-size:12px}.peerchip i{width:10px;height:10px;border-radius:50%;background:var(--pc)}
 .scan-thumb{display:block;max-width:100%;max-height:160px;margin:4px auto 10px;border-radius:8px;background:#fff}
 .scrow{display:grid;grid-template-columns:minmax(64px,auto) 1fr 1fr;gap:6px;align-items:center;margin:4px 0}
 .scrow label{font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -475,17 +486,17 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 <div id="app">
   <header>
     <div class="brand"><span id="logo" class="logo-slot" aria-hidden="true"></span><span>Particol</span><small>partitura colaborativa</small></div>
-    <span class="hide-mob" style="display:contents"><button data-tool="new"></button><button data-tool="scan"></button><button data-tool="open"></button></span>
+    <span class="hide-mob" style="display:contents"><button data-tool="new"></button><button data-tool="scan" class="hide-t"></button><button data-tool="open"></button><button data-tool="undo"></button><button data-tool="redo"></button></span>
     <div class="sep hide-mob"></div>
     <select id="viewSel" class="hide-mob" title="Ver partitura o una parte" aria-label="Vista"></select>
-    <span class="hide-mob" style="display:contents"><button data-tool="page"></button><button data-tool="instr"></button><button data-tool="transp"></button><button data-tool="measProps"></button><button data-tool="mixer"></button></span>
+    <span class="hide-mob" style="display:contents"><button data-tool="page"></button><button data-tool="instr"></button><button data-tool="transp" class="hide-t"></button><button data-tool="measProps"></button><button data-tool="mixer" class="hide-t"></button></span>
     <div class="grow"></div>
-    <button data-tool="cloud"></button><button data-tool="atril"></button><button data-tool="palette"></button><button data-tool="camera"></button><button data-tool="inspector"></button><span class="hide-mob" style="display:contents"><button data-tool="lang"></button><button data-tool="styles"></button><button data-tool="layout"></button><button data-tool="names"></button><button data-tool="colors"></button><button data-tool="darkPaper"></button><button data-tool="theme"></button></span>
+    <button data-tool="cloud"></button><button data-tool="atril"></button><button data-tool="palette"></button><button data-tool="camera" class="hide-t"></button><button data-tool="inspector" class="hide-t"></button><span class="hide-mob hide-t" style="display:contents"><button data-tool="lang"></button><button data-tool="styles"></button><button data-tool="layout"></button><button data-tool="names"></button><button data-tool="colors"></button><button data-tool="darkPaper"></button><button data-tool="theme"></button></span>
     <div class="menu hide-mob" id="exportMenu">
       <button class="iconbtn" id="btnExport" title="Exportar e imprimir" aria-label="Exportar"><svg class="ic"><use href="#i-download"/></svg></button>
       <div class="menu-list"><button data-tool="save"></button><button data-tool="saveVer"></button><button data-tool="versions"></button><button data-tool="camera"></button><button data-tool="xml"></button><button data-tool="mid"></button><button data-tool="pdf"></button><button data-tool="pdfParts"></button><button data-tool="rehearsal"></button></div>
     </div>
-    <span class="only-mob" style="display:contents"><button data-tool="open"></button><button data-tool="more"></button></span>
+    <span class="only-mob" style="display:contents"><button data-tool="open"></button></span><button data-tool="more" class="only-t"></button>
     <input type="file" id="fileOpen" accept=".ptc,.noa,.musicxml,.xml,.mxl,.mscz,.mscx,application/json" hidden>
   </header>
 
@@ -512,12 +523,13 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
   <div id="dock"><div id="dockRows"></div><div id="mstatus"></div><button id="errBadgeM" hidden onclick="openErrors()">⚠</button></div>
 
   <footer>
-    <button data-tool="play"></button><button data-tool="stop"></button><button data-tool="loop"></button><button data-tool="metro"></button><button data-tool="metroSub"></button><button data-tool="countIn"></button>
+    <button data-tool="play"></button><button data-tool="stop"></button><button data-tool="loop"></button><button data-tool="metro"></button><button data-tool="metroSub" class="hide-t"></button><button data-tool="countIn" class="hide-t"></button>
     <div class="sep"></div>
     <label title="Tempo (en la figura de pulso del compás)"><span class="tglyph"></span> = <input type="number" id="inTempo" min="10" max="400" value="100"></label>
     <div class="sep"></div>
-    <button data-tool="piano"></button><button data-tool="mic"></button><button data-tool="samples"></button><button data-tool="preview"></button>
+    <button data-tool="piano"></button><button data-tool="mic"></button><button data-tool="samples" class="hide-t"></button><button data-tool="preview" class="hide-t"></button>
     <div class="sep"></div>
+    <span class="touch-ed" style="display:contents"><button data-tool="del"></button><button data-tool="up"></button><button data-tool="down"></button><button data-tool="left"></button><button data-tool="right"></button><div class="sep"></div></span>
     <button data-tool="zout"></button><button id="zoomVal" title="Ajustar al ancho">100%</button><button data-tool="zin"></button>
     <button id="errBadge" hidden title="Ha ocurrido un error: pulsa para ver el informe" onclick="openErrors()">⚠</button><span id="status"></span><span id="midiDot" title="Teclado MIDI conectado"></span>
   </footer>
@@ -782,7 +794,7 @@ function regroupVoice(arr, m){
     pieces.forEach((d,j)=>{ const c = j===0? n : deep(orig), last=j===pieces.length-1;
       if(j>0){ c.acc=null; (c.chord||[]).forEach(q=>q.acc=null); c.arts=[]; ['dyn','lyric','lyrv','text','harm','grace','orn','slur','hair','ott','fing','arp','tupStart'].forEach(f=>delete c[f]); }
       c.dur=d.dur; c.dots=d.dots; if(!orig.rest) c.tie = last? !!orig.tie : true;
-      ['slurEnd','hairEnd','ottEnd'].forEach(f=>{ if(last && orig[f]) c[f]=orig[f]; else delete c[f]; });
+      ['slurEnd','hairEnd','ottEnd','pedEnd','brth','gliss'].forEach(f=>{ if(last && orig[f]) c[f]=orig[f]; else delete c[f]; });
       out.push(c); });
     pos=end;
   }
@@ -863,8 +875,8 @@ function keepSound(p, v, m, fn, changed){
 function download(name, data, type){ const b=data instanceof Blob? data : new Blob([data],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.rel='noopener'; a.style.display='none'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); }
 function snapshot(){ if(typeof cloudReadOnly==='function' && cloudReadOnly()){ toast('Partitura de solo lectura'); throw new Error('solo lectura'); }
   history.push(JSON.stringify(P)); future=[]; if(history.length>100) history.shift(); }
-function undo(){ if(!history.length) return; future.push(JSON.stringify(P)); P=JSON.parse(history.pop()); sel=null; range=null; render(); toast('Deshecho'); }
-function redo(){ if(!future.length) return; history.push(JSON.stringify(P)); P=JSON.parse(future.pop()); sel=null; range=null; render(); toast('Rehecho'); }
+function undo(){ if(!history.length) return; future.push(JSON.stringify(P)); P=JSON.parse(history.pop()); if(CLOUD.id) rebase(P); sel=null; range=null; render(); toast('Deshecho'); }
+function redo(){ if(!future.length) return; history.push(JSON.stringify(P)); P=JSON.parse(future.pop()); if(CLOUD.id) rebase(P); sel=null; range=null; render(); toast('Rehecho'); }
 function save(){ try{ localStorage.setItem('noa.autosave', JSON.stringify(P)); }catch(e){} if(typeof cloudChanged==='function') cloudChanged(); }
 
 function normalize(o){
@@ -1010,8 +1022,8 @@ function setVoice(v){ tool.voice=v; sel=null; refreshTools(); status(); toast('V
 
 /* ---------- expandir y unir (pentagramas o voces) ---------- */
 const pOct = p => P.parts[p].oct||0;
-function cloneBase(n){ const c=deep(n); ['chord','lyric','lyrv','harm','text','slur','slurEnd','hair','hairEnd'].forEach(k=>delete c[k]); return c; }
-function keepTopMarks(c,n){ ['lyric','lyrv','harm','text','slur','slurEnd','hair','hairEnd'].forEach(k=>{ if(n[k]!==undefined) c[k]=deep(n[k]); }); }
+function cloneBase(n){ const c=deep(n); ['chord','lyric','lyrv','harm','text','slur','slurEnd','hair','hairEnd','ped','pedEnd','brth','gliss'].forEach(k=>delete c[k]); return c; }
+function keepTopMarks(c,n){ ['lyric','lyrv','harm','text','slur','slurEnd','hair','hairEnd','ped','pedEnd','brth','gliss'].forEach(k=>{ if(n[k]!==undefined) c[k]=deep(n[k]); }); }
 function measTargets(){ if(range) return range; if(sel) return {p0:sel.p,p1:sel.p,m0:sel.m,m1:sel.m}; return null; }
 const sameRhythm = (a,b) => a.length===b.length && a.every((n,i)=>n.dur===b[i].dur && (n.dots||0)===(b[i].dots||0) && tupA(n)===tupA(b[i]));
 function explode(mode){
@@ -1093,6 +1105,12 @@ function toggleSlur(){ const n=selNote();
   if(n && n.slur && !range){ snapshot(); const e=findEnd(sel,'slurEnd'); n.slur=undefined; if(e) noteAt(e).slurEnd=undefined; render(); return; }
   const t=spanTargets(); if(!t){ toast('Selecciona una nota (o un rango) seguida de otra'); return; }
   snapshot(); noteAt(t[0]).slur=true; noteAt(t[1]).slurEnd=true; render(); }
+function setBreath(k){ const ok=forTargets(n=>{ if(!n.rest) n.brth = n.brth===k? undefined : k; }); if(!ok) toast('Selecciona la nota después de la cual se respira'); }
+function toggleGliss(){ const ok=forTargets(n=>{ if(!n.rest) n.gliss = n.gliss? undefined : 1; }); if(!ok) toast('Selecciona una nota (o un rango) seguida de otra'); }
+function togglePed(){ const n=selNote();
+  if(n && n.ped && !range){ snapshot(); const e=findEnd(sel,'pedEnd'); n.ped=undefined; if(e) noteAt(e).pedEnd=undefined; render(); return; }
+  const t=spanTargets(); if(!t){ toast('Selecciona una nota (o un rango) seguida de otra'); return; }
+  snapshot(); noteAt(t[0]).ped=1; noteAt(t[1]).pedEnd=1; render(); }
 function toggleHair(kind){ const n=selNote();
   if(n && n.hair && !range){ snapshot(); const e=findEnd(sel,'hairEnd'); const same=n.hair===kind; n.hair=undefined; if(e) noteAt(e).hairEnd=undefined; if(same){ render(); return; } history.pop(); }
   const t=spanTargets(); if(!t){ toast('Selecciona una nota (o un rango) seguida de otra'); return; }
@@ -1229,7 +1247,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.00 · 2026-12-28';
+const APP_VERSION = '1.10 · 2026-12-28';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1316,7 +1334,7 @@ const font = (family,size,weight,style) => ({family,size,weight:weight||'normal'
 
 /* silencios: el de redonda cuelga de la 4.ª línea; el de blanca se apoya sobre la 3.ª; los demás, centrados */
 function restKey(clef, v, multi, dur){ const w=dur==='w', base=CLEFS[clef].top-(w?2:4), off = multi? (v%2===0? 2 : (w?-4:-2)) : 0; const p=fromDia(base+off); return p.step+'/'+p.oct; }
-const layoutK = () => (P && P.layout && P.layout.staff) || 1;
+const layoutK = () => { const L=P&&P.layout||{}, k=L.staff||1; return L.scan && isMobile()? Math.max(.85,k) : k; };   /* no móbil, un escaneado pequeno non baixa do 85 % */
 let OTT = new Map();
 const OTT_SHIFT = {'8va':1,'8vb':-1,'15ma':2,'15mb':-2};
 function ottMap(){ const mp=new Map(); P.parts.forEach(part=>VOICES(part).forEach(arr=>{ let sh=0; arr.forEach(meas=>meas.forEach(n=>{ if(n.ott) sh=OTT_SHIFT[n.ott]||0; if(sh) mp.set(n,sh); if(n.ottEnd) sh=0; })); })); return mp; }
@@ -1356,6 +1374,14 @@ function buildNote(n, clef, both, v, lyrPart, alts){
   return sn;
 }
 
+/* canto sobresaen as notas dun compás por riba e por baixo do pentagrama (10 unidades = un espazo) */
+function extents(p, m, ott){ const part=P.parts[p]; let up=0, dn=0; if(part.staff==='1') return {up,dn}; const top=(CLEFS[part.staff==='perc'?'percussion':clefAt(p,m)]||CLEFS.treble).top, V=VOICES(part), multi=V.filter(a=>a&&a[m]&&a[m].length).length>1;
+  V.forEach((a,v)=>(a[m]||[]).forEach(n=>{ if(n.rest) return; const sh=(ott&&ott.get(n))||0, ds=pitchesOf(n).map(q=>(top-dia(q)+sh*7)*5), hi=Math.min(...ds), lo=Math.max(...ds);   // 0 = liña de arriba, 40 = liña de abaixo
+    const long=n.dur!=='w' && n.stem!=='none', su= n.stem==='up'? true : n.stem==='down'? false : multi? v%2===0 : (hi+lo)/2>20;
+    up=Math.max(up, -(hi-5-(long&&su?30:0))); dn=Math.max(dn, lo+5+(long&&!su?30:0)-40);
+    }));
+  return {up:Math.max(0,up), dn:Math.max(0,dn)}; }
+
 /* layout(o): o = {host, parts, PW, mob, page, print, interactive, multirest, header:{title,composer,part}} */
 /* ancho real de un nombre de pentagrama, coa mesma letra que usa VexFlow á esquerda do pentagrama */
 let _nameCv=null;
@@ -1367,7 +1393,7 @@ function nameW(t){ t=t||''; if(!t) return 0;
     c.font=`${f.style||'normal'} ${f.weight||'normal'} ${sz} ${f.family}`; return Math.ceil(c.measureText(t).width); }
   catch(e){ return t.length*10; } }
 function layout(o){
-  const mob=o.mob, PWp=o.PW, parts=o.parts, K=layoutK(), MPS=(!mob && P.layout && P.layout.mps)||0;
+  const mob=o.mob, PWp=o.PW, parts=o.parts, K=mob? layoutK() : ((P.layout&&P.layout.staff)||1), SYS=!mob && !!(P.layout&&P.layout.sys), noBrk=mob && !!(P.layout&&P.layout.scan), MPS=(!mob && P.layout && P.layout.mps)||0;
   OTT=ottMap();
   const padX = o.print? 66 : o.page? (mob?16:46) : (mob?8:34);
   const padT = o.print? 60 : o.page? (mob?24:50) : (mob?16:36);
@@ -1390,11 +1416,13 @@ function layout(o){
   const systems=[]; let cur={units:[],nat:[],ext:[]};
   const avail = i => CW - 2 - (i===0?ind1:indN);   // 2 unidades libres para que a barra final non quede cortada no bordo
   const sum = a => a.reduce((x,y)=>x+y,0);
-  units.forEach(u=>{
-    const first=!cur.units.length, ext = first? startW(u.m0) : modW(u.m0,parts);
-    if(!first && (MPS ? cur.units.length>=MPS : sum(cur.nat)+sum(cur.ext)+u.nat+ext > avail(systems.length))){ systems.push(cur); cur={units:[u],nat:[u.nat],ext:[startW(u.m0)]}; return; }
+  /* sistemas do orixinal escaneado: todo o que vai ata o seguinte salto queda nunha liña se cabe apertando un pouco */
+  let hold=false; const fitsRun=i=>{ let n=0,e=0; for(let j=i;j<units.length;j++){ const u=units[j]; n+=u.nat; e+= j===i? startW(u.m0) : modW(u.m0,parts); if((P.meas[u.m1]||{}).brk) break; } return n*.6+e<=avail(systems.length); };
+  units.forEach((u,ui)=>{
+    const first=!cur.units.length; if(first) hold=SYS && fitsRun(ui); const ext = first? startW(u.m0) : modW(u.m0,parts);
+    if(!first && !hold && (MPS ? cur.units.length>=MPS : sum(cur.nat)+sum(cur.ext)+u.nat+ext > avail(systems.length))){ systems.push(cur); cur={units:[u],nat:[u.nat],ext:[startW(u.m0)]}; return; }
     cur.units.push(u); cur.nat.push(u.nat); cur.ext.push(ext);
-    const br=(P.meas[u.m1]||{}).brk; if(br && u.m1<nM()-1){ cur.brk=br; systems.push(cur); cur={units:[],nat:[],ext:[]}; }
+    const br=noBrk? null : (P.meas[u.m1]||{}).brk; if(br && u.m1<nM()-1){ cur.brk=br; systems.push(cur); cur={units:[],nat:[],ext:[]}; }
   });
   if(cur.units.length) systems.push(cur);
   /* armadura de cortesía: se o sistema seguinte empeza cun cambio de armadura, vai tamén ao final deste (como MuseScore) */
@@ -1404,24 +1432,36 @@ function layout(o){
     s.w=s.nat.map((n,j)=>n*k+s.ext[j]); s.indent=i===0?ind1:indN; });
   /* geometría vertical */
   const lyr=parts.map(p=>{ let k=0; VOICES(P.parts[p]).forEach(a=>a.forEach(m=>m.forEach(n=>{ k=Math.max(k,lyrCount(n)); }))); return k; });
-  const blw=parts.map(p=>VOICES(P.parts[p]).some(a=>a.some(m=>m.some(n=>(n.dyn&&!lyr[parts.indexOf(p)])||n.hair))));
+  const blw=parts.map(p=>VOICES(P.parts[p]).some(a=>a.some(m=>m.some(n=>(n.dyn&&!lyr[parts.indexOf(p)])||n.hair||n.ped))));
   const LG=(P.layout&&P.layout.gap)||1, TOP = mob? 40 : 50, GAP = Math.round((mob? 74 : 84)*LG), offs=[0];
   for(let k=1;k<parts.length;k++){ const pr=P.parts[parts[k-1]]; offs[k]=offs[k-1]+(pr.brace?GAP-14:GAP)+lyr[k-1]*24+(blw[k-1]?16:0)+(hasHarm(parts[k])?18:0); }
-  const L=parts.length-1, sysH = TOP+(hasHarm(parts[0])?18:0)+offs[L]+40+34+lyr[L]*24+(blw[L]?16:0), SG = Math.round((mob? 10 : 20)*((P.layout&&P.layout.sgap)||1));
+  /* por sistema: se as notas dun pentagrama e as do seguinte se achegan no mesmo compás, sepáranse só alí o que faga falta */
+  const L=parts.length-1, tail=40+34+lyr[L]*24+(blw[L]?16:0), topX=TOP+(hasHarm(parts[0])?18:0);
+  systems.forEach(sy=>{ const ex=parts.map(()=>0); let t0=0, b1=0;
+    sy.units.forEach(u=>{ for(let m=u.m0;m<=u.m1;m++){ let below=null; parts.forEach((p,k)=>{ const e=extents(p,m,OTT);
+        if(k===0) t0=Math.max(t0,e.up); if(k===L) b1=Math.max(b1,e.dn);
+        if(k>0){ const room=offs[k]-offs[k-1]-40-(lyr[k-1]?lyr[k-1]*24:0); ex[k]=Math.max(ex[k], below+e.up+8-room); } below=e.dn; }); } });
+    /* letra: baixa se hai notas graves no sistema, e o pentagrama seguinte apártase o que toque */
+    sy.ld=parts.map((p,k)=>{ if(!lyr[k]) return 0; let d=0; sy.units.forEach(u=>{ for(let m=u.m0;m<=u.m1;m++) d=Math.max(d,extents(p,m,OTT).dn); }); return Math.max(0,Math.min(60,Math.round(d-15))); });
+    parts.forEach((p,k)=>{ if(k>0 && lyr[k-1]){ let up=0; sy.units.forEach(u=>{ for(let m=u.m0;m<=u.m1;m++) up=Math.max(up,extents(p,m,OTT).up); }); ex[k]=Math.max(0, 36+sy.ld[k-1]+(lyr[k-1]-1)*22+up+8-(offs[k]-offs[k-1]-40)); } });
+    let acc=0; sy.top=Math.max(0,Math.round(t0+14-topX)); sy.offs=offs.map((v,k)=>{ acc+=Math.max(0,Math.round(ex[k])); return v+acc; });
+    sy.h=topX+sy.top+sy.offs[L]+tail+Math.max(lyr[L]?sy.ld[L]:0, Math.round(b1+8-34), 0); });
+  const SG = Math.round((mob? 10 : 20)*(noBrk? 1 : (P.layout&&P.layout.sgap)||1));
   const TOP2 = TOP+(hasHarm(parts[0])?18:0);
   /* páginas */
   const hdr = o.print ? (o.header? 112 : 20) : (o.page? 0 : 0);
   const firstTop = o.page && o.interactive ? META_H : 0;
-  const pagesPlan=[]; let pg={sys:[],y:hdr}, limit = paged ? PH-(padT+padB+firstTop)/K : Infinity;
-  systems.forEach((s,i)=>{ if(paged && pg.sys.length && (pg.y+sysH>limit || (systems[i-1]&&systems[i-1].brk==='page'))){ pagesPlan.push(pg); pg={sys:[],y:o.print?20:0}; limit=PH-(padT+padB)/K; }
-    pg.sys.push({s,i,y:pg.y}); pg.y+=sysH+SG; });
+  let pgSG=SG; const pagesPlan=[]; let pg={sys:[],y:hdr}, limit = paged ? PH-(padT+padB+firstTop)/K : Infinity;
+  systems.forEach((s,i)=>{ if(paged && pg.sys.length && (pg.y+s.h>limit || (systems[i-1]&&systems[i-1].brk==='page'))){ pagesPlan.push(pg); pg={sys:[],y:o.print?20:0}; limit=PH-(padT+padB)/K; }
+    if(paged && SYS && !pg.sys.length){ let e=i, hs=0; for(;e<systems.length;e++){ hs+=systems[e].h; if(systems[e].brk==='page') break; } const k=Math.min(e,systems.length-1)-i; pgSG = k>0? Math.max(-14, Math.min(SG, (limit-pg.y-hs)/k-.5)) : SG; }   /* páxina do orixinal: o espazo entre sistemas cede o xusto para que caiba */
+    pg.sys.push({s,i,y:pg.y}); pg.y+=s.h+(paged&&SYS? pgSG : SG); });
   pagesPlan.push(pg);
   /* dibujo */
   const state={tie:{}, seq:{}, idx:{}}, out=[];
   const sysOf={}; systems.forEach((sy,i)=>sy.units.forEach(u=>{ for(let m=u.m0;m<=u.m1;m++) sysOf[m]=i; }));
   parts.forEach(p=>VOICES(P.parts[p]).forEach((arr,v)=>arr.forEach((meas,m)=>(meas||[]).forEach((n,i)=>seqEntry(state,p+':'+v,m,i,n,sysOf[m],p)))));
   const lazy = !!(o.interactive && o.lazy), Gx={TOP:TOP2,offs,parts,lyr,mob};
-  if(lazy) LZ={o, state, parts, lyr, G:Gx, sysOf, sys:[], drawn:new Set(), sysH, K};
+  if(lazy) LZ={o, state, parts, lyr, G:Gx, sysOf, sys:[], drawn:new Set(), K};
   pagesPlan.forEach((plan,pi)=>{
     const paper=document.createElement('div'); paper.className='paper'+(o.print?' ppage':'')+(($('pages').dataset.cls)?' '+$('pages').dataset.cls:'')+(($('pages').dataset.fx)?' fx-'+$('pages').dataset.fx:'');
     if(o.print){ const st=STYLES[P.style]||STYLES.estandar; paper.style.setProperty('--paper',st.paper); paper.style.setProperty('--ink',st.ink); }
@@ -1467,7 +1507,7 @@ function padRests(used, cap, m){ const out=[], E=1e-6; let pos=used; const t=tim
     if(!hit){ out.push(['64',0]); pos+=.0625; continue; } out.push([hit[1],hit[2]]); pos+=hit[0]; }
   return out; }
 function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
-  const {TOP, offs, parts, lyr, mob} = G;
+  const {parts, lyr, mob} = G, offs=sys.offs||G.offs, TOP=G.TOP+(sys.top||0);
   let x = ox + sys.indent;
   sys.units.forEach((u,k)=>{
     const w=sys.w[k], m=u.m0, firstU=k===0, mx=P.meas[m]||{}, me=P.meas[u.m1]||{}, lastPiece=u.m1===nM()-1;
@@ -1497,7 +1537,7 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
         else if(mx.text){ try{ st.setText(mx.text, VF.Modifier.Position.ABOVE, {shift_y:-2, justification:VF.TextNote.Justification.LEFT}); }catch(err){} }
       }
       if(firstU && parts.length>1){ const nmTxt = si===0 ? part.name : part.short; if(nmTxt) st.setText(nmTxt, VF.Modifier.Position.LEFT, {shift_x:-4}); }
-      return {st, p, pk, part, clef, topLine, voices:[], post:[], nx:[null,null], full:[false,false]};
+      return {st, p, pk, part, clef, topLine, ld:(sys.ld&&sys.ld[pk])||0, voices:[], post:[], nx:[null,null], full:[false,false]};
     });
     if(u.multi){
       S.forEach(X=>{ X.st.setContext(ctx).draw(); try{ new VF.MultiMeasureRest(u.m1-u.m0+1,{number_of_measures:u.m1-u.m0+1}).setStave(X.st).setContext(ctx).draw(); }catch(err){}
@@ -1590,7 +1630,7 @@ function seqEntry(state,kk,m,i,n,si,p){ const k=kk+':'+m+':'+i; let e=state.idx[
 const kk2=(p,v)=>p+':'+v;
 const lyrShow = l => (l||'').replace(/[-_]$/,'').replace(/~/g,'‿');
 /* letra: centrada bajo la nota; guiones y líneas de melisma se dibujan después */
-function lyrY(X, k){ return X.st.getYForLine(4) + 30 + (settings.noteNames&&settings.noteNames!=='off'?14:0) + (k-1)*22; }
+function lyrY(X, k){ return X.st.getYForLine(4) + 30 + (X.ld||0) + (settings.noteNames&&settings.noteNames!=='off'?14:0) + (k-1)*22; }
 function drawLyrics(ctx, X, sn, n, state, kk, i){
   if(!sn || n.rest) return; const c=lyrCount(n); if(!c) return;
   const e=state.idx[kk+':'+X._m+':'+i] || (state.seq[kk]||[]).find(z=>z.n===n); if(!e) return; e.ly={};
@@ -1617,6 +1657,14 @@ function drawSpans(state, parts, lyr, only){
       try{ if(e.sys===l.sys){ if(has(e.sys) && e.sn && l.sn) new VF.Curve(e.sn,l.sn,C).setContext(e.ctx).draw(); }
         else { if(has(e.sys) && e.sn) new VF.Curve(e.sn,undefined,C).setContext(e.ctx).draw(); if(has(l.sys) && l.sn) new VF.Curve(undefined,l.sn,C).setContext(l.ctx).draw(); } }catch(err){} }
     if(!e.sn || !has(e.sys)) return;
+    if(e.n.brth || e.n.gliss || e.n.ped || e.n.pedEnd) try{ const st=e.sn.getStave(), nx=list[idx+1], same=nx&&nx.sn&&nx.sys===e.sys, barX=st.getX()+st.getWidth(), xN=e.sn.getAbsoluteX(), c=e.ctx;
+      if(e.n.brth){ const gx= same&&nx.m===e.m ? Math.max(xN+13,nx.sn.getAbsoluteX()-12-(nx.n.acc?9:0)) : barX-11, y0=st.getYForLine(0);
+        if(e.n.brth==='//') VF.Glyph.renderGlyph(c, gx-4, y0+6, 34, 'caesura'); else VF.Glyph.renderGlyph(c, gx, y0-4, 34, e.n.brth==='v'?'breathMarkTick':'breathMarkComma'); }
+      if(e.n.gliss && nx && !nx.n.rest){ const yA=(e.sn.getYs()||[0])[0], x1=xN+14+(e.n.dots?7:0), x2= same? nx.sn.getAbsoluteX()-4-(nx.n.acc?10:0) : barX-4, yB= same? nx.sn.getYs()[0] : yA+(dia(nx.n)>dia(e.n)?-14:14);
+        if(x2-x1>5){ const k=(yB-yA)/Math.max(1,x2-x1+8); c.save(); c.setLineWidth(1.4); c.beginPath(); c.moveTo(x1,yA+k*4); c.lineTo(x2,yB-k*4); c.stroke(); c.restore(); } }
+      const yP=Math.max(st.getYForLine(4)+34, ...(e.sn.getYs()||[]).map(v=>v+26)) + (lyr[parts.indexOf(e.p)]||0)*24;
+      if(e.n.ped) VF.Glyph.renderGlyph(c, xN-6, yP, 34, 'keyboardPedalPed'); if(e.n.pedEnd) VF.Glyph.renderGlyph(c, xN+(e.n.ped?-18:0), yP, 34, 'keyboardPedalUp');
+    }catch(err){ console.warn(err); }
     if(e.n.ott){ let j=idx; while(j<list.length && !list[j].n.ottEnd) j++; if(j>=list.length) j=idx; let l=list[j];
       if(l.sys!==e.sys){ let k=idx; while(k+1<list.length && list[k+1].sys===e.sys) k++; l=list[k]; }
       const lo=e.n.ott.endsWith('b'); try{ new VF.TextBracket({start:e.sn, stop:l.sn, text:e.n.ott.startsWith('15')?'15':'8', superscript:{'8va':'va','8vb':'vb','15ma':'ma','15mb':'mb'}[e.n.ott], position:lo?VF.TextBracket.Position.BOTTOM:VF.TextBracket.Position.TOP}).setContext(e.ctx).draw(); }catch(err){} }
@@ -1650,7 +1698,7 @@ function lazyDraw(list){ if(!LZ) return 0; const done=new Set();
 function lazyWanted(k){ const out=[]; if(!LZ) return out; const main=$('main'); if(!main) return LZ.sys.map((_,i)=>i);
   const mr=main.getBoundingClientRect(), mg=Math.max(150, mr.height*(k==null?.35:k));
   LZ.sys.forEach((e,i)=>{ if(!e || LZ.drawn.has(i)) return; const pe=pageEls[e.pi]; if(!pe) return; const r=pe.svg.getBoundingClientRect(), f=r.width/e.W;
-    const top=r.top+e.y*f, bot=top+LZ.sysH*f; if(bot>mr.top-mg && top<mr.bottom+mg) out.push(i); });
+    const top=r.top+e.y*f, bot=top+e.s.h*f; if(bot>mr.top-mg && top<mr.bottom+mg) out.push(i); });
   return out; }
 function lazyFill(first){ if(!LZ) return; const need=lazyWanted();
   if(first){ const ms=[]; if(sel) ms.push(sel.m); if(range){ for(let m=range.m0;m<=range.m1;m++) ms.push(m); } if(typeof playM!=='undefined' && playM!=null) ms.push(playM);
@@ -1980,6 +2028,7 @@ function exportXML(){
             if(n.text) x+=`<direction placement="above"><direction-type><words font-style="italic">${esc(n.text)}</words></direction-type>${staff}</direction>\n`;
             if(n.harm) x+=harmXML(n.harm);
             if(n.ott) x+=`<direction placement="${n.ott.endsWith('b')?'below':'above'}"><direction-type><octave-shift type="${n.ott.endsWith('b')?'up':'down'}" size="${n.ott.startsWith('15')?15:8}" number="1"/></direction-type>${staff}</direction>\n`;
+            if(n.ped) x+=`<direction placement="below"><direction-type><pedal type="start" sign="yes"/></direction-type>${staff}</direction>\n`;
             if(n.hair) x+=`<direction placement="below"><direction-type><wedge type="${n.hair==='<'?'crescendo':'diminuendo'}" number="1"/></direction-type>${staff}</direction>\n`;
             if(!n.rest && n.grace) n.grace.forEach(gq=>{ const ga=gq.acc?ACC_ALT[gq.acc]:keyAlter(gq.step,keyAt(m)); x+=`<note><grace${n.graceSlash?' slash="yes"':''}/>${pitchXML(gq,ga,part)}<voice>${vn}</voice><type>eighth</type>${gq.acc?`<accidental>${({'#':'sharp',b:'flat',n:'natural','##':'double-sharp',bb:'flat-flat'})[gq.acc]}</accidental>`:''}${staff}</note>\n`; });
             const d=Math.round(beats(n)*DIV); const pits=n.rest?[null]:pitchesOf(n);
@@ -1999,7 +2048,9 @@ function exportXML(){
                 if(tg){ if(i===tg.s) nt.push('<tuplet type="start"/>'); if(i===tg.e) nt.push('<tuplet type="stop"/>'); }
                 if(n.slurEnd) nt.push('<slur type="stop" number="1"/>'); if(n.slur) nt.push('<slur type="start" number="1"/>');
                 if(n.arts.includes('a@a')) nt.push('<fermata type="upright"/>');
-                const ar=n.arts.filter(a=>a!=='a@a').map(a=>({'a.':'<staccato/>','a>':'<accent/>','a-':'<tenuto/>','a^':'<strong-accent type="up"/>','av':'<staccatissimo/>'})[a]).filter(Boolean); if(ar.length) nt.push('<articulations>'+ar.join('')+'</articulations>');
+                const ar=n.arts.filter(a=>a!=='a@a').map(a=>({'a.':'<staccato/>','a>':'<accent/>','a-':'<tenuto/>','a^':'<strong-accent type="up"/>','av':'<staccatissimo/>'})[a]).filter(Boolean); if(n.brth) ar.push(n.brth==='//'?'<caesura/>':`<breath-mark>${n.brth==='v'?'tick':'comma'}</breath-mark>`);
+                const te=n.arts.map(a=>({'a|':'<up-bow/>','am':'<down-bow/>','ah':'<harmonic/>','a+':'<stopped/>','ao':'<snap-pizzicato/>'})[a]).filter(Boolean); if(te.length) nt.push('<technical>'+te.join('')+'</technical>');
+                if(!n.rest && prevN && prevN.gliss) nt.push('<glissando type="stop" number="1" line-type="solid"/>'); if(n.gliss) nt.push('<glissando type="start" number="1" line-type="solid"/>'); if(ar.length) nt.push('<articulations>'+ar.join('')+'</articulations>');
                 if(n.orn){ const o={tr:'<trill-mark/>',mordent:'<mordent/>',mordent_inverted:'<inverted-mordent/>',turn:'<turn/>'}[n.orn]; if(o) nt.push('<ornaments>'+o+'</ornaments>'); }
               }
               if(nt.length) s+='<notations>'+nt.join('')+'</notations>';
@@ -2009,6 +2060,7 @@ function exportXML(){
               x+=s+'</note>\n';
             });
             if(n.ottEnd) x+=`<direction><direction-type><octave-shift type="stop" size="8" number="1"/></direction-type>${staff}</direction>\n`;
+            if(n.pedEnd) x+=`<direction placement="below"><direction-type><pedal type="stop" sign="yes"/></direction-type>${staff}</direction>\n`;
             if(n.hairEnd) x+=`<direction placement="below"><direction-type><wedge type="stop" number="1"/></direction-type>${staff}</direction>\n`;
             usedB+=d;
           });
@@ -2079,7 +2131,7 @@ function importXML(txt){
       if(pi===0){ meas[mi]=meas[mi]||{}; if(mi===0 && mel.getAttribute('implicit')==='yes') pickup=true; }
       const pr=mel.querySelector(':scope > print'); if(pr && pi===0 && mi>0){ if(pr.getAttribute('new-page')==='yes') meas[mi-1].brk='page'; else if(pr.getAttribute('new-system')==='yes') meas[mi-1].brk='line'; }
       local.forEach(l=>VOICES(l).forEach(a=>{ a[mi]=[]; }));
-      const last={}; let pDyn=null, pWords=null, pWedge=null, pGrace=[], pHarm=null, inTup=false, pOtt=null;
+      const last={}; let pDyn=null, pWords=null, pWedge=null, pPed=false, pGrace=[], pHarm=null, inTup=false, pOtt=null;
       Array.from(mel.children).forEach(el=>{
         const tag=el.tagName;
         if(tag==='attributes'){ const d=T(el,'divisions'); if(d) divisions=+d;
@@ -2092,6 +2144,7 @@ function importXML(txt){
         if(tag==='direction'){
           const dy=el.querySelector('dynamics'); if(dy&&dy.firstElementChild){ const d=dy.firstElementChild.tagName; if(DYN_GAIN[d]) pDyn=d; }
           const wd=el.querySelector('wedge'); if(wd){ const ty=wd.getAttribute('type'); if(ty==='stop'){ const ln=Object.values(last).pop(); if(ln) ln.hairEnd=true; } else pWedge= ty==='crescendo'?'<':'>'; }
+          const pd=el.querySelector('pedal'); if(pd){ const ty=pd.getAttribute('type'); if(ty==='start') pPed=true; else if(ty==='stop'){ const ln=Object.values(last).pop(); if(ln) ln.pedEnd=1; } }
           const os=el.querySelector('octave-shift'); if(os){ const ty=os.getAttribute('type'), sz=os.getAttribute('size')||'8'; if(ty==='stop'){ const ln=Object.values(last).pop(); if(ln) ln.ottEnd=true; } else pOtt=(sz==='15'?'15m':'8v')+(ty==='down'?(sz==='15'?'a':'a'):'b'); }
           if(el.querySelector('segno') && pi===0) meas[mi].mark='segno';
           if(el.querySelector('coda') && pi===0) meas[mi].mark = meas[mi].mark || 'coda';
@@ -2126,6 +2179,9 @@ function importXML(txt){
         if(!n.rest && pitch) Object.assign(n,pitch);
         if(el.querySelector('staccatissimo')) n.arts.push('av'); if(el.querySelector('strong-accent')) n.arts.push('a^');
         if(el.querySelector('staccato')) n.arts.push('a.'); if(el.querySelector('accent')) n.arts.push('a>'); if(el.querySelector('tenuto')) n.arts.push('a-'); if(el.querySelector('fermata')) n.arts.push('a@a');
+        if(el.querySelector('caesura')) n.brth='//'; else { const bm=el.querySelector('breath-mark'); if(bm) n.brth=bm.textContent.trim()==='tick'?'v':','; }
+        [['up-bow','a|'],['down-bow','am'],['harmonic','ah'],['stopped','a+'],['snap-pizzicato','ao']].forEach(([q,a])=>{ if(el.querySelector('technical > '+q)) n.arts.push(a); });
+        if(el.querySelector('glissando[type="start"],slide[type="start"]')) n.gliss=1; if(pPed && !n.rest){ n.ped=1; pPed=false; }
         if(el.querySelector('trill-mark')) n.orn='tr'; else if(el.querySelector('inverted-mordent')) n.orn='mordent_inverted'; else if(el.querySelector('mordent')) n.orn='mordent'; else if(el.querySelector('turn')) n.orn='turn';
         el.querySelectorAll('slur').forEach(s=>{ if(s.getAttribute('type')==='start') n.slur=true; if(s.getAttribute('type')==='stop') n.slurEnd=true; });
         if(!n.rest) el.querySelectorAll('lyric').forEach((ly,li)=>{ const tx=T(ly,'text'), sy=T(ly,'syllabic'), k=parseInt(ly.getAttribute('number')||String(li+1),10)||1; if(tx && k<=6) lyrSet(n,k,tx.replace(/‿/g,'~')+((sy==='begin'||sy==='middle')?'-':ly.querySelector('extend')?'_':'')); });
@@ -2469,15 +2525,17 @@ function gotoMeasure(){ const t=prompt('Ir al compás número:'); if(t===null) r
   render(); scrollToMeasure(m); }
 function scrollToMeasure(m){ ensureMeasure(m); const bs=boxes.filter(b=>m>=b.m&&m<=b.m1); if(!bs.length) return; const pe=pageEls[bs[0].page];
   const y=$('paperWrap').offsetTop+(pe.paper.offsetTop+pe.sc.offsetTop+bs[0].top*layoutK())*Z; $('main').scrollTo({top:Math.max(0,y-90),behavior:'smooth'}); }
+const withCur=(a,v)=>v&&!a.includes(v)? [...a,v].sort((x,y)=>x-y) : a;
 function openLayoutDlg(){ const L=P.layout||{};
   dlg('Maquetación', `
-    <div class="frow"><label>Tamaño del pentagrama</label><select id="lyS">${[.7,.8,.9,1,1.1,1.2,1.35].map(v=>opt(v,Math.round(v*100)+' %',(L.staff||1)===v)).join('')}</select></div>
+    <div class="frow"><label>Tamaño del pentagrama</label><select id="lyS">${withCur([.5,.6,.7,.8,.9,1,1.1,1.2,1.35],L.staff).map(v=>opt(v,Math.round(v*100)+' %',(L.staff||1)===v)).join('')}</select></div>
     <div class="frow"><label>Compases por sistema</label><select id="lyM">${opt(0,'Automático',!L.mps)}${[1,2,3,4,5,6,8].map(v=>opt(v,v,L.mps===v)).join('')}</select></div>
-    <div class="frow"><label>Espacio entre pentagramas</label><select id="lyG">${[.75,.85,1,1.15,1.3,1.5,1.75].map(v=>opt(v,Math.round(v*100)+' %',(L.gap||1)===v)).join('')}</select></div>
-    <div class="frow"><label>Espacio entre sistemas</label><select id="lyY">${[.5,1,1.5,2,3,4].map(v=>opt(v,Math.round(v*100)+' %',(L.sgap||1)===v)).join('')}</select></div>
+    <div class="frow"><label>Espacio entre pentagramas</label><select id="lyG">${withCur([.75,.85,1,1.15,1.3,1.5,1.75],L.gap).map(v=>opt(v,Math.round(v*100)+' %',(L.gap||1)===v)).join('')}</select></div>
+    <div class="frow"><label>Espacio entre sistemas</label><select id="lyY">${withCur([.5,1,1.5,2,3,4],L.sgap).map(v=>opt(v,Math.round(v*100)+' %',(L.sgap||1)===v)).join('')}</select></div>
     <div class="frow"><label>Barras de compás</label><select id="lyB">${opt('auto','Unidas solo en el piano',(L.bars||'auto')==='auto')}${opt('group','Unidas en cada grupo (llave o corchete)',L.bars==='group')}${opt('system','Unidas en todo el sistema',L.bars==='system')}${opt('staff','Separadas en cada pentagrama',L.bars==='staff')}</select></div>
+    ${L.scan?`<label class="chk"><input type="checkbox" id="lyO" ${L.sys?'checked':''}> Mismos compases por línea que el original escaneado</label>`:''}
     <p class="hint">Un pentagrama más pequeño deja ver más música en pantalla y en el PDF. En el móvil los compases por sistema se ajustan solos. Los saltos de sistema y página se ponen en las propiedades de cada compás. Los tipos de llave de cada pentagrama se eligen en Instrumentos. En coro con letra se suelen dejar las barras separadas.</p>`,
-  b=>{ snapshot(); P.layout={staff:+b.querySelector('#lyS').value, mps:+b.querySelector('#lyM').value, gap:+b.querySelector('#lyG').value, sgap:+b.querySelector('#lyY').value, bars:b.querySelector('#lyB').value}; render(); }); }
+  b=>{ snapshot(); P.layout={...(L.scan?{scan:1}:{}), ...(b.querySelector('#lyO')&&b.querySelector('#lyO').checked?{sys:1}:{}), staff:+b.querySelector('#lyS').value, mps:+b.querySelector('#lyM').value, gap:+b.querySelector('#lyG').value, sgap:+b.querySelector('#lyY').value, bars:b.querySelector('#lyB').value}; render(); }); }
 function cycleNames(){ settings.noteNames = settings.noteNames==='solfa' ? 'letters' : settings.noteNames==='letters' ? 'off' : 'solfa'; saveSettings(); render();
   toast({solfa:'Nombres de nota: Do Re Mi', letters:'Nombres de nota: C D E', off:'Sin nombres de nota'}[settings.noteNames]); }
 function toggleColors(){ settings.noteColors=!settings.noteColors; saveSettings(); render(); }
@@ -2576,7 +2634,8 @@ function initInspector(){
 /* ---------- Particol en la nube: Supabase (proyecto "cousas", tablas pc_) ----------
    · La partitura se guarda como JSON en pc_scores (nada de audio ni archivos pesados).
    · Edición simultánea: los cambios por compás viajan por Supabase Realtime (broadcast);
-     los cambios de estructura (compases, instrumentos, cabecera) se guardan y los demás recargan.
+     al guardar se comprueba que nadie guardó antes (updated_at) y, si no, se mezcla a tres bandas (merge3).
+     Lo que no se pudo subir espera en localStorage (particol.pend) y se sube al volver.
    · Si dos personas cambian el mismo compás a la vez, gana el último cambio. */
 const CFG = window.PARTICOL_CONFIG || {};
 let SB=null, ME=null;
@@ -2595,67 +2654,170 @@ function initCloud(){
 }
 async function afterLogin(){
   const q=new URLSearchParams(location.search), join=q.get('join'), sid=q.get('s');
-  if(!ME){ if(join||sid) setTimeout(()=>{ toast('Entra con tu correo para abrir la partitura compartida'); openCloudDlg(); },600); return; }
+  if(!ME){ if(join||sid) setTimeout(()=>{ const w=$('newModal'); if(w) w.hidden=true; openCloudDlg(true); },600); return; }
   if(join){ const {data,error}=await SB.rpc('pc_join',{tok:join}); if(error){ toast('Enlace: '+error.message); return; } return openCloud(data); }
   if(sid && CLOUD.id!==sid) return openCloud(sid);
 }
+const myName = () => ((settings.cloudName||'').trim() || cagNome(ME&&ME.email||'?').split('@')[0]).slice(0,24);
 const myColor = () => VCOL[[...(ME&&ME.email||'x')].reduce((a,c)=>a+c.charCodeAt(0),0)%VCOL.length];
 function setUrl(id){ try{ window.history.replaceState(null,'',location.pathname+(id?'?s='+id:'')); }catch(e){} }
 
 /* ---------- abrir, subir, salir ---------- */
 async function openCloud(id){
-  const {data,error}=await SB.from('pc_scores').select('id,title,data,owner').eq('id',id).single();
+  const {data,error}=await SB.from('pc_scores').select('id,title,data,owner,updated_at').eq('id',id).single();
   if(error){ toast('No se pudo abrir: '+error.message); return; }
   let role='viewer'; if(data.owner===ME.id) role='owner';
   else { const r=await SB.from('pc_members').select('role').eq('score_id',id).eq('user_id',ME.id).maybeSingle(); if(r.data) role=r.data.role; }
   leaveChannel(); CLOUD.id=id; CLOUD.role=role; CLOUD.loading=true; CLOUD.applying=true;
   try{ loadProject(data.data, (role==='viewer'?'Solo lectura · ':'')+'Abierta desde la nube'); } finally { CLOUD.applying=false; CLOUD.loading=false; }
-  CLOUD.base=hashes(); joinChannel(); setUrl(id); cloudBadge('ok'); closeDlg();
+  CLOUD.rev=data.updated_at; CLOUD.syn=cleanP(); CLOUD.syn=deep(CLOUD.syn); CLOUD.dirty=false; CLOUD.fails=0; CLOUD.rlog=[]; CLOUD.rseq=0;
+  /* cambios que se quedaron sin subir la última vez (sin conexión o pestaña cerrada) */
+  let pd=null; try{ pd=JSON.parse(localStorage.getItem(pendKey)||'null'); }catch(e){}
+  if(pd && pd.id===id && pd.data && pd.base && role!=='viewer'){ const theirs=deep(CLOUD.syn), rev=CLOUD.rev; CLOUD.applying=true;
+    try{ P=normalize(pd.data); CLOUD.syn=pd.base; CLOUD.dirty=true; adopt(theirs, rev); } finally{ CLOUD.applying=false; }
+    if(CLOUD.dirty){ CLOUD.dn=(CLOUD.dn||0)+1; toast('Recuperados los cambios que no se habían subido'); persist().then(ok=>{ if(ok) cast({reload:true}); }); } render(); }
+  CLOUD.base=hashes(); joinChannel(); setUrl(id); cloudBadge(CLOUD.dirty?'dirty':'ok'); closeDlg();
 }
 async function uploadCurrent(){
   if(!P) return; const body=JSON.stringify(P); if(body.length>MAX_BYTES){ toast('La partitura es demasiado grande para la nube'); return; }
   const {data,error}=await SB.from('pc_scores').insert({title:P.title||'Sin título', data:P}).select('id').single();
   if(error){ toast('No se pudo subir: '+error.message); return; } toast('Partitura en la nube'); openCloud(data.id);
 }
-function leaveCloud(){ if(!CLOUD.id) return; leaveChannel(); CLOUD.id=null; CLOUD.role=null; CLOUD.base=null; setUrl(null); cloudBadge(); drawPeers(); }
+function leaveCloud(){ if(!CLOUD.id) return; if(CLOUD.base && !cloudReadOnly()){ clearTimeout(CLOUD.t1); pushChanges(); if(CLOUD.dirty) persist(); }   /* lo último que se escribió también sube */
+  leaveChannel(); CLOUD.id=null; CLOUD.role=null; CLOUD.base=null; CLOUD.syn=null; CLOUD.rev=null; CLOUD.dirty=false; clearTimeout(CLOUD.t1); clearTimeout(CLOUD.t2); setUrl(null); cloudBadge(); drawPeers(); }
 function leaveChannel(){ if(CLOUD.chan && SB){ try{ SB.removeChannel(CLOUD.chan); }catch(e){} } CLOUD.chan=null; CLOUD.peers={}; }
 const cloudReadOnly = () => !!(CLOUD.id && CLOUD.role==='viewer');
 
-/* ---------- cambios: detectar por compás, enviar y guardar ---------- */
 function hashes(){
   const h={meta:JSON.stringify([P.title,P.subtitle,P.composer,P.lyricist,P.arranger,P.tempo,P.tempoBeat,P.timeSig,P.keySig,P.style,P.layout]),
     struct:JSON.stringify([nM(), P.parts.map(p=>[p.name,p.short,p.inst,p.clef,p.prog,p.oct,p.brace,p.link,p.staff,p.clefs,p.mrep,p.vol,p.mute,p.solo])]), m:[]};
   for(let m=0;m<nM();m++) h.m.push(JSON.stringify([P.meas[m]||{}, P.parts.map(p=>VK.map(k=>p[k]?p[k][m]:null))]));
   return h;
 }
+/* ---------- mezcla a tres bandas (base = lo último que se sabe que hay en la nube) ----------
+   Cada compás de cada voz es una pieza: si solo la cambió una persona, vale su cambio; si la cambiaron las dos,
+   gana la de quien guarda en último lugar. Si una de las dos insertó o borró compases o instrumentos, los cambios
+   de la otra se llevan a su sitio nuevo. Devuelve {doc, lost:true} si las dos cambiaron la estructura a la vez. */
+const META_K=['title','subtitle','composer','lyricist','arranger','tempo','tempoBeat','timeSig','keySig','style','layout'];
+/* a base de datos (jsonb) devolve as claves noutra orde: compárase sempre coas claves ordenadas e sen baleiros */
+const canon=x=>JSON.stringify(x??null,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)? Object.keys(v).sort().reduce((o,q)=>{ const w=v[q]; if(w!==undefined&&w!==null&&w!==false) o[q]=w; return o; },{}) : v);
+const jeq=(a,b)=>a===b || canon(a)===canon(b);
+const nMe=d=>d.parts[0]? d.parts[0].measures.length : 0;
+const colOf=(d,m)=>canon([d.meas&&d.meas[m]||{}, d.parts.map(p=>VK.map(k=>(p[k]&&p[k][m]&&p[k][m].length)?p[k][m]:0))]);
+const partKey=p=>[p.name,p.inst,p.clef,p.oct||0].join('|');
+function seqMap(A,B){ /* índice de A → índice en B (los iguales por LCS; los huecos del mismo tamaño, uno a uno) */
+  const mp=new Array(A.length).fill(-1); let a0=0,b0=0,a1=A.length,b1=B.length;
+  while(a0<a1&&b0<b1&&A[a0]===B[b0]){ mp[a0]=b0; a0++; b0++; }
+  while(a1>a0&&b1>b0&&A[a1-1]===B[b1-1]){ a1--; b1--; mp[a1]=b1; }
+  const n=a1-a0, k=b1-b0; if(n&&k&&n*k<4e6){ const W=k+1, L=new Uint16Array((n+1)*W);
+    for(let i=n-1;i>=0;i--) for(let j=k-1;j>=0;j--) L[i*W+j]= A[a0+i]===B[b0+j]? L[(i+1)*W+j+1]+1 : Math.max(L[(i+1)*W+j],L[i*W+j+1]);
+    let i=0,j=0; while(i<n&&j<k){ if(A[a0+i]===B[b0+j]){ mp[a0+i]=b0+j; i++; j++; } else if(L[(i+1)*W+j]>=L[i*W+j+1]) i++; else j++; } }
+  let pa=-1,pb=-1; for(let i=0;i<=A.length;i++){ const b=i===A.length?B.length:mp[i]; if(b<0) continue; if(i-pa===b-pb) for(let q=1;q<i-pa;q++) mp[pa+q]=pb+q; pa=i; pb=b; }
+  return mp; }
+function merge3(base, mine, theirs){
+  const pk=d=>d.parts.map(partKey), str=d=>nMe(d)!==nMe(base) || !(d.parts.length===base.parts.length), sm=str(mine), st=str(theirs);
+  if(sm && st && !(nMe(mine)===nMe(theirs) && jeq(pk(mine),pk(theirs)))) return {doc:deep(theirs), lost:true};
+  const S=st? theirs : mine, O=st? mine : theirs, mineIsS=S===mine, R=deep(S);
+  const pm=S.parts.length===base.parts.length? base.parts.map((_,i)=>i) : seqMap(pk(base),pk(S));
+  const mm=(()=>{ const n=nMe(base); if(nMe(S)===n) return Array.from({length:n},(_,i)=>i);
+    const only=d=>pm.map((q,i)=>[i,q]).filter(([,q])=>q>=0); const c=(d,k)=>Array.from({length:nMe(d)},(_,m)=>canon([d.meas[m]||{}, only().map(x=>VK.map(v=>{ const a=d.parts[x[k]][v]; return a&&a[m]&&a[m].length?a[m]:0; }))]));
+    return seqMap(c(base,0),c(S,1)); })();
+  /* pieza a pieza: b=base, o=la otra copia, r=copia con la estructura buena */
+  const pick=(b,o,r)=> jeq(o,b)? r : jeq(r,b)||jeq(r,o)? o : (mineIsS? r : o);
+  const keys=(...ds)=>[...new Set(ds.flatMap(d=>Object.keys(d||{})))];
+  const obj=(b,o,r,skip)=>{ keys(b,o,r).forEach(k=>{ if(skip&&skip.includes(k)) return; const v=pick(b&&b[k],o&&o[k],r[k]); if(v===undefined) delete r[k]; else r[k]=v===r[k]?v:deep(v); }); };
+  obj(base,O,R,['parts','meas','version','format','_rs']);
+  const sameM=nMe(O)===nMe(base) && nMe(S)===nMe(base), n0=Math.min(nMe(base),nMe(O));
+  for(let m=0;m<n0;m++){ const t=mm[m]; if(t<0) continue; const r=R.meas[t]=R.meas[t]||{}; obj(base.meas[m]||{},O.meas[m]||{},r); }
+  base.parts.forEach((bp,i)=>{ const q=pm[i], op=O.parts[i]; if(q<0||!op) return; const rp=R.parts[q];
+    obj(bp,op,rp,[...VK,...(sameM?[]:['clefs','mrep'])]);
+    VK.forEach(k=>{ if(!bp[k]&&!op[k]) return; if(!rp[k]) rp[k]=rp.measures.map(()=>[]);
+      for(let m=0;m<n0;m++){ const t=mm[m]; if(t<0) continue; const v=pick((bp[k]||[])[m]||[],(op[k]||[])[m]||[],rp[k][t]||[]); if(v!==rp[k][t]) rp[k][t]=deep(v); } }); });
+  return {doc:R};
+}
+const cleanP=()=>{ const {_rs,...d}=P; return d; };
+
+/* ---------- cambios: detectar por compás, enviar y guardar ---------- */
+const pendKey='particol.pend';
+function savePend(){ try{ localStorage.setItem(pendKey, JSON.stringify({id:CLOUD.id, base:CLOUD.syn, data:cleanP()})); }catch(e){ try{ localStorage.removeItem(pendKey); }catch(_){} } }
+function dropPend(){ try{ localStorage.removeItem(pendKey); }catch(e){} }
 function cloudChanged(){
   if(!CLOUD.id || CLOUD.applying || cloudReadOnly()) return;
   clearTimeout(CLOUD.t1); CLOUD.t1=setTimeout(pushChanges, 200);
-  clearTimeout(CLOUD.t2); CLOUD.t2=setTimeout(persist, 2000); cloudBadge('dirty');
 }
 function pushChanges(){
-  if(!CLOUD.id || !CLOUD.base) return; const h=hashes(), b=CLOUD.base;
-  if(h.struct!==b.struct || h.meta!==b.meta || h.m.length!==b.m.length){ CLOUD.base=h; clearTimeout(CLOUD.t2);
-    persist().then(ok=>{ if(ok && CLOUD.chan) CLOUD.chan.send({type:'broadcast', event:'ed', payload:{from:CLOUD.me, reload:true}}); }); return; }
-  const ms={}; h.m.forEach((s,m)=>{ if(s!==b.m[m]) ms[m]=JSON.parse(s); }); CLOUD.base=h;
-  if(Object.keys(ms).length && CLOUD.chan) CLOUD.chan.send({type:'broadcast', event:'ed', payload:{from:CLOUD.me, ms}});
+  if(!CLOUD.id || !CLOUD.base) return; const h=hashes(), b=CLOUD.base; const sm=h.struct!==b.struct||h.m.length!==b.m.length;
+  const ms={}; if(!sm) h.m.forEach((s,m)=>{ if(s!==b.m[m]) ms[m]=JSON.parse(s); });
+  let meta=null; if(h.meta!==b.meta){ const o=JSON.parse(b.meta); meta={}; META_K.forEach((k,i)=>{ if(!jeq(o[i],P[k])) meta[k]=P[k]??null; }); }
+  if(!sm && !meta && !Object.keys(ms).length) return;   /* mover la selección o hacer zoom no es un cambio */
+  CLOUD.base=h; CLOUD.dirty=true; CLOUD.dn=(CLOUD.dn||0)+1; savePend(); cloudBadge('dirty');
+  clearTimeout(CLOUD.t2);
+  if(sm){ persist().then(ok=>{ if(ok) cast({reload:true}); }); return; }
+  cast({ms, ...(meta?{meta}:{})}); CLOUD.t2=setTimeout(persist, 2000);
 }
-async function persist(){
-  if(!CLOUD.id || cloudReadOnly()) return false; const body=JSON.stringify(P);
-  if(body.length>MAX_BYTES){ toast('La partitura supera el tamaño máximo de la nube'); cloudBadge('error'); return false; }
-  cloudBadge('saving'); const {error}=await SB.from('pc_scores').update({data:P, title:P.title||'Sin título'}).eq('id',CLOUD.id);
-  cloudBadge(error?'error':'ok'); if(error) toast('No se pudo guardar en la nube: '+error.message); return !error;
-}
-async function reloadFromDb(){ const {data,error}=await SB.from('pc_scores').select('data').eq('id',CLOUD.id).single(); if(error) return;
-  CLOUD.applying=true; try{ const keep=sel; P=normalize(data.data); sel=keep; render(); refreshViewSel(); } catch(e){ sel=null; render(); } finally { CLOUD.applying=false; } CLOUD.base=hashes(); }
+function cast(x){ if(CLOUD.chan) try{ CLOUD.chan.send({type:'broadcast', event:'ed', payload:{from:CLOUD.me, ...x}}); }catch(e){} }
+/* guardar: solo escribe si nadie guardó después de lo que conocemos; si no, mezcla y vuelve a probar */
+let _pers=null;
+function persist(){ if(_pers){ CLOUD.again=true; return _pers; } _pers=persist0().finally(()=>{ _pers=null; if(CLOUD.again){ CLOUD.again=false; if(CLOUD.id&&CLOUD.dirty) persist(); } }); return _pers; }
+async function persist0(){
+  if(!CLOUD.id || cloudReadOnly()) return false; clearTimeout(CLOUD.t2); const id=CLOUD.id;
+  for(let tries=0;tries<6;tries++){
+    const d=cleanP(), body=JSON.stringify(d), dn=CLOUD.dn;
+    if(body.length>MAX_BYTES){ toast('La partitura supera el tamaño máximo de la nube'); cloudBadge('error'); return false; }
+    cloudBadge('saving'); let r; try{ r=await SB.from('pc_scores').update({data:d, title:P.title||'Sin título'}).eq('id',id).eq('updated_at',CLOUD.rev).select('updated_at'); }catch(e){ r={error:e}; }
+    if(CLOUD.id!==id) return false;
+    if(r.error) return cloudFail(r.error);
+    if(r.data && r.data.length){ CLOUD.rev=r.data[0].updated_at; CLOUD.syn=JSON.parse(body); if(CLOUD.fails || tries) setTimeout(()=>{ if(CLOUD.id===id) cast({reload:true}); },0);   /* o que non lles chegou en directo ás demais persoas */
+      CLOUD.fails=0; if(CLOUD.dn===dn){ CLOUD.dirty=false; dropPend(); cloudBadge('ok'); } else CLOUD.again=true; return true; }
+    const g=await pull(); if(g===false) return false; if(CLOUD.id!==id) return false;
+  }
+  return cloudFail({message:'conflicto'}); }
+function cloudFail(err){ const net=navigator.onLine===false || /fetch|network|load failed|timeout/i.test(err&&err.message||''); CLOUD.fails=(CLOUD.fails||0)+1; cloudBadge(net?'offline':'error');
+  if(CLOUD.fails===1) toast(net? 'Sin conexión: tus cambios quedan en este equipo y se subirán solos al volver' : 'No se pudo guardar en la nube: '+(err&&err.message||''));
+  clearTimeout(CLOUD.t2); if(CLOUD.fails<60) CLOUD.t2=setTimeout(persist, Math.min(60000, 3000*Math.pow(1.6,CLOUD.fails-1))); return false; }
+/* traer lo que hay en la nube y juntarlo con lo que hay aquí */
+async function pull(){
+  const id=CLOUD.id; let r; try{ r=await SB.from('pc_scores').select('data,updated_at').eq('id',id).maybeSingle(); }catch(e){ r={error:e}; }
+  if(CLOUD.id!==id) return false; if(r.error) return cloudFail(r.error);
+  if(!r.data){ toast('Esta partitura ya no está en la nube o te han quitado el acceso. Sigue en este equipo'); dropPend(); leaveCloud(); return false; }
+  adopt(normalize(r.data.data), r.data.updated_at); return true; }
+function adopt(theirs, rev){
+  const mine=cleanP(), was=canon(mine), g=CLOUD.syn? merge3(CLOUD.syn, mine, theirs) : {doc:theirs};
+  if(g.lost && CLOUD.dirty){ keepLocalCopy(mine); toast('Dos personas cambiaron a la vez los compases o instrumentos. Tu copia está en Versiones guardadas'); }
+  CLOUD.rev=rev; CLOUD.syn=deep(theirs);
+  if(g.lost) CLOUD.dirty=false;
+  if(canon(g.doc)!==was){ const st=nMe(g.doc)!==nMe(mine)||g.doc.parts.length!==mine.parts.length; CLOUD.applying=true;
+    try{ if(st){ history.length=0; future.length=0; CLOUD.rlog=[]; } else logDiff(mine,g.doc);
+      P=normalize(g.doc); if(sel && !selNote()) sel=null; if(st) range=null; render(); refreshViewSel(); }
+    catch(e){ sel=null; range=null; render(); } finally{ CLOUD.applying=false; } }
+  CLOUD.base=hashes(); }
+function keepLocalCopy(d){ try{ const L=JSON.parse(localStorage.getItem('particol.versions')||'[]'); L.unshift({name:(d.title||'Partitura')+' · '+tr('copia de este equipo'), date:Date.now(), title:d.title, data:JSON.stringify(d)}); localStorage.setItem('particol.versions', JSON.stringify(L.slice(0,30))); }catch(e){ download((d.title||'Partitura')+'.ptc', JSON.stringify(d), 'application/json'); } }
+/* al volver a la pestaña, al recuperar la conexión o al reconectar el canal: ponerse al día */
+async function resync(){ if(!CLOUD.id || !CLOUD.rev || CLOUD.busy) return; CLOUD.busy=true;
+  try{ if(CLOUD.dirty) await persist(); else { const r=await SB.from('pc_scores').select('updated_at').eq('id',CLOUD.id).maybeSingle(); if(!r.error && (!r.data || r.data.updated_at!==CLOUD.rev)) await pull(); if(!r.error && CLOUD.id) cloudBadge('ok'); } }catch(e){} finally{ CLOUD.busy=false; } }
+document.addEventListener('visibilitychange',()=>{ if(!CLOUD.id) return; if(document.visibilityState==='visible') resync(); else if(CLOUD.dirty){ savePend(); persist(); } });
+window.addEventListener('online',()=>{ CLOUD.fails=0; resync(); });
+window.addEventListener('offline',()=>{ if(CLOUD.id) cloudBadge('offline'); });
+
+/* deshacer con más gente: los cambios de las demás personas se vuelven a poner encima del estado recuperado */
+function logDiff(a,b){ const ms={}; for(let m=0;m<nMe(b);m++) if(colOf(a,m)!==colOf(b,m)) ms[m]=[b.meas[m]||{}, b.parts.map(p=>VK.map(k=>p[k]?p[k][m]:null))];
+  const meta={}; META_K.forEach(k=>{ if(!jeq(a[k],b[k])) meta[k]=b[k]??null; }); logRemote(ms,meta); }
+function logRemote(ms,meta){ CLOUD.rlog=CLOUD.rlog||[]; CLOUD.rseq=(CLOUD.rseq||0)+1; CLOUD.rlog.push({s:CLOUD.rseq, ms:JSON.stringify(ms||{}), meta:JSON.stringify(meta||{})}); if(CLOUD.rlog.length>400) CLOUD.rlog.shift(); }
+function rebase(d){ if(!CLOUD.id || !CLOUD.rlog) return d; const from=d._rs||0; CLOUD.rlog.forEach(r=>{ if(r.s>from) putMeasures(d, JSON.parse(r.ms), JSON.parse(r.meta)); }); d._rs=CLOUD.rseq||0; return d; }
+function putMeasures(d, ms, meta){ const n=nMe(d);
+  Object.entries(ms||{}).forEach(([m,[mt,parts]])=>{ m=+m; if(m>=n) return; d.meas[m]=mt||{};
+    parts.forEach((vs,pi)=>{ const part=d.parts[pi]; if(!part) return; VK.forEach((k,v)=>{ const x=vs[v]; if(x===null||x===undefined){ if(part[k]) part[k][m]=[]; } else { if(!part[k]) part[k]=part.measures.map(()=>[]); part[k][m]=x; } }); }); });
+  Object.entries(meta||{}).forEach(([k,v])=>{ if(!META_K.includes(k)) return; if(v===null) delete d[k]; else d[k]=v; }); }
 function onRemote(p){
-  if(!p || p.from===CLOUD.me) return;
-  if(p.reload){ reloadFromDb(); return; }
-  if(!p.ms) return; CLOUD.applying=true;
-  try{ Object.entries(p.ms).forEach(([m,[meta,parts]])=>{ m=+m; if(m>=nM()) return; P.meas[m]=meta||{};
-      parts.forEach((vs,pi)=>{ const part=P.parts[pi]; if(!part) return; VK.forEach((k,v)=>{ const x=vs[v]; if(x===null||x===undefined){ if(part[k]) part[k][m]=[]; } else voiceArr(part,v)[m]=x; }); }); });
+  if(!p || p.from===CLOUD.me || !CLOUD.syn) return;
+  if(p.reload){ if(CLOUD.dirty) persist(); else pull(); return; }
+  if(!p.ms && !p.meta) return;
+  /* lo que yo haya cambiado en este instante y aún no haya enviado, primero */
+  if(!cloudReadOnly()){ clearTimeout(CLOUD.t1); pushChanges(); }
+  CLOUD.applying=true;
+  try{ const raw=JSON.stringify([p.ms||{},p.meta||{}]), c=()=>JSON.parse(raw); putMeasures(P,...c()); putMeasures(CLOUD.syn,...c()); logRemote(p.ms,p.meta); P._rs=CLOUD.rseq;
     if(sel && !selNote()) sel=null; render(); } finally { CLOUD.applying=false; }
-  CLOUD.base=hashes();
+  CLOUD.base=hashes(); if(CLOUD.dirty) savePend();
 }
 
 /* ---------- canal en tiempo real y presencia ---------- */
@@ -2663,12 +2825,12 @@ function joinChannel(){
   const ch=SB.channel('pc:'+CLOUD.id, {config:{broadcast:{self:false}, presence:{key:CLOUD.me}}});
   ch.on('broadcast', {event:'ed'}, ({payload})=>onRemote(payload));
   ch.on('presence', {event:'sync'}, ()=>{ CLOUD.peers=ch.presenceState(); drawPeers(); cloudBadge(); });
-  ch.subscribe(st=>{ if(st==='SUBSCRIBED') trackMe(); });
+  ch.subscribe(st=>{ if(st==='SUBSCRIBED'){ trackMe(); resync(); } });
   CLOUD.chan=ch;
 }
 function trackMe(){ if(!CLOUD.chan) return; const s = sel? {p:sel.p,m:sel.m} : range? {p:range.p0,m:range.m0,m1:range.m1} : null;
-  CLOUD.chan.track({name:(ME&&ME.email||'?').split('@')[0], color:myColor(), sel:s}).catch(()=>{}); }
-function peerList(){ return Object.entries(CLOUD.peers||{}).filter(([k])=>k!==CLOUD.me).map(([k,a])=>a[a.length-1]).filter(Boolean); }
+  CLOUD.chan.track({name:myName(), color:myColor(), sel:s, ro:cloudReadOnly()||undefined}).catch(()=>{}); }
+function peerList(){ return Object.entries(CLOUD.peers||{}).filter(([k])=>k!==CLOUD.me).map(([k,a])=>a[a.length-1]).filter(Boolean).map(u=>({...u, name:String(u.name||'?').slice(0,24), color:/^#[0-9a-f]{3,8}$/i.test(u.color||'')?u.color:'#888888'})); }
 function drawPeers(){
   pageEls.forEach(pe=>{ if(pe.rg) pe.rg.querySelectorAll('.peer').forEach(e=>e.remove()); });
   if(!CLOUD.id) return;
@@ -2680,31 +2842,41 @@ function cloudTick(){ if(!CLOUD.id) return; drawPeers(); clearTimeout(CLOUD.t3);
 function cloudBadge(st){
   if(st) CLOUD.state=st;
   const n=peerList().length, s = !cloudOn()? 'off' : !ME? 'out' : !CLOUD.id? 'in' : CLOUD.state;
-  const label={off:'Nube no configurada', out:'Entrar en la nube', in:'Nube: partitura solo en este equipo', dirty:'Cambios sin guardar en la nube…', saving:'Guardando en la nube…', ok:'Guardado en la nube', error:'Error al guardar en la nube'}[s]||'Nube';
+  const label={off:'Nube no configurada', out:'Entrar en la nube', in:'Nube: partitura solo en este equipo', dirty:'Cambios sin guardar en la nube…', saving:'Guardando en la nube…', ok:'Guardado en la nube', error:'Error al guardar en la nube', offline:'Sin conexión: los cambios esperan en este equipo'}[s]||'Nube';
   document.querySelectorAll('[data-tool=cloud]').forEach(b=>{ b.dataset.state=s; b.dataset.peers=n||''; b.title=label+(n?` · ${n} persona(s) más conectada(s)`:'')+(cloudReadOnly()?' · solo lectura':''); });
 }
 
 /* ---------- diálogos ---------- */
-async function openCloudDlg(){
+async function openCloudDlg(shared){
   if(!cloudOn()){ dlg('Nube', '<p class="hint">Esta copia de Particol no está conectada a la nube. Para activarla, rellena <b>config.js</b> con la dirección y la clave pública de Supabase (lo explica el README).</p>', null); return; }
-  if(!ME){ dlg('Entrar en Particol', `<p class="hint">Te enviamos un enlace al correo para entrar, sin contraseña.</p><div class="frow"><label>Correo</label><input type="text" id="cMail" inputmode="email" autocomplete="email" placeholder="tu@correo.gal"></div><p class="hint">¿Tienes carné de Cagando? Entra con él, sin correo.</p><button class="btn" type="button" onclick="cagEntra()">Entrar con Cagando</button>`,
-      b=>{ const em=b.querySelector('#cMail').value.trim(); if(!/\S+@\S+\.\S+/.test(em)){ toast('Escribe un correo válido'); return false; }
-        SB.auth.signInWithOtp({email:em, options:{emailRedirectTo: location.href}}).then(({error})=>toast(error? 'Error: '+error.message : 'Mira tu correo y abre el enlace para entrar')); }, 'Enviar enlace'); return; }
+  if(!ME){ const bx=dlg('Entrar en Particol', `<p class="hint">${shared? 'Te han compartido una partitura: entra para abrirla.' : 'Con una cuenta tienes tus partituras en todos tus equipos y puedes escribir a la vez con más gente.'}</p>
+      <button class="btn primary wide" type="button" id="cCag">Entrar con el carné de Cagando</button><p class="hint">Usuario y contraseña, sin correo. Si no tienes carné, puedes hacerlo ahí mismo.</p>
+      <div class="orline"><span>o</span></div>
+      <div class="scrow mailrow"><label for="cMail">Correo</label><input type="email" id="cMail" inputmode="email" autocomplete="email" placeholder="tu@correo.gal"><button class="btn" type="button" id="cSend">Enviar enlace</button></div>
+      <p class="hint" id="cMsg">Te enviamos un enlace para entrar, sin contraseña. Ábrelo en este mismo navegador.</p>`, null);
+    bx.querySelector('#cCag').onclick=()=>cagEntra();
+    const send=()=>{ const em=bx.querySelector('#cMail').value.trim(), msg=bx.querySelector('#cMsg'), b=bx.querySelector('#cSend'); if(!/^\S+@\S+\.\S+$/.test(em)){ msg.textContent=tr('Escribe un correo válido'); return; }
+      b.disabled=true; msg.textContent=tr('Enviando…'); SB.auth.signInWithOtp({email:em, options:{emailRedirectTo: location.href}}).then(({error})=>{ b.disabled=false;
+        msg.textContent = error? (/rate|limit|429/i.test(error.message+error.status)? tr('Se han enviado demasiados correos en poco tiempo. Prueba dentro de una hora o entra con el carné de Cagando.') : 'Error: '+error.message) : tr('Mira tu correo (también en no deseado) y abre el enlace en este mismo navegador.'); }); };
+    bx.querySelector('#cSend').onclick=send; bx.querySelector('#cMail').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); send(); } }); return; }
   const {data:list, error}=await SB.from('pc_scores').select('id,title,updated_at,owner').order('updated_at',{ascending:false}).limit(300);
-  const cur = CLOUD.id ? `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">${cloudReadOnly()?'Solo lectura':CLOUD.role==='owner'?'Es tuya':'Puedes editarla'} · ${peerList().length} persona(s) más conectada(s)</span>
+  const cur = CLOUD.id ? `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">${cloudReadOnly()?'Solo lectura':CLOUD.role==='owner'?'Es tuya':'Puedes editarla'}</span>${peerList().length?`<div class="peers"><span class="hint">Ahora mismo aquí:</span>${peerList().map(u=>`<button class="peerchip" style="--pc:${/^#[0-9a-f]{3,8}$/i.test(u.color||'')?u.color:'#888'}" data-peer="${u.sel?+u.sel.m||0:0}" title="Ir a donde está"><i></i>${escH(u.name)}${u.sel?` · c. ${(+u.sel.m||0)+1}`:''}</button>`).join('')}</div>`:''}
       <div class="pair">${CLOUD.role==='owner'?'<button class="btn primary" data-c="share">Compartir…</button>':''}${cloudReadOnly()?'':'<button class="btn" data-c="ver">Guardar versión en la nube</button>'}<button class="btn" data-c="vers">Versiones…</button><button class="btn" data-c="leave">Trabajar sin nube</button></div></div>`
     : `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">Ahora mismo solo está en este equipo.</span><div class="pair"><button class="btn primary" data-c="up">Subir a la nube</button></div></div>`;
-  const rows=(list||[]).map(s=>`<div class="verrow" data-id="${s.id}"><div class="vinfo"><b>${escH(s.title)}</b><span class="hint">${s.owner===ME.id?'tuya':'compartida contigo'} · ${new Date(s.updated_at).toLocaleString()}</span></div>
+  const rows=(list||[]).map(s=>`<div class="verrow" data-id="${s.id}"><div class="vinfo"><b>${escH(s.title)}</b><span class="hint">${tr(s.owner===ME.id?'tuya':'compartida contigo')} · ${new Date(s.updated_at).toLocaleString()}</span></div>
       <button class="btn" data-c="open">Abrir</button>${s.owner===ME.id?'<button class="iconbtn" data-c="del" title="Borrar de la nube"><svg class="ic"><use href="#i-trash"/></svg></button>':''}</div>`).join('');
-  const box=dlg('Particol en la nube', `<p class="hint">Conectada como <b>${escH(cagNome(ME.email))}</b> · <a href="#" data-c="out">salir</a></p>${cur}
-    <div class="ins-sec"><b>Tus partituras</b>${error?`<span class="hint">${escH(error.message)}</span>`:rows||'<span class="hint">Aún no tienes partituras en la nube.</span>'}</div>`, null);
-  box.addEventListener('click', async e=>{ const b=e.target.closest('[data-c]'); if(!b) return; e.preventDefault(); const c=b.dataset.c, id=(b.closest('[data-id]')||{}).dataset?.id;
+  const box=dlg('Particol en la nube', `<div class="scrow mailrow"><label for="cName">Tu nombre</label><input type="text" id="cName" maxlength="24" value="${escH(myName())}" title="Así te ven las demás personas en la partitura"><button class="btn" data-c="out">Salir</button></div>
+    <p class="hint">Cuenta: ${escH(cagNome(ME.email))}</p>${cur}
+    <div class="ins-sec"><b>Tus partituras</b>${(list||[]).length>6?'<input type="search" id="cFind" placeholder="Buscar por título">':''}${error?`<span class="hint">${escH(error.message)}</span>`:rows||'<span class="hint">Aún no tienes partituras en la nube.</span>'}</div>`, null);
+  box.querySelector('#cName').onchange=e=>{ settings.cloudName=e.target.value.trim(); saveSettings(); trackMe(); };
+  const cf=box.querySelector('#cFind'); if(cf) cf.oninput=()=>{ const q=nrm(cf.value); box.querySelectorAll('.verrow').forEach(r=>{ r.hidden=!!q && !nrm(r.querySelector('b').textContent).includes(q); }); };
+  box.addEventListener('click', async e=>{ const pr=e.target.closest('[data-peer]'); if(pr){ closeDlg(); scrollToMeasure(+pr.dataset.peer); return; } const b=e.target.closest('[data-c]'); if(!b) return; e.preventDefault(); const c=b.dataset.c, id=(b.closest('[data-id]')||{}).dataset?.id;
     if(c==='open') openCloud(id);
     if(c==='up'){ closeDlg(); uploadCurrent(); }
     if(c==='del'){ if(!confirm('¿Borrar esta partitura de la nube para todas las personas?')) return; const {error}=await SB.from('pc_scores').delete().eq('id',id); if(error) toast(error.message); else { if(CLOUD.id===id) leaveCloud(); openCloudDlg(); } }
     if(c==='share') shareDlg(); if(c==='ver') cloudVersion(); if(c==='vers') cloudVersions();
     if(c==='leave'){ leaveCloud(); closeDlg(); toast('Sigues con la partitura en este equipo, sin nube'); }
-    if(c==='out'){ leaveCloud(); await SB.auth.signOut(); ME=null; closeDlg(); cloudBadge(); toast('Sesión cerrada'); } });
+    if(c==='out'){ if(CLOUD.dirty) await persist(); leaveCloud(); await SB.auth.signOut(); ME=null; closeDlg(); cloudBadge(); toast('Sesión cerrada'); } });
 }
 async function shareDlg(){
   const mk=async role=>{ const {data,error}=await SB.from('pc_links').insert({score_id:CLOUD.id, role}).select('token').single(); if(error){ toast(error.message); return; }
@@ -2733,6 +2905,39 @@ async function cloudVersions(){
    (títulos, letra, nombres escritos por la persona) nunca se traduce. */
 const LANGS = {gl:'Galego', es:'Castellano', ca:'Català', eu:'Euskara'};
 const I18N_SRC = `
+Respiración (coma)|Respiración (coma)|Respiració (coma)|Arnasketa (koma)
+Respiración (marca en V)|Respiración (marca en V)|Respiració (marca en V)|Arnasketa (V marka)
+Cesura (corte)|Cesura (corte)|Cesura (tall)|Zesura (etena)
+Arco arriba|Arco arriba|Arc amunt|Arkua gora
+Arco abajo|Arco abaixo|Arc avall|Arkua behera
+Armónico (o abierto en metal)|Harmónico (ou aberto en metal)|Harmònic (o obert en metall)|Harmonikoa (edo irekia metalean)
+Pizzicato de mano izquierda (o tapado en metal)|Pizzicato de man esquerda (ou tapado en metal)|Pizzicato de mà esquerra (o tapat en metall)|Ezkerreko eskuko pizzicatoa (edo estalia metalean)
+Pizzicato Bartók|Pizzicato Bartók|Pizzicato Bartók|Bartók pizzicatoa
+Glissando o portamento hasta la nota siguiente|Glissando ou portamento ata a nota seguinte|Glissando o portamento fins a la nota següent|Glissandoa edo portamentoa hurrengo notaraino
+Pedal de piano (desde aquí hasta la nota siguiente o el rango)|Pedal de piano (desde aquí ata a nota seguinte ou o rango)|Pedal de piano (des d'aquí fins a la nota següent o el rang)|Pianoaren pedala (hemendik hurrengo notaraino edo tarteraino)
+Selecciona la nota después de la cual se respira|Selecciona a nota despois da cal se respira|Selecciona la nota després de la qual es respira|Hautatu arnasa hartu aurreko nota
+Mismos compases por línea que el original escaneado|Os mesmos compases por liña que o orixinal escaneado|Els mateixos compassos per línia que l'original escanejat|Eskaneatutako jatorrizkoaren lerroko konpas berberak
+Con una cuenta tienes tus partituras en todos tus equipos y puedes escribir a la vez con más gente.|Cunha conta tes as túas partituras en todos os teus equipos e podes escribir á vez con máis xente.|Amb un compte tens les teves partitures a tots els teus equips i pots escriure alhora amb més gent.|Kontu batekin zure partiturak gailu guztietan dituzu eta jende gehiagorekin batera idatz dezakezu.
+Te han compartido una partitura: entra para abrirla.|Compartiron contigo unha partitura: entra para abrila.|T'han compartit una partitura: entra per obrir-la.|Partitura bat partekatu dute zurekin: sartu irekitzeko.
+Entrar con el carné de Cagando|Entrar co carné de Cagando|Entra amb el carnet de Cagando|Sartu Cagandoko karnetarekin
+Usuario y contraseña, sin correo. Si no tienes carné, puedes hacerlo ahí mismo.|Usuario e contrasinal, sen correo. Se non tes carné, podes facelo aí mesmo.|Usuari i contrasenya, sense correu. Si no tens carnet, el pots fer allà mateix.|Erabiltzailea eta pasahitza, posta elektronikorik gabe. Karnetik ez baduzu, bertan egin dezakezu.
+o|ou|o|edo
+Te enviamos un enlace para entrar, sin contraseña. Ábrelo en este mismo navegador.|Enviámosche unha ligazón para entrar, sen contrasinal. Ábrea neste mesmo navegador.|T'enviem un enllaç per entrar, sense contrasenya. Obre'l en aquest mateix navegador.|Sartzeko esteka bat bidaliko dizugu, pasahitzik gabe. Ireki nabigatzaile honetan bertan.
+Enviando…|Enviando…|S'està enviant…|Bidaltzen…
+Se han enviado demasiados correos en poco tiempo. Prueba dentro de una hora o entra con el carné de Cagando.|Enviáronse demasiados correos en pouco tempo. Proba dentro dunha hora ou entra co carné de Cagando.|S'han enviat massa correus en poc temps. Prova-ho d'aquí a una hora o entra amb el carnet de Cagando.|Mezu gehiegi bidali dira denbora gutxian. Saiatu ordubete barru edo sartu Cagandoko karnetarekin.
+Mira tu correo (también en no deseado) y abre el enlace en este mismo navegador.|Mira o teu correo (tamén no lixo) e abre a ligazón neste mesmo navegador.|Mira el teu correu (també a brossa) i obre l'enllaç en aquest mateix navegador.|Begiratu zure posta (baita zaborra ere) eta ireki esteka nabigatzaile honetan bertan.
+Tu nombre|O teu nome|El teu nom|Zure izena
+Así te ven las demás personas en la partitura|Así te ven as demais persoas na partitura|Així et veuen les altres persones a la partitura|Horrela ikusten zaituzte besteek partituran
+Salir|Saír|Surt|Irten
+Buscar por título|Buscar por título|Cerca per títol|Bilatu izenburuz
+Ahora mismo aquí:|Agora mesmo aquí:|Ara mateix aquí:|Orain hemen:
+Ir a donde está|Ir onde está|Ves on és|Joan dagoen lekura
+Sin conexión: tus cambios quedan en este equipo y se subirán solos al volver|Sen conexión: os teus cambios quedan neste equipo e subirán sos ao volver|Sense connexió: els teus canvis queden en aquest equip i es pujaran sols en tornar|Konexiorik gabe: zure aldaketak gailu honetan geratzen dira eta itzultzean berez igoko dira
+Sin conexión: los cambios esperan en este equipo|Sen conexión: os cambios agardan neste equipo|Sense connexió: els canvis esperen en aquest equip|Konexiorik gabe: aldaketak gailu honetan zain daude
+Recuperados los cambios que no se habían subido|Recuperados os cambios que non se subiran|Recuperats els canvis que no s'havien pujat|Igo gabeko aldaketak berreskuratuta
+Esta partitura ya no está en la nube o te han quitado el acceso. Sigue en este equipo|Esta partitura xa non está na nube ou quitáronche o acceso. Segue neste equipo|Aquesta partitura ja no és al núvol o t'han tret l'accés. Continua en aquest equip|Partitura hau ez dago jada hodeian edo sarbidea kendu dizute. Gailu honetan jarraitzen du
+Dos personas cambiaron a la vez los compases o instrumentos. Tu copia está en Versiones guardadas|Dúas persoas cambiaron á vez os compases ou instrumentos. A túa copia está en Versións gardadas|Dues persones han canviat alhora els compassos o instruments. La teva còpia és a Versions desades|Bi lagunek batera aldatu dituzte konpasak edo instrumentuak. Zure kopia Gordetako bertsioetan dago
+copia de este equipo|copia deste equipo|còpia d'aquest equip|gailu honetako kopia
 Tempo|Tempo|Tempo|Tempoa
 Detectada|Detectada|Detectada|Detektatua
 Voces blancas (2)|Voces brancas (2)|Veus blanques (2)|Ahots zuriak (2)
@@ -3575,6 +3780,12 @@ tl('grace',{g:'grace',t:'Apoyatura (Alt+↑↓ cambia su altura)',cat:'Escritura
 DYNS.forEach(d=>tl(d,{g:'dyn-'+d,t:'Dinámica '+d,cat:'Expresión',run:()=>setDyn(d),on:()=>!!(SN()&&SN().dyn===d)}));
 tl('cresc',{g:'cresc',t:'Regulador crescendo',k:'<',cat:'Expresión',run:()=>toggleHair('<'),on:()=>!!(SN()&&SN().hair==='<')});
 tl('dim',{g:'dim',t:'Regulador diminuendo',k:'>',cat:'Expresión',run:()=>toggleHair('>'),on:()=>!!(SN()&&SN().hair==='>')});
+tl('breath',{g:'breath',t:'Respiración (coma)',k:',',cat:'Articulación',run:()=>setBreath(','),on:()=>!!(SN()&&SN().brth===',')});
+tl('breathV',{g:'breathv',t:'Respiración (marca en V)',cat:'Articulación',run:()=>setBreath('v'),on:()=>!!(SN()&&SN().brth==='v')});
+tl('caesura',{g:'caesura',t:'Cesura (corte)',cat:'Articulación',run:()=>setBreath('//'),on:()=>!!(SN()&&SN().brth==='//')});
+[['bowUp','a|','Arco arriba'],['bowDown','am','Arco abajo'],['harmo','ah','Armónico (o abierto en metal)'],['stopped','a+','Pizzicato de mano izquierda (o tapado en metal)'],['snap','ao','Pizzicato Bartók']].forEach(([g,a,t])=>tl(g,{g,t,cat:'Articulación',run:()=>toggleArt(a),on:()=>artOn(a)}));
+tl('gliss',{g:'gliss',t:'Glissando o portamento hasta la nota siguiente',cat:'Expresión',run:toggleGliss,on:()=>!!(SN()&&SN().gliss)});
+tl('ped',{g:'ped',t:'Pedal de piano (desde aquí hasta la nota siguiente o el rango)',cat:'Expresión',run:togglePed,on:()=>!!(SN()&&SN().ped)});
 tl('slur',{g:'slur',t:'Ligadura de expresión',k:'S',cat:'Expresión',run:toggleSlur,on:()=>!!(SN()&&SN().slur)});
 tl('text',{i:'i-text',t:'Texto de expresión (dolce, rit.…)',k:'Ctrl+T',cat:'Expresión',run:setText,on:()=>!!(SN()&&SN().text)});
 tl('harm',{txt:'C7',t:'Cifrado (acorde sobre la nota)',cat:'Expresión',run:setHarm,on:()=>!!(SN()&&SN().harm)});
@@ -3664,14 +3875,14 @@ const GROUPS=[
   ['Duración','q',['w','h','q','8','16','32','dot','rest','tup']],
   ['Escritura','chord',['chord','tie','grace','v1','v2','v3','v4','explode','implode','ott8va','ott8vb']],
   ['Alteraciones','sharp',['sharp','flat','natural','dsharp','dflat']],
-  ['Articulación','accent',['stacc','stacciss','accent','marcato','tenuto','fermata','trill','mordent','turn','arp','trem','fing']],
-  ['Expresión','dyn-f',['ppp','pp','p','mp','mf','f','ff','fff','sfz','fp','cresc','dim','slur','text','harm','lyric','verse']],
+  ['Articulación','accent',['stacc','stacciss','accent','marcato','tenuto','fermata','breath','caesura','trill','mordent','turn','arp','trem','fing','bowUp','bowDown']],
+  ['Expresión','dyn-f',['ppp','pp','p','mp','mf','f','ff','fff','sfz','fp','cresc','dim','slur','gliss','ped','text','harm','lyric','verse']],
   ['Barras','i-bjoin',['bAuto','bNone','bStart','bJoin','regroup']],
   ['Compás','i-bars',['addM','insM','delM','measProps','mrep','repS','repE','copy','paste']],
 ];
 const DOCK=[['w','h','q','8','16','dot','rest','sharp','flat','natural','chord','tie','tup','v1','v2','v3','v4'],['play','up','down','left','right','del','undo','redo','lyric','piano','mic','more']];
-const SHEET=[['Escritura',['v1','v2','v3','v4','explode','implode','ott8va','ott8vb','grace','32','tup2','tup4','tup5','tup6','dsharp','dflat','copy','cut','paste','selAll']],['Articulación y ornamentos',['stacc','stacciss','accent','marcato','tenuto','fermata','trill','mordent','turn','arp','trem','fing']],
-  ['Expresión',['ppp','pp','p','mp','mf','f','ff','fff','sf','sfz','fp','cresc','dim','slur','text','harm','verse']],['Barras',['bAuto','bNone','bStart','bJoin','regroup','autoGroup']],['Compás',['addM','insM','delM','measProps','mrep','repS','repE']],
+const SHEET=[['Escritura',['v1','v2','v3','v4','explode','implode','ott8va','ott8vb','grace','32','tup2','tup4','tup5','tup6','dsharp','dflat','copy','cut','paste','selAll']],['Articulación y ornamentos',['stacc','stacciss','accent','marcato','tenuto','fermata','breath','breathV','caesura','bowUp','bowDown','harmo','stopped','snap','trill','mordent','turn','arp','trem','fing']],
+  ['Expresión',['ppp','pp','p','mp','mf','f','ff','fff','sf','sfz','fp','cresc','dim','slur','gliss','ped','text','harm','verse']],['Barras',['bAuto','bNone','bStart','bJoin','regroup','autoGroup']],['Compás',['addM','insM','delM','measProps','mrep','repS','repE']],
   ['Partitura y sonido',['instr','transp','page','mixer','loop','metro','metroSub','countIn','mic','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','new','scan','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
 function btnHTML(id){ const d=T[id]; if(!d) return '';
   const inner = d.g ? `<span class="glyph" data-glyph="${d.g}"></span>` : d.i ? `<svg class="ic"><use href="#${d.i}"/></svg>` : `<span class="tx">${d.txt}</span>`;
@@ -3867,6 +4078,8 @@ const GLYPHS = {
   dsharp:glyphDraw('accidentalDoubleSharp'), dflat:glyphDraw('accidentalDoubleFlat'),
   stacc:glyphDraw('articStaccatoAbove'), accent:glyphDraw('articAccentAbove'), tenuto:glyphDraw('articTenutoAbove'), fermata:glyphDraw('fermataAbove'),
   trill:glyphDraw('ornamentTrill'), marcato:glyphDraw('articMarcatoAbove'), stacciss:glyphDraw('articStaccatissimoAbove'), mordent:glyphDraw('ornamentMordent'), turn:glyphDraw('ornamentTurn'), gclef:glyphDraw('gClef'),
+  breath:glyphDraw('breathMarkComma'), breathv:glyphDraw('breathMarkTick'), caesura:glyphDraw('caesura'), bowUp:glyphDraw('stringsUpBow'), bowDown:glyphDraw('stringsDownBow'), harmo:glyphDraw('stringsHarmonic'), stopped:glyphDraw('pluckedLeftHandPizzicato'), snap:glyphDraw('pluckedSnapPizzicatoAbove'), ped:glyphDraw('keyboardPedalPed'),
+  gliss:ctx=>{ VF.Glyph.renderGlyph(ctx,0,40,40,'noteheadBlack'); VF.Glyph.renderGlyph(ctx,70,0,40,'noteheadBlack'); ctx.beginPath(); ctx.moveTo(20,33); ctx.lineTo(66,6); ctx.setLineWidth(3); ctx.stroke(); },
   grace:ctx=>{ const st=new VF.Stave(10,60,220); const n=new VF.GraceNote({keys:['b/4'],duration:'8',slash:true}); const v=new VF.Voice({num_beats:1,beat_value:8}).setMode(VF.Voice.Mode.SOFT).addTickables([n]); new VF.Formatter().joinVoices([v]).formatToStave([v],st); v.draw(ctx,st); },
   tie:ctx=>{ VF.Glyph.renderGlyph(ctx,0,30,40,'noteheadBlack'); VF.Glyph.renderGlyph(ctx,60,30,40,'noteheadBlack'); ctx.beginPath(); ctx.moveTo(6,40); ctx.quadraticCurveTo(38,62,70,40); ctx.quadraticCurveTo(38,54,6,40); ctx.closePath(); ctx.fill(); },
   slur:ctx=>{ VF.Glyph.renderGlyph(ctx,0,40,40,'noteheadBlack'); VF.Glyph.renderGlyph(ctx,60,20,40,'noteheadBlack'); ctx.beginPath(); ctx.moveTo(4,26); ctx.quadraticCurveTo(40,-16,76,6); ctx.quadraticCurveTo(40,-8,4,26); ctx.closePath(); ctx.fill(); },
@@ -3883,7 +4096,7 @@ function dynMarkup(str, cx, cy, height){ const ms=[...str].map(c=>measure('dl-'+
   const H=Math.max(...ms.map(m=>m.h)), k=height/H, gap=H*.06, tw=ms.reduce((a,m)=>a+m.w,0)+gap*(ms.length-1); let x=-tw/2, out=''; const base=Math.max(...ms.map(m=>m.y+m.h));
   ms.forEach(m=>{ out+=`<g transform="translate(${x-m.x} ${-base})">${m.inner}</g>`; x+=m.w+gap; });
   const sc=Math.min(k, 84/tw); return `<g transform="translate(${cx} ${cy}) scale(${sc}) translate(0 ${H/2})">${out}</g>`; }
-const ICON_FIT = { w:['w',.46], h:['h',.86], q:['h',.86], '8':['h',.86], '16':['h',.86], '32':['h',.88], qr:['h',.72], chord:['h',.88], dot:['w',.2], sharp:['h',.74], flat:['h',.74], natural:['h',.78],
+const ICON_FIT = { breath:['h',.4], breathv:['h',.5], caesura:['h',.55], bowUp:['h',.5], bowDown:['h',.42], harmo:['h',.36], stopped:['h',.36], snap:['h',.46], ped:['w',.72], gliss:['w',.8], w:['w',.46], h:['h',.86], q:['h',.86], '8':['h',.86], '16':['h',.86], '32':['h',.88], qr:['h',.72], chord:['h',.88], dot:['w',.2], sharp:['h',.74], flat:['h',.74], natural:['h',.78],
   dsharp:['w',.4], dflat:['h',.74], stacc:['w',.2], stacciss:['h',.42], marcato:['h',.58], accent:['w',.6], tenuto:['w',.62], fermata:['w',.7], trill:['w',.62], mordent:['w',.72], turn:['w',.72], grace:['h',.72], tie:['w',.8], slur:['w',.8], cresc:['w',.72], dim:['w',.72] };
 function paintGlyphs(root){
   try{ VF.setMusicFont('Bravura','Gonville','Custom'); }catch(e){}
@@ -3977,7 +4190,7 @@ function onKey(ev){
   else if(lk==='r'){ insertNote({...mkNote({step:'b',oct:4}), rest:true, acc:null}); }
   else if(k==='.') toggleDot();
   else if(k==='+') setAcc('#'); else if(k==='-') setAcc('b'); else if(k==='=') setAcc('n');
-  else if(k==='S') toggleArt('a.'); else if(k==='s') toggleSlur(); else if(lk==='h') toggleArt('a@a');
+  else if(k==='S') toggleArt('a.'); else if(k==='s') toggleSlur(); else if(lk==='h') toggleArt('a@a'); else if(k===',') setBreath(',');
   else if(k==='<') toggleHair('<'); else if(k==='>') toggleHair('>');
   else if(lk==='t') toggleTie(); else if(lk==='v') setVoice((tool.voice+1)%4); else if(lk==='l') openLyric();
   else if(lk==='m'){ settings.metro=!settings.metro; saveSettings(); refreshTools(); toast(settings.metro?'Metrónomo activado':'Metrónomo desactivado'); }
@@ -4392,6 +4605,21 @@ function scanConfirm(OMR, pages, g){
     if(k!=null){ insts[+k]=e.target.value; const I=INSTR_BY[e.target.value]; if(I){ clefs[+k]= I.id==='ten'?'treble8' : (I.id==='piano'? (clefs[+k]||'treble') : I.clef); const cs=box.querySelector(`[data-clef="${k}"]`); if(cs && SCAN_CLEFS.some(x=>x[0]===clefs[+k])) cs.value=clefs[+k]; } }
     if(c!=null) clefs[+c]=e.target.value; });
 }
+/* proporcións do orixinal: tamaño do pentagrama respecto do ancho do sistema, distancia entre pentagramas e entre sistemas, e saltos de liña e de páxina */
+function scanLayout(P2, T, pages, nLyr){ try{
+  const med=a=>{ a=a.slice().sort((x,y)=>x-y); return a.length? a[a.length>>1] : 0; }, cl=(v,a,b)=>Math.max(a,Math.min(b,v)), r5=v=>Math.round(v*20)/20;
+  const rat=[], gaps=[], pitch=[];
+  pages.forEach(A=>{ const S=A.staves, tops=[]; const wmax=Math.max(0,...A.systems.map(sy=>S[sy[0]].x1-S[sy[0]].x0));
+    A.systems.forEach(sy=>{ const a=S[sy[0]], w=a.x1-a.x0; if(w>wmax*.9) rat.push(med(sy.map(i=>S[i].sp))/w);
+      for(let k=1;k<sy.length;k++) gaps.push((S[sy[k]].top-S[sy[k-1]].top)/S[sy[k]].sp); tops.push([a.top,a.sp]); });
+    for(let i=1;i<tops.length;i++) pitch.push((tops[i][0]-tops[i-1][0])/tops[i][1]); });
+  if(!rat.length) return; const n=P2.parts.length, L={scan:1, sys:1, staff:cl(r5(med(rat)*908/10), .5, 1.35)};
+  const g0=med(gaps)*10; if(n>1&&g0) L.gap=cl(r5((g0-(nLyr?24:0))/84), .75, 1.75);
+  const h=50+(n-1)*(84*(L.gap||1)+(nLyr?24:0))+74+(nLyr?24:0); if(pitch.length) L.sgap=cl(r5((med(pitch)*10-h)/20), .5, 6);
+  P2.layout=L;
+  /* último compás de cada sistema e de cada páxina */
+  const bx=T.boxes.filter(b=>b.k===0).sort((a,b)=>a.m-b.m); for(let i=0;i<bx.length-1;i++){ const a=bx[i], b=bx[i+1]; if(b.m!==a.m+1||!P2.meas[a.m]) continue; if(b.page!==a.page) P2.meas[a.m].brk='page'; else if(b.x0<a.x0 || b.y0>a.y1+a.sp*2) P2.meas[a.m].brk='line'; }
+ }catch(e){ console.warn(e); } }
 function scanBuild(T, pages, opt2){
   const n=T.parts.length, nm=Math.max(...T.parts.map(p=>p.length)); if(!nm){ toast(tr('No se pudo leer la partitura')); return; }
   const [num,den]=T.time, cap=num*4/den, B={w:4,h:2,q:1,'8':.5,'16':.25,'32':.125};
@@ -4435,6 +4663,7 @@ function scanBuild(T, pages, opt2){
   const compound = den>=8 && num%3===0 && num>3;   /* 6/8, 9/8, 12/8: pulso de negra con puntillo */
   const P2={format:'ptc', version:4, title:meta.title||tr('Partitura escaneada'), subtitle:meta.subtitle||'', composer:meta.composer||'', arranger:meta.arranger||'', lyricist:meta.lyricist||'', style:'estandar',
     tempo:meta.tempo||(compound?60:90), timeSig:Object.assign({num,den}, tsSym({num,den,sym:T.timeSym})?{sym:T.timeSym}:{}), keySig:KEY_OF_FIFTHS[T.fifths]||'C', meas, parts};
+  scanLayout(P2, T, pages, nLyr);
   SCAN.imgs=pages.map(A=>A.g); SCAN.inks=pages.map(A=>A.ink||null); SCAN.boxes=T.boxes;
   P2.scan={boxes:T.boxes.map(b=>({m:b.m,k:b.k,page:b.page,x0:Math.round(b.x0),x1:Math.round(b.x1),y0:Math.round(b.y0),y1:Math.round(b.y1),sp:+b.sp.toFixed(1)})), pages:pages.length}; if(pages.some(A=>A.inkZ&&A.inkZ.length)) P2.scan.ink=SCAN.inkMode;
   loadProject(P2, tr('Partitura reconocida: revisa las marcas'));

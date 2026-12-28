@@ -130,3 +130,12 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 
 ## Estado (1.00)
 Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime).
+
+## Nube e edición simultánea (1.10)
+- Prioridade actual (Antonio, 2026-12-28): a app antes ca o escáner. Ver plan A no BACKLOG.
+- `CLOUD.syn` = última copia coñecida da nube, `CLOUD.rev` = o seu `updated_at`. `persist()` só escribe se `updated_at` non cambiou; se cambiou, `pull()` → `adopt()` → `merge3(base, meu, deles)` e volve probar. Nunca gardar a partitura enteira sen esa comprobación.
+- Os cambios por compás e da cabeceira van por broadcast (`cast`); só os de estrutura fan recargar. `onRemote` actualiza tamén `CLOUD.syn`.
+- `rebase()` volve pór os cambios remotos (`CLOUD.rlog`) ao desfacer. `canon()` compara sen ter en conta a orde das claves (jsonb reordénaas).
+- Se tocas isto, pasa `node tests/cloud/cloud.js` (servidor no 8765; usa os node_modules de tests/omr con playwright e vexflow).
+- Pantallas: `.hide-t` agóchase entre 641 e 1280 px (queda en «Máis opcións»), `.only-t` só aí, `.touch-ed` só con pantalla táctil.
+- Marcas de nota novas: `brth` (',' | 'v' | '//'), `gliss`, `ped`/`pedEnd`; arts 'a|' 'am' 'ah' 'a+' 'ao'. Distancia por sistema: `extents()`, `sy.offs`, `sy.h`, `sy.ld` (canto baixa a letra).
