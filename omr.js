@@ -737,7 +737,8 @@ OMR.readStaff = function(A, S, si, hdr){
       for(let k=1;k<=L;k++){ const x=dir>0? g.x1+k : g.x0-k; if(x<0||x>=w) return false; let best=0, run=0; for(let y=ya;y<=yb;y++){ if(s[y*w+x]){ run++; if(run>best) best=run; } else run=0; }
         if(best>=th && best<=sp*1.1) miss=0; else if(k<=1 || ++miss>2) return false; } return true; };
     return [S.top,S.bot].some(yE=>side(yE,1)||side(yE,-1)); };
-  let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || wideBar(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || wideBar(g) || !blobBar(g)) && (dblPair(g) || wideBar(g) || !beamBar(g)));
+  /* 1.02 (fotos de lonxe): a plica engordada dunha nota con barras (cabeza fóra do pentagrama, barra de unión pegada ao extremo) mide coma unha barra dobre xuntada (`wideBar`), pero a barra de unión pegada xa di que é plica: `beamBar` vale tamén para as raias anchas (`OMR._noBeamWide`) */
+  let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || wideBar(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || wideBar(g) || !blobBar(g)) && (dblPair(g) || (wideBar(g) && OMR._noBeamWide) || !beamBar(g)));
   if(OMR._dbgBars) OMR._dbgBars(RB, bars, heads, startX);
   // agrupar barras dobres
   /* 0.56: unha barra xa completa (fina + grosa: final ou fin de repetición) non colle a raia seguinte se está separada (as cifras dun cambio de compás xusto despois) */
