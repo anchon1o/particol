@@ -875,7 +875,10 @@ OMR.readStaff = function(A, S, si, hdr){
         for(;toward>0? y<=lim : y>=lim; y+=toward){ if(!s[y*w+X] || (y!==Math.round(ya) && s[(y-toward)*w+X])) continue; if(Math.abs(y-ya)<sp*.3) continue;
           let e=y; const on=q=>s[q*w+X]||s[q*w+X-1]||s[q*w+X+1]; while(e+toward>=0 && e+toward<h && on(e+toward)) e+=toward; if(Math.abs(e-y)+1>sp*1.7) return y-toward; }
         return end; };
-      const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w||vert(x)) continue; cnt.push(bandsG(A,s,w,x,ya,longCut(x,seqEnd(x)),th,sp)); }
+      const cnt=[], near={}; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w||vert(x)) continue; let k=bandsG(A,s,w,x,ya,longCut(x,seqEnd(x)),th,sp);
+        /* 1.03: máis lonxe da plica non pode haber máis barras ca xunto a ela (±0,45 espazos): a barra parcial da semicorchea veciña (16 8 16) remata antes da plica da corchea do medio */
+        const sd=off<0?-1:1; if(Math.abs(off)<.5) near[sd]=k; else if(!OMR._noStubCap && near[sd]!=null && k>near[sd]) k=near[sd];
+        cnt.push(k); }
       return Math.min(3, Math.max(0,...cnt)); };
     let beams=stem? beamsOf(stem) : 0;
     /* branca que a binarización enche (fotos borrosas): o centro da cabeza, na imaxe en grises, segue sendo moito máis claro ca o aro */
