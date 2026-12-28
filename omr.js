@@ -673,8 +673,14 @@ OMR.readStaff = function(A, S, si, hdr){
   const {s,w,h}=A, sp=S.sp;
   hdr = hdr || classifyHeader(A,S, S.x0+sp*14);
   /* puntillo: punto redondo, enteiro dentro da zona á dereita (non un anaco doutro símbolo) */
+  /* 1.01: os puntos dunha barra de fin de repetición xusto despois da nota non son o seu puntillo */
+  const repG=xr=>OMR._noRepDotX? null : BL.find(g=>g.repL && g.x0>xr && g.x0-xr<sp*2.8);
+  const repRow=k=>{ const cy=(k.y0+k.y1)/2; return Math.abs(cy-S.top-sp*1.5)<sp*.4 || Math.abs(cy-S.top-sp*2.5)<sp*.4; };
+  const repK=(xr,k)=>{ const g=repG(xr); return !!g && k.x0>g.repL-sp*.35 && k.x1<g.repL+sp*.35 && repRow(k); };
+  /* puntillo pegado ao punto de repetición (unha mancha de dous puntos): quedar coa parte esquerda */
+  const repTrim=(xr,k)=>{ const g=repG(xr); if(!g || !repRow(k) || k.x0>g.repL-sp*.35 || k.x1<g.repL-sp*.1) return k; const x1=Math.floor(g.repL-sp*.27); return x1>k.x0? {x0:k.x0, x1, y0:k.y0, y1:k.y1, n:k.n*(x1-k.x0+1)/(k.x1-k.x0+1)} : k; };
   const isDot=(xr, yc, rest)=>{ const X0=xr+sp*.15, X1=xr+sp*(rest?1.2:1.4), Y0=yc-sp*(rest?1.4:.85), Y1=yc+sp*(rest?.6:.6);
-    const ok=k=>{ const kw=k.x1-k.x0+1, kh=k.y1-k.y0+1; if(!(k.x0>=X0 && k.x1<=X1 && k.y0>=Y0 && k.y1<=Y1 && kw>=sp*.28 && kh>=sp*.28 && kh<=sp*.62)) return false;
+    const ok=k=>{ if(repK(xr,k)) return false; k=repTrim(xr,k); const kw=k.x1-k.x0+1, kh=k.y1-k.y0+1; if(!(k.x0>=X0 && k.x1<=X1 && k.y0>=Y0 && k.y1<=Y1 && kw>=sp*.28 && kh>=sp*.28 && kh<=sp*.62)) return false;
       if(kw<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && k.n>=kw*kh*.55) return true;
       return kw<=sp*.8 && kh>=sp*.36 && kw/kh<1.9 && k.n>=kw*kh*.45 && k.n>=sp*sp*.12; };   /* puntillo co arranque fino dunha ligadura pegado */
     if(OMR._dbgDot) OMR._dbgDot(xr,yc,rest,components(s,w,h,X0-sp*.6,Y0-sp*.6,X1+sp*.6,Y1+sp*.6,2),{X0,X1,Y0,Y1,sp});
@@ -687,7 +693,7 @@ OMR.readStaff = function(A, S, si, hdr){
     for(let x=0;x<LW;x++){ let y=0; while(y<LH){ if(!s[(y+ay)*w+x+ax]){ y++; continue; } let z=y; while(z<LH && s[(z+ay)*w+x+ax]) z++; if(z-y>=mr) for(let k=y;k<z;k++) L[k*LW+x]=1; y=z; } }
     const Y0b=yc-sp*1.0;
     return components(L,LW,LH,0,0,LW,LH,2).some(k=>{ const g={x0:k.x0+ax,x1:k.x1+ax,y0:k.y0+ay,y1:k.y1+ay,n:k.n}, kw=g.x1-g.x0+1, kh=g.y1-g.y0+1;
-      return g.x0>=X0 && g.x1<=X1 && g.y0>=Y0b && g.y1<=Y1 && kw>=sp*.3 && kh>=sp*.3 && kw<=sp*.62 && kh<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && g.n>=kw*kh*.6; }); };
+      return !repK(xr,g) && g.x0>=X0 && g.x1<=X1 && g.y0>=Y0b && g.y1<=Y1 && kw>=sp*.3 && kh>=sp*.3 && kw<=sp*.62 && kh<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && g.n>=kw*kh*.6; }); };
   const clef=hdr.clef; let startX=hdr.timeEnd+sp*.4;
   // cabezas
   let heads=(A.hand ? handHeads(A,S) : headCandidates(A,S)).filter(c=>c.x>startX);
@@ -747,11 +753,12 @@ OMR.readStaff = function(A, S, si, hdr){
   /* 0.56 (fotos de lonxe): os puntos poden quedar uns píxeles desprazados (o borde do pentagrama medido na foto): probar tamén ±0,1 e ±0,2 espazos */
   const DY=OMR._noRepShift? [0] : [0,1,-1,2,-2].map(k=>Math.round(k*sp*.1)).filter((v,i,a)=>a.indexOf(v)===i);
   const narrow=(xc,yc)=>{ const y=Math.round(yc), x=Math.round(xc); let a=x, b=x; while(s[y*w+a-1] && x-a<sp) a--; while(s[y*w+b+1] && b-x<sp) b++; return b-a+1<=sp*.75; };   /* un punto, non unha cabeza */
-  const pair=(xa,xb)=>{ for(const dy of DY) for(let x=Math.round(xa);x<=Math.round(xb);x++) if(blob(x,S.top+sp*1.5+dy) && blob(x,S.top+sp*2.5+dy) && (!dy || (narrow(x,S.top+sp*1.5+dy) && narrow(x,S.top+sp*2.5+dy)))) return true; return false; };
+  const pair=(xa,xb)=>{ for(const dy of DY) for(let x=Math.round(xa);x<=Math.round(xb);x++) if(blob(x,S.top+sp*1.5+dy) && blob(x,S.top+sp*2.5+dy) && (!dy || (narrow(x,S.top+sp*1.5+dy) && narrow(x,S.top+sp*2.5+dy)))) return x; return false; };
   BL.forEach(g=>{ const W=g.lines.map(l=>l.x1-l.x0+1), thick=W.map(v=>v>=Math.max(3,sp*.3));
     g.kind = g.lines.length<2 ? (thick[0]?'thick':'single') : (thick[0]&&!thick[thick.length-1]) ? 'start' : (!thick[0]&&thick[thick.length-1]) ? 'final' : 'double';
     const L=[g.x0-sp*1.1, g.x0-sp*.2], R=[g.x1+sp*.2, g.x1+sp*1.1];
-    g.rep = g.kind==='single'||g.kind==='double' ? '' : (pair(L[0],L[1])?'e':'')+(pair(R[0],R[1])?'s':''); });   /* a barra de repetición sempre leva unha raia grosa (os puntillos das notas non contan) */
+    const pl = g.kind==='single'||g.kind==='double' ? false : pair(L[0],L[1]); if(pl){ const y=Math.round(S.top+sp*1.5); let a=pl, b=pl; while(a>0 && s[y*w+a-1] && pl-a<sp) a--; while(b<w-1 && s[y*w+b+1] && b-pl<sp) b++; g.repL=(a+b)/2; }   /* 1.01: centro dos puntos de repetición (pair devolve o primeiro x co punto) */
+    g.rep = g.kind==='single'||g.kind==='double' ? '' : (pl?'e':'')+(pair(R[0],R[1])?'s':''); });   /* a barra de repetición sempre leva unha raia grosa (os puntillos das notas non contan) */
   const ev=[];
   /* cambio de armadura despois dunha barra (0.28): becuadros que anulan e/ou sostidos ou bemois nas posicións da armadura,
      seguidos, antes da primeira nota. Unha soa alteración diante dunha cabeza á súa altura é dunha nota, non armadura */
@@ -962,7 +969,9 @@ OMR.readStaff = function(A, S, si, hdr){
     }
     /* 0.70: a plica abaixo da propia nota (co anaco da alteración que se lle pega) non é a alteración: se non, tapaba o bemol partido xusto á súa esquerda */
     const ownStem=k=>!OMR._noOwnStem && e.stem && e.stem.dir<0 && k.x1>=e.stem.x-1 && k.y1>e.y+sp*.8;
-    const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k) && (OMR._accHdr || k.x0>hdr.timeEnd) && !ownStem(k)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
+    /* 1.01: a propia barra anterior (a raia grosa dun inicio de repetición a < 2,4 espazos da nota) non é a alteración */
+    const bx0=OMR._noAccBar2? -1 : Math.max(-1, ...BL.filter(g=>g.x1<e.l).map(g=>g.x1));
+    const c=comps.filter(k=>k.x0>bx0 && k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k) && (OMR._accHdr || k.x0>hdr.timeEnd) && !ownStem(k)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
     /* 0.77: unha «cabeza» chea sen plica metida dentro dunha alteración alta (o cruce dos trazos dun sostido borroso) non tapa a alteración: quítase despois */
     const fakeH=o=>!OMR._noAccHead && o.k==='n' && !o.stem && !o.hollow && !o.hand && !o.fix && !o.strike && o.l>=c.x0-2 && o.r<=c.x1+2 && (c.y1-c.y0)>=sp*2.2;
     if(ev.some(o=>o!==e && !fakeH(o) && o.r>=c.x0 && o.l<=c.x1 && Math.abs(o.y-e.y)<sp*2)) return;
