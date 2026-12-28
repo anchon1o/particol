@@ -725,7 +725,13 @@ OMR.readStaff = function(A, S, si, hdr){
   const wideJoin=(g,o)=>{ const j={x0:Math.min(g.x0,o.x0), x1:Math.max(g.x1,o.x1)};
     if(!OMR._noJoinExt){ for(let k=0;k<2 && colFull(j.x0-1);k++) j.x0--; for(let k=0;k<2 && colFull(j.x1+1);k++) j.x1++; }
     return (j.x1-j.x0+1)>=Math.max(4,sp*.35) && fullH(j); };
-  let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || wideBar(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || wideBar(g) || !blobBar(g)));
+  /* 0.99 (fotos de lonxe): unha raia cuxo extremo (á altura da 1.ª ou da 5.ª liña) leva pegada unha barra de unión (tinta seguida cara a un lado ≥ 2 espazos, de ≥ max(3 px; 0,3 espazos) de groso, que empeza ≤ 1 px da raia) é a plica dunha nota con barras cuxa cabeza se perdeu (pegada á súa alteración), non unha barra de compás: compás de máis e todo desprazado (`OMR._noBeamBar`) */
+  const beamBar=g=>{ if(OMR._noBeamBar) return false; const th=Math.max(3,Math.round(sp*.3)), L=Math.round(sp*2);
+    const side=(yE,dir)=>{ const ya=Math.round(yE-sp*.9), yb=Math.round(yE+sp*.9); let miss=0;
+      for(let k=1;k<=L;k++){ const x=dir>0? g.x1+k : g.x0-k; if(x<0||x>=w) return false; let best=0, run=0; for(let y=ya;y<=yb;y++){ if(s[y*w+x]){ run++; if(run>best) best=run; } else run=0; }
+        if(best>=th && best<=sp*1.1) miss=0; else if(k<=1 || ++miss>2) return false; } return true; };
+    return [S.top,S.bot].some(yE=>side(yE,1)||side(yE,-1)); };
+  let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || wideBar(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || wideBar(g) || !blobBar(g)) && (dblPair(g) || wideBar(g) || !beamBar(g)));
   if(OMR._dbgBars) OMR._dbgBars(RB, bars, heads, startX);
   // agrupar barras dobres
   /* 0.56: unha barra xa completa (fina + grosa: final ou fin de repetición) non colle a raia seguinte se está separada (as cifras dun cambio de compás xusto despois) */
