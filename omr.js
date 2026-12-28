@@ -1106,7 +1106,7 @@ function readSym(A, S, c){ const {s,w}=A, sp=S.sp, hh=(c.y1-c.y0+1)/sp, ww=(c.x1
   const g=digitGrid(s,w,c.x0,c.y0,c.x1,c.y1), a=(c.x1-c.x0+1)/(c.y1-c.y0+1), best={};
   DIGALL.forEach(T=>{ let e=0; for(let i=0;i<140;i++){ const v=g[i]-T.g[i]; e+=v*v; } e=e/140+.5*(a-T.a)*(a-T.a); if(T.hh) e+=.02*(hh-T.hh)*(hh-T.hh); if(best[T.k]==null || e<best[T.k]) best[T.k]=e; });
   const L=Object.entries(best).sort((p,q)=>p[1]-q[1]); if(OMR._dbgSym) OMR._dbgSym(L.slice(0,3),hh);
-  const k=L[0][0]; if(k!=='C' && k!=='c') return null; if(L[0][1]>.14 || L[1][1]-L[0][1]<.01) return null;
+  const k=L[0][0]; if(k!=='C' && k!=='c') return null; if(L[0][1]>.14 || L[1][1]-L[0][1]<(OMR._noSymSep? .01 : L[0][1]<.13? .006 : .01)) return null;   /* 1.00: C borroso (foto de lonxe) moi parecido ao modelo pero cun 6 ou 0 preto: marxe menor (unha cifra soa no centro non é un compás) */
   /* ¢: a raia vertical sae do C por riba e por baixo */
   const cut = hh>2.6 ? true : hh<2.3 ? false : k==='c';
   return cut? {num:2, den:2, sym:'C|', conf:L[1][1]-L[0][1]} : {num:4, den:4, sym:'C', conf:L[1][1]-L[0][1]}; }
@@ -1161,7 +1161,7 @@ function findVoltas(A, S){ const {b,w,h}=A, sp=S.sp, out=[];
       if(x2-x>=minL) segs.push({y, x0:x, x1:x2}); x=x2+1; } }
   /* xuntar filas seguidas do mesmo trazo */
   const L=[]; segs.forEach(g=>{ const p=L.find(q=>g.y-q.y1<=1 && Math.min(q.x1,g.x1)-Math.max(q.x0,g.x0)>minL*.8); if(p){ p.y1=g.y; p.x0=Math.min(p.x0,g.x0); p.x1=Math.max(p.x1,g.x1); } else L.push({y0:g.y,y1:g.y,x0:g.x0,x1:g.x1}); });
-  L.forEach(l=>{ if(l.y1-l.y0+1>Math.max(2,sp*.28)) return;   /* fina: unha barra de unión é grosa */
+  L.forEach(l=>{ if(l.y1-l.y0+1>Math.max(2,sp*(OMR._noVoltaTh? .28 : .34))) return;   /* fina: unha barra de unión é grosa (~½ espazo); 1.00: nas fotos de lonxe a raia da casilla engorda ata ~0,32 espazos */
     /* baleiro xusto enriba e debaixo (non é o bordo dunha mancha) */
     let fillA=0, fillB=0, n=0; for(let x=l.x0;x<=l.x1;x+=2){ n++; if(b[(l.y0-Math.round(sp*.4))*w+x]) fillA++; if(b[(l.y1+Math.round(sp*.4))*w+x]) fillB++; } if(fillA>n*.25 || fillB>n*.35) return;
     const hook=x=>{ let best=0; for(let dx=-1;dx<=2;dx++){ let k=0; for(let y=l.y1+1;y<l.y1+sp*3;y++){ if(b[y*w+x+dx]) k++; else break; } best=Math.max(best,k); } return best; };
