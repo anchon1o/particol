@@ -1579,11 +1579,13 @@ OMR.transcribe = function(pages, conf){
   let time=conf.time, timeSrc=time?'conf':null, timeSym=null;
   if(!time){ const rd=staffReads.flatMap(z=>z.R.map((r,k)=>r.hdr.time? OMR.readTime(pages[z.pi], pages[z.pi].staves[z.sys[k]], r.hdr.time) : null)).filter(Boolean);
     const v=vote(rd.map(t=>t.num+'/'+t.den+(t.sym?'/'+t.sym:''))); if(v){ const q=v.split('/'); time=[+q[0],+q[1]]; if(q[2]) timeSym=q.slice(2).join('/'); timeSrc='cifras'; } }
-  if(!time){ timeSrc='figuras'; const sums=staffReads.flatMap(z=>z.R.flatMap(r=>r.meas).map(m=>m.ev.reduce((a,e)=>a+evBeats(e),0))).map(v=>Math.round(v*4)/4);
+  /* 1.06: as cabezas dun acorde (mesma x e figura, coma en build) contan unha vez; antes un acorde de tres notas sumaba tres veces e en coro ou piano saía 9/4 no canto de 3/4 */
+  const mainEv=M=>{ if(OMR._noChordSum) return M.ev; const out=[]; M.ev.forEach(e=>{ const p=out[out.length-1]; if(e.k==='n' && p && p.k==='n' && p.x!=null && Math.abs(p.x-e.x)<(e.r-e.l) && p.dur===e.dur){ p.beamNext=e.beamNext; return; } out.push(Object.assign({},e)); }); return out; };   /* a barra cara á nota seguinte é a da última cabeza do acorde (entre cabezas da mesma plica sempre «hai barra») */
+  if(!time){ timeSrc='figuras'; const sums=staffReads.flatMap(z=>z.R.flatMap(r=>r.meas).map(m=>mainEv(m).reduce((a,e)=>a+evBeats(e),0))).map(v=>Math.round(v*4)/4);
     const best=+vote(sums.filter(v=>v>0)) || 4; time = {4:[4,4],3:[3,4],2:[2,4],1.5:[3,8],6:[6,4],2.5:[5,8],3.5:[7,8],4.5:[9,8],5:[5,4]}[best] || (Number.isInteger(best)? [best,4] : [4,4]);
     /* 3/4 ou 6/8: en 6/8 as corcheas van unidas de tres en tres; en 3/4, de dúas, catro ou seis */
     if(best===3){ let three=0, other=0;
-      staffReads.forEach(z=>z.R.forEach(r=>r.meas.forEach(M=>{ let run=0, t=0; M.ev.forEach(e=>{
+      staffReads.forEach(z=>z.R.forEach(r=>r.meas.forEach(M=>{ let run=0, t=0; mainEv(M).forEach(e=>{
         /* onde empezan as figuras longas: en 6/8 en 0 e 1,5 (negra con puntillo); en 3/4 en 1 e 2 (negra) */
         const L=evBeats(e); if(Math.abs(t-1.5)<.01 && L>=1.5) three+=1; if((Math.abs(t-1)<.01||Math.abs(t-2)<.01) && L>=1 && !e.dots) other+=1;
         if(e.dur==='q' && e.dots && (Math.abs(t)<.01||Math.abs(t-1.5)<.01)) three+=.5;
