@@ -680,8 +680,10 @@ OMR.readStaff = function(A, S, si, hdr){
   /* puntillo pegado ao punto de repetición (unha mancha de dous puntos): quedar coa parte esquerda */
   const repTrim=(xr,k)=>{ const g=repG(xr); if(!g || !repRow(k) || k.x0>g.repL-sp*.35 || k.x1<g.repL-sp*.1) return k; const x1=Math.floor(g.repL-sp*.27); return x1>k.x0? {x0:k.x0, x1, y0:k.y0, y1:k.y1, n:k.n*(x1-k.x0+1)/(k.x1-k.x0+1)} : k; };
   const isDot=(xr, yc, rest)=>{ const X0=xr+sp*.15, X1=xr+sp*(rest?1.2:1.4), Y0=yc-sp*(rest?1.4:.85), Y1=yc+sp*(rest?.6:.6);
-    const ok=k=>{ if(repK(xr,k)) return false; k=repTrim(xr,k); const kw=k.x1-k.x0+1, kh=k.y1-k.y0+1; if(!(k.x0>=X0 && k.x1<=X1 && k.y0>=Y0 && k.y1<=Y1 && kw>=sp*.28 && kh>=sp*.28 && kh<=sp*.62)) return false;
-      if(kw<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && k.n>=kw*kh*.55) return true;
+    const ok=k=>{ if(repK(xr,k)) return false; k=repTrim(xr,k); const kw=k.x1-k.x0+1, kh=k.y1-k.y0+1; /* 1.07 (fotos de lonxe): o puntillo engorda co desenfoque (alto ata 0,7 espazos, redondo e cheo) e pode subir 1 px por riba da xanela (`OMR._noBigDot`) */
+      const big=!OMR._noBigDot && kw<=sp*.62 && kh<=sp*.7 && kw/kh>.6 && kw/kh<1.6 && k.n>=kw*kh*.6, yt=big? Math.max(1,sp*.07) : 0;
+      if(!(k.x0>=X0 && k.x1<=X1 && k.y0>=Y0-yt && k.y1<=Y1+yt && kw>=sp*.28 && kh>=sp*.28 && (kh<=sp*.62 || big))) return false;
+      if(big || (kw<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && k.n>=kw*kh*.55)) return true;
       return kw<=sp*.8 && kh>=sp*.36 && kw/kh<1.9 && k.n>=kw*kh*.45 && k.n>=sp*sp*.12; };   /* puntillo co arranque fino dunha ligadura pegado */
     if(OMR._dbgDot) OMR._dbgDot(xr,yc,rest,components(s,w,h,X0-sp*.6,Y0-sp*.6,X1+sp*.6,Y1+sp*.6,2),{X0,X1,Y0,Y1,sp});
     if(components(s,w,h,X0-sp*.6,Y0-sp*.6,X1+sp*.6,Y1+sp*.6,2).some(ok)) return true;
@@ -692,8 +694,10 @@ OMR.readStaff = function(A, S, si, hdr){
     const L=new Uint8Array(LW*LH), mr=Math.max(3,Math.round(sp*.2));
     for(let x=0;x<LW;x++){ let y=0; while(y<LH){ if(!s[(y+ay)*w+x+ax]){ y++; continue; } let z=y; while(z<LH && s[(z+ay)*w+x+ax]) z++; if(z-y>=mr) for(let k=y;k<z;k++) L[k*LW+x]=1; y=z; } }
     const Y0b=yc-sp*1.0;
-    return components(L,LW,LH,0,0,LW,LH,2).some(k=>{ const g={x0:k.x0+ax,x1:k.x1+ax,y0:k.y0+ay,y1:k.y1+ay,n:k.n}, kw=g.x1-g.x0+1, kh=g.y1-g.y0+1;
-      return !repK(xr,g) && g.x0>=X0 && g.x1<=X1 && g.y0>=Y0b && g.y1<=Y1 && kw>=sp*.3 && kh>=sp*.3 && kw<=sp*.62 && kh<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && g.n>=kw*kh*.6; }); };
+    /* 1.07: e tamén sen os trazos verticais finos (carreira horizontal < mr: o rabo de 1–2 px que deixa a liña borrada baixo o puntillo; `OMR._noDotTail`) */
+    const L2=OMR._noDotTail? null : new Uint8Array(LW*LH); if(L2) for(let y=0;y<LH;y++){ let x=0; while(x<LW){ if(!L[y*LW+x]){ x++; continue; } let z=x; while(z<LW && L[y*LW+z]) z++; if(z-x>=mr) for(let k=x;k<z;k++) L2[y*LW+k]=1; x=z; } }
+    return [L,L2].some(M=>M && components(M,LW,LH,0,0,LW,LH,2).some(k=>{ const g={x0:k.x0+ax,x1:k.x1+ax,y0:k.y0+ay,y1:k.y1+ay,n:k.n}, kw=g.x1-g.x0+1, kh=g.y1-g.y0+1;
+      return !repK(xr,g) && g.x0>=X0 && g.x1<=X1 && g.y0>=Y0b && g.y1<=Y1 && kw>=sp*.3 && kh>=sp*.3 && kw<=sp*.62 && kh<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && g.n>=kw*kh*.6; })); };
   const clef=hdr.clef; let startX=hdr.timeEnd+sp*.4;
   // cabezas
   let heads=(A.hand ? handHeads(A,S) : headCandidates(A,S)).filter(c=>c.x>startX);
