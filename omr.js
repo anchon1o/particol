@@ -802,9 +802,16 @@ OMR.readStaff = function(A, S, si, hdr){
       const okAcc=k=>{ const hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; return hh>=1.6 && hh<=3.7 && ww>=.35 && ww<=1.3 && k.n>=sp*sp*.12; };
       /* 0.89: alén do final medido do pentagrama as liñas non se borran: o anaco de liña pegado á dereita da última alteración da cortesía (columnas con só o groso dunha liña) non conta */
       /* 0.92: tamén ata 0,8 espazos antes do final medido (páxina curvada: a liña desvíase uns px no extremo e non se borra enteira); entón córtase como moito 0,9 espazos */
-      if(!OMR._noLineTail){ const lmax=Math.max(2,(A.lt||2)+1); cs.forEach(k=>{ const near=!OMR._noLineTail2 && k.x1<=S.x1 && k.x1>=S.x1-sp*.8; if(k.x1<=S.x1 && !near) return; const col=x=>{ let n=0; for(let y=k.y0;y<=k.y1;y++) if(s[y*w+x]) n++; return n; };
-        let x1=k.x1; const xlo=near? Math.max(k.x0+sp*.35, k.x1-sp*.9) : Math.max(k.x0+sp*.35, S.x1-2); while(x1>xlo && col(x1)<=lmax) x1--; if(x1===k.x1) return;
-        let y0=1e9,y1=-1,n=0; for(let y=k.y0;y<=k.y1;y++) for(let x=k.x0;x<=x1;x++) if(s[y*w+x]){ n++; if(y<y0) y0=y; if(y>y1) y1=y; } if(y1<0) return; Object.assign(k,{x1,y0,y1,n}); }); }
+      if(!OMR._noLineTail){ const lmax=Math.max(2,(A.lt||2)+1); cs.forEach(k=>{ const near=!OMR._noLineTail2 && k.x1<=S.x1 && k.x1>=S.x1-sp*.8; if(k.x1<=S.x1 && !near) return;
+        /* 1.08: só a tinta unida ao compoñente (un anaco de liña solto dentro do recadro, p. ex. por riba da barriga do bemol, non conta; `OMR._noTailMask`) */
+        const xlo=near? Math.max(k.x0+sp*.35, k.x1-sp*.9) : Math.max(k.x0+sp*.35, S.x1-2);
+        let M=null; if(!OMR._noTailMask){ const W=k.x1-k.x0+1, H=k.y1-k.y0+1; M=new Uint8Array(W*H); const q=[]; for(let y=k.y0;y<=k.y1;y++) for(let x=k.x0;x<=Math.min(k.x1,Math.floor(xlo));x++) if(s[y*w+x]){ M[(y-k.y0)*W+x-k.x0]=1; q.push(x,y); }
+          while(q.length){ const y=q.pop(), x=q.pop(); for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if(xx<k.x0||xx>k.x1||yy<k.y0||yy>k.y1) continue; const i=(yy-k.y0)*W+xx-k.x0; if(M[i]||!s[yy*w+xx]) continue; M[i]=1; q.push(xx,yy); } } }
+        const vr=(x,y)=>{ let a=y, b=y; while(a>k.y0 && s[(a-1)*w+x]) a--; while(b<k.y1 && s[(b+1)*w+x]) b++; return b-a+1; };   /* tinta solta alta (outro anaco da alteración) segue contando */
+        const ink=(x,y)=> !s[y*w+x]? 0 : M? (M[(y-k.y0)*(k.x1-k.x0+1)+x-k.x0] || vr(x,y)>lmax) : 1;
+        const col=x=>{ let n=0; for(let y=k.y0;y<=k.y1;y++) if(ink(x,y)) n++; return n; };
+        let x1=k.x1; while(x1>xlo && col(x1)<=lmax) x1--; if(x1===k.x1) return;
+        let y0=1e9,y1=-1,n=0; for(let y=k.y0;y<=k.y1;y++) for(let x=k.x0;x<=x1;x++) if(ink(x,y)){ n++; if(y<y0) y0=y; if(y>y1) y1=y; } if(y1<0) return; Object.assign(k,{x1,y0,y1,n}); }); }
       /* 0.52: dúas alteracións pegadas (becuadros ou sostidos borrosos nas fotos) → partir pola columna onde as dúas metades son alteracións */
       if(!OMR._noKeySplit) for(let i=cs.length-1;i>=0;i--){ const k=cs[i], hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; if(!(hh>=1.6 && hh<=4.6 && ww>1.3 && ww<=2.7)) continue;
         const box=(x0,x1)=>{ let y0=1e9,y1=-1,n=0; for(let y=k.y0;y<=k.y1;y++) for(let x=x0;x<=x1;x++) if(s[y*w+x]){ n++; if(y<y0) y0=y; if(y>y1) y1=y; } return {x0,x1,y0,y1,n}; };
