@@ -987,7 +987,13 @@ OMR.readStaff = function(A, S, si, hdr){
       /* 1.04: dous «trazos» moi xuntos (< 0,4 espazos; no sostido ~½) co dereito ≥ 0,7 espazos máis arriba, nun compoñente de < 3 espazos de alto: é a diagonal dun silencio de semicorchea borroso, non unha alteración (`OMR._noRest16Acc`) */
       if(!OMR._noRest16Acc && dTop<-sp*.7 && dEnd<-sp*.7 && Rr.x-L.x<sp*.4 && (c.y1-c.y0)<sp*3) return;
       const nat = OMR._natOld ? (dTop>sp*.5 && dEnd>sp*.5) : ((dTop>sp*.3 && dEnd>sp*.3) || ((c.x1-c.x0)<sp*(OMR._noAccQ? .85 : .9) && dTop+dEnd>sp*.35) || (Math.max(dTop,dEnd)>sp*.9 && Math.min(dTop,dEnd)>sp*.05));   /* 0.48: nas fotos un dos trazos alóngase; o becuadro é máis estreito ca o sostido */
-      e.acc = nat ? 'n' : '#';
+      let natX=false;
+      /* 1.05: becuadro borroso co pé da raia dereita cortado (a carreira máis longa remata á altura da esquerda, pero a tinta da raia baixa máis): extremos da tinta nas 3 columnas de cada raia (`OMR._noNatExtN`) */
+      if(!nat && !OMR._noNatExtN){ const ext=x0=>{ let t0=1e9,b0=-1; for(let x=Math.max(c.x0,x0);x<=Math.min(c.x1,x0+2);x++) for(let y=c.y0;y<=c.y1;y++) if(s[y*w+x]){ if(y<t0) t0=y; if(y>b0) b0=y; } return [t0,b0]; }, a=ext(L.x), b=ext(Rr.x);
+        if(OMR._dbgNatX) OMR._dbgNatX(e,c,a,b,sp);
+        if(b[0]-a[0]>sp*.4 && b[1]-a[1]>sp*.4) natX=true; }
+      e.acc = nat||natX ? 'n' : '#';
+      if(natX) e.accQ=1;
       /* 0.68: sostido/becuadro dubidoso (alteración marcada en laranxa): sostido cun trazo desprazado; becuadro cun dos extremos case igualados */
       if(!OMR._noAccQ && (nat ? Math.min(dTop,dEnd)<sp*.15 : Math.max(dTop,dEnd)>sp*.2)) e.accQ=1; }   /* becuadro: o trazo dereito empeza e remata máis abaixo */
     else if(strokes.length===1){   /* bemol: trazo á esquerda e barriga embaixo á dereita (unha plica solta ou un resto de liña non o é) */
