@@ -984,6 +984,8 @@ OMR.readStaff = function(A, S, si, hdr){
       const isS=mx>=sp*1.3; if(isS&&!inS) strokes.push({top,end,x}); inS=isS; }
     if(OMR._dbgAcc) OMR._dbgAcc(e,c,strokes);
     if(strokes.length>=2){ const L=strokes[0], Rr=strokes[strokes.length-1], dTop=Rr.top-L.top, dEnd=Rr.end-L.end;
+      /* 1.04: dous «trazos» moi xuntos (< 0,4 espazos; no sostido ~½) co dereito ≥ 0,7 espazos máis arriba, nun compoñente de < 3 espazos de alto: é a diagonal dun silencio de semicorchea borroso, non unha alteración (`OMR._noRest16Acc`) */
+      if(!OMR._noRest16Acc && dTop<-sp*.7 && dEnd<-sp*.7 && Rr.x-L.x<sp*.4 && (c.y1-c.y0)<sp*3) return;
       const nat = OMR._natOld ? (dTop>sp*.5 && dEnd>sp*.5) : ((dTop>sp*.3 && dEnd>sp*.3) || ((c.x1-c.x0)<sp*(OMR._noAccQ? .85 : .9) && dTop+dEnd>sp*.35) || (Math.max(dTop,dEnd)>sp*.9 && Math.min(dTop,dEnd)>sp*.05));   /* 0.48: nas fotos un dos trazos alóngase; o becuadro é máis estreito ca o sostido */
       e.acc = nat ? 'n' : '#';
       /* 0.68: sostido/becuadro dubidoso (alteración marcada en laranxa): sostido cun trazo desprazado; becuadro cun dos extremos case igualados */
@@ -995,7 +997,8 @@ OMR.readStaff = function(A, S, si, hdr){
       /* 0.68: o bemol ten a barriga á altura da cabeza e a raia sobe por riba (cabeza no terzo de abaixo); fóra dos acordes (a alteración pode ser doutra cabeza), un trazo centrado na cabeza
          (≥ 1 espazo por baixo e case o mesmo por riba) é un becuadro ou sostido borroso que perdeu un trazo: estreito → becuadro; dubidoso */
       if(!OMR._noAccQ && !ev.some(o=>o!==e && o.k==='n' && Math.abs(o.x-e.x)<sp*1.5 && Math.abs(o.y-e.y)<sp*3)){ const up=e.y-c.y0, dn=c.y1-e.y; if(dn>=sp && up-dn<sp*.5){ e.acc=(c.x1-c.x0)<sp*.95? 'n' : '#'; e.accQ=1; } } }
-    e.accBox=c; if(e.acc) fk.forEach(o=>accGone.add(o)); });
+    /* 1.04: sen ningún trazo vertical (nin ♯ ♮ nin ♭) non hai alteración: o recadro non se garda, porque tapaba o silencio de corchea pegado á nota seguinte (b2 branca, 𝄾, e3 corchea; `OMR._noAccBoxFix` desactívao) */
+    if(OMR._noAccBoxFix || e.acc || strokes.length) e.accBox=c; if(e.acc) fk.forEach(o=>accGone.add(o)); });
   if(accGone.size) for(let i=ev.length-1;i>=0;i--) if(accGone.has(ev[i])) ev.splice(i,1);
   /* 0.91: nun acorde, a mesma alteración (sostido ou becuadro de ~3 espazos de alto) cubría tamén a cabeza a unha terceira e poñíase en varias notas
      (sol♯ + si + re → si♯ e sol♯): a alteración vai só á cabeza que mellor cadra co seu centro (♯ ♮: o medio; ♭: a barriga, abaixo) */
@@ -1019,7 +1022,9 @@ OMR.readStaff = function(A, S, si, hdr){
   const used=(x0,x1,y0,y1)=>ev.some(e=>x1>=e.l-sp*.3 && x0<=e.r+sp*.3) ;
   const rc=components(s,w,h,startX,S.top-sp*.6,S.x1,S.bot+sp*.6,Math.round(sp*sp*.2)).filter(c=>!BL.some(g=>c.x1>=g.x0-1&&c.x0<=g.x1+1) && !inKey(c));
   rc.forEach(c=>{ let cw=(c.x1-c.x0+1)/sp, ch=(c.y1-c.y0+1)/sp, cx=(c.x0+c.x1)/2; if(OMR._dbgRest) OMR._dbgRest(c,cw,ch,ev);
-    if(ev.some(e=>(e.accBox && c.x0<=e.accBox.x1 && c.x1>=e.accBox.x0 && c.y0<=e.accBox.y1 && c.y1>=e.accBox.y0) || (c.x1>=e.l-sp*.2 && c.x0<=e.r+sp*.2 && c.y1>=(e.yN??e.y)-sp*.6 && c.y0<=(e.yN??e.y)+sp*.6))) return;
+    /* 1.04: un compoñente coa forma do silencio de corchea (1,3–2,2 espazos de alto, ≥ 0,6 de ancho) enteiro á esquerda da cabeza non é un anaco dela: nas fotos o silencio pegado á nota seguinte toca a súa plica (`OMR._noLeftRest`) */
+    const left8=e=>!OMR._noLeftRest && c.x1<e.l && (c.y1-c.y0+1)>=sp*1.3 && (c.y1-c.y0+1)<sp*2.2 && (c.x1-c.x0+1)>=sp*.6 && (c.x1-c.x0+1)<=sp*1.6;
+    if(ev.some(e=>(e.accBox && c.x0<=e.accBox.x1 && c.x1>=e.accBox.x0 && c.y0<=e.accBox.y1 && c.y1>=e.accBox.y0) || (c.x1>=e.l-sp*.2 && c.x0<=e.r+sp*.2 && c.y1>=(e.yN??e.y)-sp*.6 && c.y0<=(e.yN??e.y)+sp*.6 && !left8(e)))) return;
     /* 0.65: silencio de branca ou redonda (bloque cheo pegado á 3.ª liña por riba ou á 4.ª por baixo) xusto despois dunha plica (MuseScore, notas apertadas): non é un corchete */
     const blk=!OMR._noRestBlk && cw>=.8 && cw<=1.6 && ch<=.75 && c.n/((c.x1-c.x0+1)*(c.y1-c.y0+1))>.85 && (Math.abs(c.y1-(S.top+sp*2))<=sp*.25 || Math.abs(c.y0-(S.top+sp))<=sp*.25);
     if(!blk && ev.some(e=>{ const st=e.stem||e.stemX, ey=e.yN??e.y; return st && c.x0<=st.x+sp*1.1 && c.x1>=st.x-sp*1.1 && (OMR._noLeftFlag || c.x1>=st.x-sp*.15 /* 0.86: o corchete vai sempre á dereita da plica: o que remata antes dela (silencio pegado á nota seguinte) non o é */) && c.y0<=Math.max(st.tip,ey)+sp*.4 && c.y1>=Math.min(st.tip,ey)-sp*.4; })) return;
