@@ -944,13 +944,17 @@ OMR.readStaff = function(A, S, si, hdr){
      non é cabeza é a da punta sen barras nin corchete propio (a de menos tinta); (2) dúas cabezas na mesma altura e columna → unha */
   /* 0.85: «cabeza» que é o cruce da punta da plica coa barra de unión (e a barra parcial da semicorchea): a tinta segue en horizontal
      (a barra) polo menos 2 espazos a un lado, á altura do centro (±0,6 espazos); unha cabeza de verdade non */
-  const beamy=e=>{ const y0=Math.round(e.y-sp*.6), y1=Math.round(e.y+sp*.6), L=Math.round(sp*2);
-    const side=(x0,dx)=>{ let n=0; for(let k=0;k<L;k++){ const x=Math.round(x0+dx*k); if(x<0||x>=w){ return false; } let on=false; for(let y=Math.max(0,y0);y<=Math.min(h-1,y1);y++) if(s[y*w+x]){ on=true; break; } if(on) n++; } return n>=L*.9; };
+  /* 1.11: `t` = pendente da xanela (px por columna): a barra de unión inclinada sae da xanela horizontal antes dos 2 espazos */
+  const beamy=(e,t=0)=>{ const y0=Math.round(e.y-sp*.6), y1=Math.round(e.y+sp*.6), L=Math.round(sp*2);
+    const side=(x0,dx)=>{ let n=0; for(let k=0;k<L;k++){ const x=Math.round(x0+dx*k); if(x<0||x>=w){ return false; } const dy=Math.round(t*k); let on=false; for(let y=Math.max(0,y0+dy);y<=Math.min(h-1,y1+dy);y++) if(s[y*w+x]){ on=true; break; } if(on) n++; } return n>=L*.9; };
     return side(e.r+2,1) || side(e.l-2,-1); };
+  const beamyS=e=>[.15,-.15,.3,-.3].some(t=>beamy(e,t));
   if(!OMR._noFlagHead){ const gone=new Set(), N=ev.filter(e=>e.k==='n' && e.stem && !e.hand);
     N.forEach(e=>{ if(gone.has(e)) return; N.forEach(o=>{ if(o===e || gone.has(o) || gone.has(e) || o.stem.dir===e.stem.dir || o.stem.x<e.l-sp*.3 || o.stem.x>e.r+sp*.3 || e.stem.x<o.l-sp*.3 || e.stem.x>o.r+sp*.3) return;
       if(Math.min(Math.abs(o.stem.tip-e.y),Math.abs(e.stem.tip-o.y))>sp*1.2 || Math.max(Math.abs(o.stem.tip-e.y),Math.abs(e.stem.tip-o.y))>sp*1.7) return;   /* o corchete alonga a plica */
-      const be=beamy(e), bo=beamy(o);
+      let be=beamy(e), bo=beamy(o);
+      /* 1.11: se a proba horizontal non decide, próbase coa xanela inclinada (barra de unión en diagonal: a barra parcial da semicorchea pegada á barra inclinada parecía unha cabeza; `OMR._noBeamSlope`) */
+      if(!OMR._noBeamSlope && be===bo && !be){ be=beamyS(e); bo=beamyS(o); }
       /* 0.87: a plica de verdade pasa pola outra «cabeza» (o cruce coa barra de unión) e segue alén do seu bordo ≥ 0,4 espazos (a grosor das barras); a da falsa remata dentro da cabeza de verdade */
       const past=(a,b)=>a.stem.dir>0? (b.y-sp*.5)-a.stem.tip : a.stem.tip-(b.y+sp*.5), pe=past(e,o)>=sp*.4, po=past(o,e)>=sp*.4;
       const bad= (!OMR._noBeamKeep && be!==bo)? (be? e : o) : e.hollow!==o.hollow ? (e.hollow? e : o) : (!OMR._noStemPast && pe!==po)? (pe? o : e) : ((e.conf||0)<=(o.conf||0)? e : o); gone.add(bad); }); });
