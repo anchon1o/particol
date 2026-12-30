@@ -11,7 +11,7 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - Constante `APP_VERSION` (módulo de informe de erros): subila en cada cambio.
 
 ## Regras do usuario
-- Prioridade (Antonio, 2026-12-20): mellorar primeiro a lectura das fotos do móbil.
+- Prioridade (Antonio, 2026-12-30): o escáner (OMR) xa non é prioridade; traballar no resto da aplicación (plan do BACKLOG desde o paso 3). Antes (2026-12-20) a prioridade era a lectura das fotos do móbil.
 - Antonio (2026-12-22): ao escanear, máis importante ca acertar todo é que os fallos se detecten (marcados) e se poidan corrixir facilmente a man; ningún erro debe deixar algo defectuoso que non se poida arranxar no editor. Cada mellora do OMR debe pensar tamén en como se ve e se corrixe o que aínda falle.
 - Interface en **galego por defecto**; castelán, català e euskara en Axustes (globo). Os textos do código están en castelán e tradúcense coa táboa `I18N_SRC` (formato `castelán|galego|català|euskara`); todo texto novo leva a súa liña alí.
 - En galego: "a aula" (feminino), "gol".
