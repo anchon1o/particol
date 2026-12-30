@@ -968,6 +968,8 @@ OMR.readStaff = function(A, S, si, hdr){
       if(N.some(o=>o!==e && !gone.has(o) && !o.hollow && Math.abs(o.y-e.y)<=sp*1.2 && Math.min(e.r,o.r)-Math.max(e.l,o.l)>=hw*.3)) gone.add(e); });
     ev.forEach((e,i)=>{ if(e.k!=='n' || gone.has(e)) return; ev.slice(i+1).forEach(o=>{ if(o.k==='n' && !gone.has(o) && o.pos===e.pos && Math.abs(o.x-e.x)<sp*.6 && !o.hand && !e.hand) gone.add((o.conf||0)>(e.conf||0)? e : o); }); });
     if(gone.size) for(let i=ev.length-1;i>=0;i--) if(gone.has(ev[i])) ev.splice(i,1); }
+  /* 1.12: unha cabeza oca con barras de unión ou corchete non existe (brancas e redondas non levan barras): o «oco» é o espazo entre o sostido pegado e a cabeza, ou o desenfoque da foto; despois de quitar as cabezas falsas (regras de 0.48), manda o ritmo das barras */
+  if(!OMR._noBeamHollow) ev.forEach(e=>{ if(e.k==='n' && e.hollow && e.stem && e.beams>=1 && !e.hand){ e.hollow=false; e.dur=['q','8','16','32'][e.beams]||'32'; } });
   // alteracións: compoñente á esquerda dunha cabeza
   const accGone=new Set();
   ev.forEach(e=>{ const comps=components(s,w,h,e.l-sp*2.6,e.y-sp*2.6,e.l+sp*.2,e.y+sp*2.6,Math.round(sp*sp*.12));
