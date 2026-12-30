@@ -959,6 +959,9 @@ OMR.readStaff = function(A, S, si, hdr){
     /* 0.95 (fotos): o corchete dunha corchea coa plica arriba pecha un oco coa liña xunto á plica e parece unha cabeza oca coa mesma plica (branca de máis a metade da plica): unha cabeza oca pegada pola esquerda á plica dunha nota chea con corchete/barras, entre a cabeza e a punta (≤ 2,2 espazos da punta, ≥ 1,2 da cabeza), é parte do corchete (`OMR._noFlagHole` desactívao) */
     if(!OMR._noFlagHole) ev.forEach(e=>{ if(e.k!=='n' || !e.hollow || e.hand || gone.has(e)) return; if(N.some(o=>{ if(o===e || gone.has(o) || o.hollow || !(o.beams>=1)) return false; const g=o.stem.dir>0?1:-1, d1=(e.y-o.stem.tip)*g, d2=(o.y-e.y)*g;
       return e.l>=o.stem.x-sp*.3 && e.l<=o.stem.x+sp*.3 && d1>=-sp*.3 && d1<=sp*2.2 && d2>=sp*1.2; })) gone.add(e); });
+    /* 1.10: o oco entre o trazo dereito dun sostido (ou becuadro) pegado á nota e a cabeza, pechado polo resto dunha liña (adicional), parece unha cabeza oca sen plica (redonda de máis): unha cabeza oca sen plica que se mete ≥ 30 % do seu ancho nunha cabeza chea con plica a ≤ 1,2 espazos en vertical non é unha nota (unha redonda nunha segunda queda ao lado, sen solaparse; `OMR._noHoleAcc` desactívao) */
+    if(!OMR._noHoleAcc) ev.forEach(e=>{ if(e.k!=='n' || !e.hollow || e.stem || e.hand || e.fix || gone.has(e)) return; const hw=e.r-e.l;
+      if(N.some(o=>o!==e && !gone.has(o) && !o.hollow && Math.abs(o.y-e.y)<=sp*1.2 && Math.min(e.r,o.r)-Math.max(e.l,o.l)>=hw*.3)) gone.add(e); });
     ev.forEach((e,i)=>{ if(e.k!=='n' || gone.has(e)) return; ev.slice(i+1).forEach(o=>{ if(o.k==='n' && !gone.has(o) && o.pos===e.pos && Math.abs(o.x-e.x)<sp*.6 && !o.hand && !e.hand) gone.add((o.conf||0)>(e.conf||0)? e : o); }); });
     if(gone.size) for(let i=ev.length-1;i>=0;i--) if(gone.has(ev[i])) ev.splice(i,1); }
   // alteracións: compoñente á esquerda dunha cabeza
