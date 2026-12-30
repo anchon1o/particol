@@ -308,7 +308,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 [data-tool=cloud][data-state=in]::before{background:var(--faint)}
 [data-tool=cloud][data-peers]:not([data-peers=""])::after{content:attr(data-peers);position:absolute;right:-2px;top:-2px;min-width:15px;height:15px;border-radius:8px;background:var(--accent);color:#fff;font:600 10px var(--sans);display:grid;place-items:center;padding:0 3px}
 
-#micPanel{position:fixed;right:16px;bottom:64px;width:250px;background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 14px 14px;z-index:40}
+#micPanel{position:fixed;right:16px;bottom:64px;width:280px;background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 14px 14px;z-index:40}
 .mp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .mp-note{text-align:center;font:800 44px 'Bricolage Grotesque',var(--sans);line-height:1.1}
 .mp-note small{font-size:18px;color:var(--muted);margin-left:2px}
@@ -322,6 +322,8 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 .mp-modes{justify-content:center;margin:6px 0}
 .mp-sens{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
 .mp-sens input{flex:1}
+.mp-rhy{display:flex;flex-direction:column;gap:6px;margin:6px 0}.mp-rhy select{flex:1}
+#mpRec.rec{background:#C0392B;border-color:#C0392B;color:#fff}
 #micPanel .hint{margin:8px 0 0}
 @media (max-width:640px){ #micPanel{left:10px;right:10px;width:auto;bottom:130px} }
 #errBadge,#errBadgeM{border:0;background:#C62828;color:#fff;font:600 12px var(--sans);border-radius:12px;padding:3px 9px;flex:none}
@@ -1229,7 +1231,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.14 · 2026-12-30';
+const APP_VERSION = '1.15 · 2026-12-30';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -2396,7 +2398,7 @@ async function toggleMic(){
     mic.timer=setInterval(micTick, 40); buildMicPanel(); refreshTools();
   }catch(e){ toast('No hay acceso al micrófono'); }
 }
-function stopMic(){ if(!mic) return; clearInterval(mic.timer); mic.stream.getTracks().forEach(t=>t.stop()); mic=null; const p=$('micPanel'); if(p) p.remove(); refreshTools(); status(); toast('Micrófono apagado'); }
+function stopMic(){ if(!mic) return; if(mic.rec) rhythmStop(false); if(mic.recUrl) URL.revokeObjectURL(mic.recUrl); clearInterval(mic.timer); mic.stream.getTracks().forEach(t=>t.stop()); mic=null; const p=$('micPanel'); if(p) p.remove(); refreshTools(); status(); toast('Micrófono apagado'); }
 function buildMicPanel(){
   const p=document.createElement('div'); p.id='micPanel';
   p.innerHTML=`<div class="mp-h"><b>Micrófono</b><button class="iconbtn" data-m="close" aria-label="Cerrar">✕</button></div>
@@ -2404,19 +2406,24 @@ function buildMicPanel(){
     <div class="mp-tuner"><div class="mp-scale"><i></i><i></i><i></i><i></i><i></i></div><div id="mpNeedle"></div></div>
     <div class="mp-cents" id="mpCents">Escuchando…</div>
     <div class="mp-level"><div id="mpLevel"></div></div>
-    <div class="pair mp-modes"><button class="btn" data-m="write">Escribir</button><button class="btn" data-m="tune">Afinador</button></div>
+    <div class="pair mp-modes"><button class="btn" data-m="write">Escribir</button><button class="btn" data-m="tune">Afinador</button><button class="btn" data-m="rhythm" title="Cantar con ritmo">Con ritmo</button></div>
+    <div class="mp-rhy" id="mpRhy"><label class="mp-sens">Figura más corta <select id="mpGrid"><option value="0.5">♪ corchea</option><option value="0.25">𝅘𝅥𝅯 semicorchea</option></select></label>
+      <button class="btn primary" id="mpRec" data-m="rec">● Grabar con metrónomo</button><button class="btn" id="mpHear" data-m="hear" hidden>▶ Escuchar lo cantado</button></div>
     <label class="mp-sens">Sensibilidad <input type="range" min="1.5" max="6" step=".5" value="${mic.sens}" id="mpSens"></label>
     <p class="hint" id="mpHint"></p>`;
   document.body.appendChild(p);
-  const sync=()=>{ p.querySelectorAll('[data-m=write],[data-m=tune]').forEach(b=>b.classList.toggle('primary', b.dataset.m===mic.mode));
-    $('mpHint').textContent = mic.mode==='write' ? tr('Canta o toca: cada nota estable se escribe con la figura elegida. Para repetir la misma nota, haz una pequeña pausa o un nuevo ataque.') : tr('Afinador: muestra la nota y cuántos cents se aparta, sin escribir nada.'); };
-  p.addEventListener('click', e=>{ const b=e.target.closest('[data-m]'); if(!b) return; if(b.dataset.m==='close') return stopMic();
-    mic.mode=b.dataset.m; settings.micMode=mic.mode; saveSettings(); sync(); });
+  const sync=()=>{ p.querySelectorAll('[data-m=write],[data-m=tune],[data-m=rhythm]').forEach(b=>b.classList.toggle('primary', b.dataset.m===mic.mode));
+    $('mpRhy').hidden = mic.mode!=='rhythm';
+    $('mpHint').textContent = mic.mode==='write' ? tr('Canta o toca: cada nota estable se escribe con la figura elegida. Para repetir la misma nota, haz una pequeña pausa o un nuevo ataque.') : mic.mode==='rhythm' ? tr('Canta con la sílaba «da» siguiendo el metrónomo (antes suena un compás de entrada). Al parar, se escriben las notas con su ritmo desde el compás seleccionado o el primero libre.') : tr('Afinador: muestra la nota y cuántos cents se aparta, sin escribir nada.'); };
+  p.addEventListener('click', e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const k=b.dataset.m; if(k==='close') return stopMic();
+    if(k==='rec') return rhythmRec(); if(k==='hear') return rhythmHear();
+    if(mic.rec) rhythmStop(false); mic.mode=k; settings.micMode=mic.mode; saveSettings(); sync(); });
+  mic.grid=settings.micGrid||.5; $('mpGrid').value=String(mic.grid); $('mpGrid').onchange=e=>{ mic.grid=+e.target.value; settings.micGrid=mic.grid; saveSettings(); };
   $('mpSens').oninput=e=>{ mic.sens=+e.target.value; settings.micSens=mic.sens; saveSettings(); };
   sync();
 }
 function micTick(){
-  if(!mic) return; mic.an.getFloatTimeDomainData(mic.buf);
+  if(!mic || mic.rec) return; mic.an.getFloatTimeDomainData(mic.buf);
   const r=yinPitch(mic.buf, AC.sampleRate); mic.ticks++;
   // calibración: nivel de ruido de la sala durante el primer medio segundo
   if(mic.ticks<=12){ mic.floor.push(r.rms); if(mic.ticks===12){ const f=mic.floor.sort((a,b)=>a-b)[Math.floor(mic.floor.length/2)]; mic.noise=f; } $('mpCents').textContent=tr('Calibrando el ruido de la sala…'); return; }
@@ -2439,6 +2446,116 @@ function micTick(){
   const stable = mic.hist.length>=4 && mic.hist.slice(-4).every(x=>Math.abs(x-n)<0.42);
   if(stable && (mic.fresh || n!==mic.last)){ mic.fresh=false; mic.last=n; midiNote(n); }
 }
+/* ---------- cantar con ritmo (1.15) ----------
+   Grávase co metrónomo de fondo (un compás de entrada). Cada ~20 ms unha lectura {t (s), midi|null, rms}.
+   rhythmSegs: notas cantadas (inicio tras silencio ou co golpe de volume da «d», cambio de altura estable);
+   rhythmQuant: inicios e finais á grade (negras), as notas legato chegan ata a seguinte;
+   rhythmWrite: escríbeas desde o compás m0 (silencios entre notas, ligaduras ao cruzar a barra, agrupación do compás). */
+function rhythmSegs(fr, o){
+  o=Object.assign({thr:.01, gapN:3, minDur:.07, dip:.45}, o||{});
+  const out=[]; let cur=null, gap=0, gapMin=1, gapT=0, last=[];
+  const close=t=>{ if(cur){ cur.e=t; if(cur.e-cur.s>=o.minDur) out.push(cur); cur=null; } };
+  const open=(t,f)=>{ cur={s:t, e:t, ps:[], peak:0}; };
+  for(const f of fr){
+    const v = f.midi!=null && f.rms>o.thr;
+    if(!v){ if(cur){ if(!gap){ gapT=f.t; gapMin=f.rms; } else gapMin=Math.min(gapMin,f.rms); gap++; if(gap>=o.gapN) close(gapT); } last=[]; continue; }
+    if(cur && gap){ if(gapMin < o.dip*cur.peak) close(gapT); }          /* a «d» de «da»: o volume baixa */
+    gap=0;
+    if(cur){                                                             /* golpe de volume sen silencio */
+      const lo=last.length>=2 ? Math.min(...last.slice(-2).map(x=>x.rms)) : 1;
+      if(cur.ps.length>=5 && lo < .6*cur.peak && f.rms > 1.8*lo){ close(f.t); }
+    }
+    if(cur && cur.ps.length>=4 && last.length>=3){                       /* cambio de altura estable (legato) */
+      const med=median(cur.ps), tail=[...last.slice(-2).map(x=>x.midi), f.midi];
+      if(tail.every(x=>Math.abs(x-med)>=.6) && Math.max(...tail)-Math.min(...tail)<.8){
+        const t0=last[last.length-2].t; cur.ps.splice(-2,2); close(t0); open(t0); tail.slice(0,2).forEach(x=>cur.ps.push(x)); }
+    }
+    if(!cur) open(f.t);
+    cur.ps.push(f.midi); cur.peak=Math.max(cur.peak,f.rms); last.push(f); if(last.length>4) last.shift();
+  }
+  if(cur) close(fr.length? fr[fr.length-1].t : cur.s);
+  return out.map(s=>({s:s.s, e:s.e, midi:Math.round(median(s.ps.length>4? s.ps.slice(2) : s.ps))}));
+}
+function median(a){ const b=[...a].sort((x,y)=>x-y); return b.length? b[b.length>>1] : NaN; }
+function rhythmQuant(segs, o){ /* o: spq (s por negra), g (grade en negras), lat (s) */
+  const g=o.g, raw=[];
+  segs.forEach(sg=>{ const s=(sg.s-(o.lat||0))/o.spq, e=(sg.e-(o.lat||0))/o.spq; if(s<-.75*g) return;
+    const qs=Math.max(0, Math.round(s/g)*g);
+    const pv=raw[raw.length-1];
+    if(pv && qs<=pv.qs+1e-6){ if(e-s > pv.e-pv.s){ pv.midi=sg.midi; } pv.e=Math.max(pv.e,e); return; }
+    raw.push({qs, s:Math.max(s,0), e, midi:sg.midi}); });
+  return raw.map((r,i)=>{ const nx=raw[i+1]; let qe;
+    if(nx && nx.s-r.e < Math.max(.6*g, .2)) qe=nx.qs;
+    else { qe=Math.max(r.qs+g, Math.floor(r.e/g+.75)*g); if(nx) qe=Math.min(qe, nx.qs); }  /* ao soltar adiántase: sobe desde ¼ da grade */
+    return {s:+r.qs.toFixed(6), e:+qe.toFixed(6), midi:r.midi}; });
+}
+function rhythmWrite(ev, p, v, m0){
+  const part=P.parts[p], arr=voiceArr(part,v), E=1e-6, touched=new Set();
+  let m=m0, mStart=0, pos=0;
+  const put=(len, midi)=>{ let left=len;
+    while(left>E){ if(m>=nM()) appendMeasures(1);
+      const room=mStart+capAt(m)-pos, take=Math.min(left, room);
+      if(take>E){ splitDur(take).forEach((d,j,all)=>{ const n={dur:d.dur, dots:d.dots, rest:midi==null, acc:null, tup:false, tie:false, arts:[]};
+          if(midi!=null){ const sp=spell(midi-12*(part.oct||0), keyAt(m)); n.step=sp.step; n.oct=sp.oct; n._alt=sp.alt; n.tie = left-take>E || j<all.length-1; }
+          arr[m].push(n); }); touched.add(m); pos+=take; left-=take; }
+      if(pos>=mStart+capAt(m)-E){ mStart+=capAt(m); m++; } } };
+  ev.forEach(x=>{ if(x.s>pos+E) put(x.s-pos, null); put(x.e-x.s, x.midi); });
+  [...touched].sort((a,b)=>a-b).forEach(k=>{ arr[k]=regroupVoice(arr[k],k);
+    const it=new Map(); arr[k].forEach(n=>{ if(!n.rest) it.set(n,[n._alt]); delete n._alt; });
+    rewriteAccs(arr[k], keyAt(k), carryFor(p,v,k), it); });
+  return touched.size? [Math.min(...touched), Math.max(...touched)] : null;
+}
+/* compás onde empeza a escritura: o da selección se el e os seguintes están baleiros nesta voz; se non, despois do último con notas */
+function rhythmStart(p, v){ const arr=voiceArr(P.parts[p],v); let last=-1; arr.forEach((a,i)=>{ if(a.length) last=i; });
+  const s=sel&&sel.p===p ? sel.m : 0; return s>last ? s : last+1; }
+function rhythmRec(){
+  if(!mic) return; if(mic.rec){ rhythmStop(true); return; }
+  const p=curPart(), v=sel?sel.v:tool.voice, m0=rhythmStart(p,v);
+  const tm=Math.min(m0, nM()-1), spq=60/tempoAt(tm), cx=AC;
+  if(playing) stop();
+  const full=capAt(tm)>=fullCap(tm)-1e-9, capIn=fullCap(tm), ts=timeAt(tm);
+  const t0=cx.currentTime+.25+capIn*spq;
+  /* compás de entrada: un compás enteiro (tamén se se empeza na anacrusa) */
+  (full? pulsesAt(tm) : Array.from({length:ts.num},(_,i)=>({b:i*4/ts.den, l:i?2:0}))).forEach(q=>{ if(q.l<3||settings.metroSub) click(t0+(q.b-capIn)*spq, q.l); });
+  const rec={p,v,m0,t0,spq,fr:[],next:0,mm:m0,mStart:0, lat:(cx.outputLatency||0)+(cx.baseLatency||0)+.02,
+    thr:Math.max(.0035,(mic.noise||.003)*mic.sens), chunks:[]};
+  try{ if(window.MediaRecorder){ rec.mr=new MediaRecorder(mic.stream); rec.mr.ondataavailable=e=>{ if(e.data&&e.data.size) rec.chunks.push(e.data); }; rec.mr.start(); } }catch(e){ rec.mr=null; }
+  mic.rec=rec; mic.recTimer=setInterval(rhythmTick, 20); rhythmUI();
+}
+function rhythmTick(){
+  const r=mic&&mic.rec; if(!r) return; const now=AC.currentTime;
+  /* metrónomo: programa os pulsos ata 0,6 s por diante */
+  while(r.t0+r.mStart*r.spq < now+.6){ const mm=Math.min(r.mm, nM()-1);
+    pulsesAt(mm).forEach(q=>{ if(q.l<3||settings.metroSub) click(r.t0+(r.mStart+q.b)*r.spq, q.l); });
+    r.mStart+= r.mm<nM()? capAt(r.mm) : fullCap(mm); r.mm++; }
+  mic.an.getFloatTimeDomainData(mic.buf); const y=yinPitch(mic.buf, AC.sampleRate);
+  const t=now-mic.buf.length/2/AC.sampleRate-r.t0;
+  r.fr.push({t, midi: y.f && y.clar>.8 ? 69+12*Math.log2(y.f/440) : null, rms:y.rms});
+  const lv=$('mpLevel'); if(lv) lv.style.width=Math.min(100, y.rms/r.thr*35)+'%';
+  const c=$('mpCents'); if(c){ const q=(now-r.t0)/r.spq; let k=r.m0, a=0; while(q>=0 && k<r.m0+500){ const L=capAt(Math.min(k,nM()-1)); if(a+L>q) break; a+=L; k++; }
+    c.textContent = q<0 ? tr('Compás de entrada…') : '● '+tr('Compás '+numOf(k)); }
+  if(now-r.t0 > 120) rhythmStop(true);
+}
+function rhythmStop(write){
+  const r=mic&&mic.rec; if(!r) return; clearInterval(mic.recTimer); mic.rec=null; live.forEach(o=>{ try{ o.stop(); }catch(e){} }); live=[];
+  if(r.mr){ r.mr.onstop=()=>{ if(mic){ if(mic.recUrl) URL.revokeObjectURL(mic.recUrl); mic.recUrl=URL.createObjectURL(new Blob(r.chunks,{type:r.mr.mimeType||'audio/webm'})); rhythmUI(); } }; try{ r.mr.stop(); }catch(e){} }
+  if(write){
+    const ev=rhythmQuant(rhythmSegs(r.fr,{thr:r.thr}), {spq:r.spq, g:mic.grid||.5, lat:r.lat});
+    if(!ev.length){ toast('No se ha oído ninguna nota'); rhythmUI(); return; }
+    snapshot(); const span=rhythmWrite(ev, r.p, r.v, r.m0);
+    const arr=voiceArr(P.parts[r.p],r.v), i=arr[span[0]].findIndex(n=>!n.rest);
+    sel={p:r.p, v:r.v, m:span[0], n:Math.max(0,i)}; range=null; render(); scrollToMeasure(span[0]);
+    toast(`Escritas ${ev.length} notas · c. ${numOf(span[0])}–${numOf(span[1])}`);
+  }
+  rhythmUI();
+}
+function rhythmUI(){
+  const b=$('mpRec'), h=$('mpHear'); if(!b||!mic) return;
+  b.textContent = mic.rec ? tr('■ Parar y escribir') : tr('● Grabar con metrónomo');
+  b.classList.toggle('rec', !!mic.rec); if(h) h.hidden=!mic.recUrl || !!mic.rec;
+  if(!mic.rec){ const c=$('mpCents'); if(c) c.textContent=tr('Escuchando…'); }
+}
+function rhythmHear(){ if(!mic||!mic.recUrl) return; const a=new Audio(mic.recUrl); a.play().catch(()=>toast('No se pudo reproducir la grabación')); }
 /* ---------- octavas, versiones, ir a compás, maquetación, nombres y colores ---------- */
 function toggleOtt(kind){
   const n=selNote();
@@ -3467,6 +3584,18 @@ Versión|Versión|Versió|Bertsioa
 Micrófono|Micrófono|Micròfon|Mikrofonoa
 Escribir|Escribir|Escriure|Idatzi
 Afinador|Afinador|Afinador|Afinagailua
+Con ritmo|Con ritmo|Amb ritme|Erritmoarekin
+Cantar con ritmo|Cantar con ritmo|Cantar amb ritme|Erritmoarekin kantatu
+Figura más corta|Figura máis curta|Figura més curta|Figura laburrena
+♪ corchea|♪ corchea|♪ corxera|♪ kortxea
+𝅘𝅥𝅯 semicorchea|𝅘𝅥𝅯 semicorchea|𝅘𝅥𝅯 semicorxera|𝅘𝅥𝅯 semikortxea
+● Grabar con metrónomo|● Gravar co metrónomo|● Enregistrar amb metrònom|● Grabatu metronomoarekin
+■ Parar y escribir|■ Parar e escribir|■ Aturar i escriure|■ Gelditu eta idatzi
+▶ Escuchar lo cantado|▶ Escoitar o cantado|▶ Escoltar el que s'ha cantat|▶ Kantatutakoa entzun
+Compás de entrada…|Compás de entrada…|Compàs d'entrada…|Sarrera-konpasa…
+No se ha oído ninguna nota|Non se oíu ningunha nota|No s'ha sentit cap nota|Ez da notarik entzun
+No se pudo reproducir la grabación|Non se puido reproducir a gravación|No s'ha pogut reproduir l'enregistrament|Ezin izan da grabazioa erreproduzitu
+Canta con la sílaba «da» siguiendo el metrónomo (antes suena un compás de entrada). Al parar, se escriben las notas con su ritmo desde el compás seleccionado o el primero libre.|Canta coa sílaba «da» seguindo o metrónomo (antes soa un compás de entrada). Ao parar, escríbense as notas co seu ritmo desde o compás seleccionado ou o primeiro libre.|Canta amb la síl·laba «da» seguint el metrònom (abans sona un compàs d'entrada). En aturar, s'escriuen les notes amb el seu ritme des del compàs seleccionat o el primer lliure.|Kantatu «da» silabarekin metronomoari jarraituz (lehenago sarrera-konpas bat entzuten da). Gelditzean, notak beren erritmoarekin idazten dira hautatutako konpasetik edo lehen libretik.
 Sensibilidad|Sensibilidade|Sensibilitat|Sentikortasuna
 Escuchando…|Escoitando…|Escoltant…|Entzuten…
 Calibrando el ruido de la sala…|Calibrando o ruído da sala…|Calibrant el soroll de la sala…|Gelako zarata kalibratzen…
@@ -3508,6 +3637,7 @@ const I18N_PAT = [
   [/^(Solo lectura · )?Abierta desde la nube$/, {gl:r=>`${r?'Só lectura · ':''}Aberta desde a nube`, ca:r=>`${r?'Només lectura · ':''}Oberta des del núvol`, eu:r=>`${r?'Irakurtzeko soilik · ':''}Hodeitik irekita`}],
   [/^Compás completo: no cabe una (.+)$/, {gl:s=>`Compás completo: non cabe unha ${tr(s)}`, ca:s=>`Compàs complet: no hi cap una ${tr(s)}`, eu:s=>`Konpasa beteta: ${tr(s)} ez da sartzen`}],
   [/^(.+) · c\. (\d+) · voz (\d)$/, {gl:(a,m,v)=>`${tr(a)} · c. ${m} · voz ${v}`, ca:(a,m,v)=>`${tr(a)} · c. ${m} · veu ${v}`, eu:(a,m,v)=>`${tr(a)} · ${m}. k. · ${v}. ahotsa`}],
+  [/^Escritas (\d+) notas · c\. (\d+)–(\d+)$/, {gl:(n,a,b)=>`Escritas ${n} notas · c. ${a}–${b}`, ca:(n,a,b)=>`Escrites ${n} notes · c. ${a}–${b}`, eu:(n,a,b)=>`${n} nota idatzita · ${a}–${b}. k.`}],
   [/^Selección · c\. (\d+)–(\d+)$/, {gl:(a,b)=>`Selección · c. ${a}–${b}`, ca:(a,b)=>`Selecció · c. ${a}–${b}`, eu:(a,b)=>`Hautapena · ${a}–${b}. k.`}],
 ];
 function tr(s){

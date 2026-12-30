@@ -139,8 +139,11 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - Maquetación: `P.layout.gap` (entre pentagramas), `sgap` (entre sistemas), `bars` (auto|group|system|staff). Unión entre pentagramas: `p.brace` (chave) ou `p.link` (bracket|square|line|''); sen ningún `link` definido, comportamento antigo (chave no piano e corchete no resto).
 - Banco de probas e instrucións en `tests/omr/README.md`. Validar tamén con f11–f20 (`make-fixtures.js 20`) para non axustar en exceso. Non subir cambios do motor que empeoren limpa ou escaner.
 
+## Micrófono
+- 1.15 «Con ritmo» (`rhythmRec`/`rhythmTick`/`rhythmStop`): metrónomo propio con `click` (compás de entrada enteiro, tamén na anacrusa), lecturas YIN cada 20 ms (`{t,midi,rms}`, t desde o 1.º pulso do compás inicial, menos media xanela). `rhythmSegs`: nota nova tras silencio (≥ 3 lecturas) ou se o volume baixa < 45 % do pico (a «d»), golpe de volume (×1,8) ou cambio de altura estable (3 lecturas a ≥ 0,6 semitóns). `rhythmQuant`: inicio redondeado á grade; a nota chega ata a seguinte se o oco é < max(0,6·grade; 0,2 negras), se non o final sobe desde ¼ da grade. `rhythmWrite` (proba pura en Node posible) escribe desde `rhythmStart` (o compás seleccionado se el e os seguintes están baleiros na voz; se non, despois do último con notas), sen pisar nada; `regroupVoice` + `rewriteAccs`. A gravación (MediaRecorder) só queda en memoria (`mic.recUrl`), nunca na nube. Latencia: outputLatency + baseLatency + 20 ms.
+
 ## Probas
 - Os CDN poden estar bloqueados no contorno de probas: instalar as mesmas versións con npm e servilas con `page.route`; servir a app por http (non file://) e lanzar node con `LANG=C.UTF-8` (sen iso as descargas con acentos chámanse «download»).
 
-## Estado (1.14)
+## Estado (1.15)
 Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime).
