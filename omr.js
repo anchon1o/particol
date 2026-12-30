@@ -565,7 +565,9 @@ function classifyHeader(A, S, xEnd){
     a.x0=Math.min(a.x0,c.x0); a.x1=Math.max(a.x1,c.x1); a.y0=Math.min(a.y0,c.y0); a.y1=Math.max(a.y1,c.y1); a.n+=c.n; a.parts.push(...c.parts); }
   /* clave de do: a barra grosa e o resto (barra fina e curvas) saen separados → xuntalos, se non, o resto parece o compás */
   if(G.length>1){ const a=G[0], c=G[1], tall=z=>(z.y1-z.y0)>=sp*3.4;
-    if((a.x1-a.x0)<=sp*.8 && tall(a) && tall(c) && c.x0-a.x1<=sp*.6 && c.x1-a.x0<=sp*3.2){ G.splice(1,1); a.x1=c.x1; a.y0=Math.min(a.y0,c.y0); a.y1=Math.max(a.y1,c.y1); a.n+=c.n; a.parts.push(...c.parts); } }
+    if((a.x1-a.x0)<=sp*.8 && tall(a) && tall(c) && c.x0-a.x1<=sp*.6 && c.x1-a.x0<=sp*3.2){ G.splice(1,1); a.x1=c.x1; a.y0=Math.min(a.y0,c.y0); a.y1=Math.max(a.y1,c.y1); a.n+=c.n; a.parts.push(...c.parts); }
+    /* 1.13 (fotos de lonxe): as dúas barras da clave de do saen xuntas (o primeiro anaco xa é ancho) e as curvas da dereita, separadas por 1–2 px, quedaban como outro bloque alto que se tomaba polo compás; despois as cifras de verdade líanse como barra dobre (compás baleiro de máis). As cifras do compás van ≥ 1 espazo despois da clave (`OMR._noCClefJoin` desactívao) */
+    else if(!OMR._noCClefJoin && tall(a) && (a.y1-a.y0)<sp*4.6 && a.y0<=S.top+sp*.3 && a.y1>=S.bot-sp*.3 && (a.x1-a.x0)<=sp*2.2 && tall(c) && (c.y1-c.y0)<sp*4.6 && (c.x1-c.x0)<=sp*1.3 && c.x0>a.x1 && c.x0-a.x1<=sp*.25 && c.x1-a.x0<=sp*3.2){ G.splice(1,1); a.x1=c.x1; a.y0=Math.min(a.y0,c.y0); a.y1=Math.max(a.y1,c.y1); a.n+=c.n; a.parts.push(...c.parts); } }
   if(!G.length) return {clef:'treble', fifths:0, timeEnd:S.x0};
   const c0=G[0], H=(c0.y1-c0.y0)/sp;
   let clef='treble'; if(H<4.6){ clef = (c0.y1 < S.bot - sp*.6 || c0.parts.length>=2) ? 'bass' : 'alto'; if(H>3.6 && c0.y0<=S.top+sp*.3 && c0.y1>=S.bot-sp*.3) clef='alto'; }
