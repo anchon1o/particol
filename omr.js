@@ -451,7 +451,10 @@ function headCandidates(A, S){
       /* 0.80: a plica do acorde (nun lado, longa: segue ≥ 1,6 espazos alén das cabezas) non é un trazo de sostido */
       const stem1=(x,dir)=>dir<0? iv(x,c.t-sp*1.6)&&iv(x,c.t-sp)&&iv(x,c.t-sp*.7) : iv(x,c.b+sp*1.6)&&iv(x,c.b+sp)&&iv(x,c.b+sp*.7);
       /* 0.81: na foto a plica engorda onde toca as cabezas: a columna ao lado da plica (±2 px) tamén é plica */
-      const stemAt=(x,dir)=>!OMR._noStackStem && (x<L0+(R0-L0)*.35 || x>R0-(R0-L0)*.35) && (stem1(x,dir) || (!OMR._noStemNear && [-2,-1,1,2].some(k=>stem1(x+k,dir))));
+      /* 1.14: a plica que vai ata outra cabeza do acorde separada (cuarta ou máis: do4+mi4 e la4 por riba) non segue 1,6 espazos alén das cabezas apiladas: vale se a tinta é seguida desde a pila ata o centro dunha candidata da mesma columna a ≤ 2,6 espazos (`OMR._noStemTo` desactívao) */
+      const stemTo=(x,dir)=>!OMR._noStemTo && keep2.some(k=>{ if(k===c || Math.abs(k.x-c.x)>=sp || !(dir<0? k.y<c.t && c.t-k.y<=sp*2.6 : k.y>c.b && k.y-c.b<=sp*2.6)) return false;
+        for(let y=dir<0?c.t-1:c.b+1; dir<0? y>=k.y : y<=k.y; y+=dir) if(!iv(x,y)) return false; return true; });
+      const stemAt=(x,dir)=>!OMR._noStackStem && (x<L0+(R0-L0)*.35 || x>R0-(R0-L0)*.35) && (stem1(x,dir) || stemTo(x,dir) || (!OMR._noStemNear && [-2,-1,1,2].some(k=>stem1(x+k,dir) || stemTo(x+k,dir))));
       /* 0.81: outra cabeza do acorde a media cabeza por riba ou por baixo (cuarta sobre a terceira apilada: a3+do4+fa4) non é un trazo de sostido: alí a fila de tinta é ancha coma unha cabeza (≥ 0,8 espazos) */
       const runW=(x,y)=>{ y=Math.round(y); if(y<y0||y>=y1) return 0; const R=(y-y0)*W; let a=x, z=x; while(a>x0 && F[R+a-1-x0]) a--; while(z<x1-1 && F[R+z+1-x0]) z++; return z-a+1; };
       const headAt=(x,y)=>!OMR._noStackGap && runW(x,y)>=sp*.8;

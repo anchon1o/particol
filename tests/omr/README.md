@@ -129,6 +129,8 @@ Crea `fNN.json` (solución) e as imaxes de cada partitura: `limpa` (PNG), `escan
 
 0.96: banda longa vertical (plica do bemol baixo a barra parcial) contada como barra (`longCut`). f01–f20 notas limpa 99,9 → 100, escáner 99,8 → 99,9, foto 99,2 → 99,6, curva 99,4 → 99,6, fotodura 97,8 → 97,9 % («figura 16→32» 5 → 0); `-chord1` foto 97,0 → 97,4, curva 96,2 → 96,7, fotodura 96,2 → 96,5 %; `-key` escáner 99,3 → 99,5, fotodura 92,8 → 93,3 %; `-struct` fotodura 97,6 → 97,8 %; bench-pdf (`-msp`) idéntico. Motor anterior: `OFF=_noLongBand`.
 
+1.14: terceira apilada (enchida na foto) + outra nota do acorde separada: a plica que vai ata a outra cabeza tomábase por trazo de sostido e a pila non se partía (`stemTo`). `-chord1` notas foto 568 → 570, fotodura 549 → 556 de 575 (acordes 94,7 → 98,2 %, «acorde 3→1» 10 → 2); f01–f20, `-key`, `-struct` idénticos (saída completa); bench-pdf (`-msp`) igual. Motor anterior: `OFF=_noStemTo`.
+
 0.28: cambios de armadura. `KEYCH=1 LANG=C.UTF-8 node make-fixtures.js 10 fixtures-key` → cambio no compás 7 e volta á orixinal no 10 (comezo de sistema); a solución leva `keys`. O bench mide «armaduras» e, nas partituras sen cambios, «sen cambio de armadura falso». Estado: limpa 100 %, escáner 70 %, foto 40 %, fotodura 40 %, curva 30 %; f01–f20 sen cambios falsos e idénticas.
 
 ## Medir
