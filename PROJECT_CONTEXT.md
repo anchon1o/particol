@@ -144,8 +144,10 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 
 - 1.16 «Ensaio de coro» (`REH`={p, mine 'up'|'mute', res Map(nota→cents), sing}): só no editor (`o.interactive`) as notas das outras partes levan `.rh-dim` e as avaliadas `.rh-ok/.rh-meh/.rh-bad` (≤ 25 / ≤ 50 cents); non se garda no .ptc. `play` pasa os eventos por `rehMix` (propia ×1,3 ou 0, resto ×0,4). Os eventos de `buildEvents` levan `ns` (notas, as ligadas engádense). `rehEval(evs, fr)` (pura, proba en Node): lecturas cada 30 ms co tempo menos a latencia; contan desde min(0,12 s; 30 %) do inicio ata antes do final; desvío módulo oitava (−6…6 semitóns); acorde → a nota máis próxima; mediana con ≥ 3 lecturas. Ruído calibrado 0,4 s antes (limiar entre 0,006 e 0,02). O micrófono do ditado péchase ao cantar.
 
+- 1.17: seguir nota a nota (`rehFollow`: temporizadores en `timers` con `rehNoteTimes` da parte propia → clase `.rh-now`, azul; `stop` quítaa) e cores en directo (`rehTick` → `rehLiveStep(evs, nt, fr, t, done)`, pura: avalía só as notas rematadas e dá o mesmo que `rehEval` ao final; `rehPaint` pinta o elemento SVG atopado en `LZ.state.seq` sen redebuxar). Ao empezar a cantar bórranse as cores anteriores.
+
 ## Probas
 - Os CDN poden estar bloqueados no contorno de probas: instalar as mesmas versións con npm e servilas con `page.route`; servir a app por http (non file://) e lanzar node con `LANG=C.UTF-8` (sen iso as descargas con acentos chámanse «download»).
 
-## Estado (1.16)
+## Estado (1.17)
 Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime), ensaio de coro con avaliación da afinación.

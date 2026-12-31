@@ -114,6 +114,7 @@ main{grid-row:2;grid-column:2;position:relative;overflow:auto;padding:28px 26px 
 .score svg.mus .rh-ok,.score svg.mus .rh-ok *{fill:#2e9e68!important;stroke:#2e9e68!important}
 .score svg.mus .rh-meh,.score svg.mus .rh-meh *{fill:#E0A030!important;stroke:#E0A030!important}
 .score svg.mus .rh-bad,.score svg.mus .rh-bad *{fill:#D9534F!important;stroke:#D9534F!important}
+.score svg.mus .rh-now,.score svg.mus .rh-now *{fill:#2457A6!important;stroke:#2457A6!important}
 .mus .nc-c path{fill:#E53935!important;stroke:#E53935!important}
 .mus .nc-d path{fill:#FB8C00!important;stroke:#FB8C00!important}
 .mus .nc-e path{fill:#E0B000!important;stroke:#E0B000!important}
@@ -1243,7 +1244,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.16 · 2026-12-31';
+const APP_VERSION = '1.17 · 2026-12-31';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1934,6 +1935,7 @@ async function play(){
   if(settings.metro) metroEvents(order).forEach(c=>click(t0+c.t, c.lvl));
   const TL=timeline(order), base=(t0-AC.currentTime)*1000;
   order.forEach((m,i)=>timers.push(setTimeout(()=>drawCursor(m), base+TL.sec[i]*1000)));
+  if(REH) rehFollow(ev0, base);
   timers.push(setTimeout(()=>{ if(loopMode && settings.loop && playing) play(); else stop(); }, base+TL.totalSec*1000+250));
 }
 function stop(){
@@ -1941,6 +1943,7 @@ function stop(){
   Object.values(players).forEach(pr=>pr.then(pl=>{ if(pl) try{ pl.stop(); }catch(e){} }));
   live.forEach(o=>{ try{ o.stop(); }catch(e){} }); live=[];
   playing=false; if(P && pageEls.length) drawCursor(null); refreshTools();
+  document.querySelectorAll('#pages .rh-now').forEach(el=>el.classList.remove('rh-now'));
   if(REH && REH.sing && REH.sing.t0) rehFinish();
 }
 function togglePlay(){ playing? stop() : play(); }
@@ -2594,11 +2597,34 @@ function rehEval(evs, fr){
 function noteAtTime(e, t){ if(!e.ns || !e.ns.length) return null; if(e.ns.length===1) return e.ns[0];
   let x=e.t; const spb=e.d/e.ns.reduce((u,n)=>u+beats(n),0)||0;
   for(const n of e.ns){ x+=beats(n)*spb; if(t<x) return n; } return e.ns[e.ns.length-1]; }
+/* 1.17: cada nota da parte co seu inicio e fin en s ([{n,t,e}], orde de tempo; os acordes e as ligadas, unha vez por nota) */
+function rehNoteTimes(evs){ const seen=new Set(), out=[];
+  [...evs].sort((a,b)=>a.t-b.t).forEach(e=>{ if(!e.ns || !e.ns.length) return;
+    const spb=e.d/(e.ns.reduce((u,n)=>u+beats(n),0)||1); let x=e.t;
+    e.ns.forEach(n=>{ const d=beats(n)*spb; if(!seen.has(n)){ seen.add(n); out.push({n, t:x, e:x+d}); } x+=d; }); });
+  return out; }
+/* avaliación en directo: as notas xa rematadas no instante t que aínda non están en done → Map(nota → cents) (o mesmo que daría rehEval ao final) */
+function rehLiveStep(evs, nt, fr, t, done){ const out=new Map(), fin=nt.filter(x=>!done.has(x.n) && x.e<=t); if(!fin.length) return out;
+  const set=new Set(fin.map(x=>x.n)); fin.forEach(x=>done.add(x.n));
+  const t0=Math.min(...fin.map(x=>x.t)), t1=Math.max(...fin.map(x=>x.e));
+  const es=evs.filter(e=>e.ns && e.ns.some(n=>set.has(n)));
+  rehEval(es, fr.filter(f=>f.t>=t0-.001 && f.t<t1)).forEach((c,n)=>{ if(set.has(n)) out.set(n,c); });
+  return out; }
 function rehMix(ev, t0){
   const own=ev.filter(e=>e.p===REH.p);
   if(REH.sing){ REH.sing.ev=own; REH.sing.t0=t0; }
   return ev.map(e=>({...e, gain: e.gain*(e.p===REH.p ? (REH.mine==='mute'? 0 : 1.3) : .4)})).filter(e=>e.gain>0);
 }
+/* elemento SVG dunha nota da parte propia (se o sistema xa está debuxado) */
+function rehEl(n){ if(!LZ||!REH) return null; const S=LZ.state.seq, pre=REH.p+':';
+  for(const k in S){ if(!k.startsWith(pre)) continue; const e=S[k].find(z=>z.n===n); if(e && e.sn && e.sn.getSVGElement) return e.sn.getSVGElement(); }
+  return null; }
+function rehMark(n, on){ const el=rehEl(n); if(el) el.classList.toggle('rh-now', on); }
+function rehPaint(n){ const el=rehEl(n); if(!el) return; el.classList.remove('rh-ok','rh-meh','rh-bad'); const c=REH.res.get(n); if(c!=null) el.classList.add(rehCls(c)); }
+/* seguir a reprodución nota a nota na parte propia */
+function rehFollow(ev0, base){ rehNoteTimes(ev0.filter(e=>e.p===REH.p)).forEach(x=>{
+  timers.push(setTimeout(()=>rehMark(x.n,true), base+x.t*1000));
+  timers.push(setTimeout(()=>rehMark(x.n,false), base+x.e*1000)); }); }
 function openRehearse(){
   if(!P) return; if(REH){ closeRehearse(); return; }
   const vp=P.parts.findIndex(x=>/^(sop|alt|ten|bar|bajo|voz)$/.test(x.inst||''));
@@ -2624,11 +2650,10 @@ function closeRehearse(){ if(!REH) return; if(REH.sing){ rehStopSing(); stop(); 
 function rehUI(){ const p=$('rhPanel'); if(!p||!REH) return;
   p.querySelectorAll('[data-r=up],[data-r=mute]').forEach(b=>b.classList.toggle('primary', b.dataset.r===REH.mine));
   const s=$('rhSing'); s.textContent = REH.sing? tr('■ Parar') : tr('🎤 Cantar y evaluar'); s.classList.toggle('rec', !!REH.sing);
-  const r=$('rhRes'); if(!REH.sing && !REH.res.size){ r.innerHTML=''; return; }
-  if(REH.sing){ r.innerHTML=''; return; }
+  const r=$('rhRes'); if(!REH.res.size){ r.innerHTML=''; return; }
   let ok=0, meh=0, bad=0; REH.res.forEach(c=>{ const k=rehCls(c); if(k==='rh-ok') ok++; else if(k==='rh-meh') meh++; else bad++; });
   const tot=ok+meh+bad;
-  r.innerHTML=`<span style="color:#2e9e68">● <b>${ok}</b> ${tr('afinadas')}</span><span style="color:#C98A10">● <b>${meh}</b> ${tr('casi')}</span><span style="color:#D9534F">● <b>${bad}</b> ${tr('desafinadas')}</span>${tot?`<span><b>${Math.round(ok/tot*100)} %</b></span>`:''}<button class="btn" data-r="clear">${tr('Borrar colores')}</button>`;
+  r.innerHTML=`<span style="color:#2e9e68">● <b>${ok}</b> ${tr('afinadas')}</span><span style="color:#C98A10">● <b>${meh}</b> ${tr('casi')}</span><span style="color:#D9534F">● <b>${bad}</b> ${tr('desafinadas')}</span>${tot?`<span><b>${Math.round(ok/tot*100)} %</b></span>`:''}${REH.sing?'':`<button class="btn" data-r="clear">${tr('Borrar colores')}</button>`}`;
 }
 async function rehSing(){
   if(!REH) return; if(playing) stop(); if(mic) stopMic();
@@ -2641,7 +2666,7 @@ async function rehSing(){
   REH.sing=S; rehUI(); $('rhNow').textContent=tr('Calibrando el ruido de la sala…');
   /* ruído da sala: 0,4 s antes de empezar */
   await new Promise(r=>{ let k=0; const t=setInterval(()=>{ an.getFloatTimeDomainData(S.buf); S.noise.push(yinPitch(S.buf,cx.sampleRate).rms); if(++k>=10){ clearInterval(t); r(); } },40); });
-  if(REH && REH.sing===S){ S.thr=Math.max(.006, Math.min(.02, median(S.noise)*3));   /* tope: se xa se canta ao calibrar */ S.timer=setInterval(rehTick,30); REH.res=new Map(); await play(); }
+  if(REH && REH.sing===S){ S.thr=Math.max(.006, Math.min(.02, median(S.noise)*3));   /* tope: se xa se canta ao calibrar */ S.timer=setInterval(rehTick,30); REH.res=new Map(); render(); await play(); }
   else { stream.getTracks().forEach(t=>t.stop()); }
 }
 function rehTick(){
@@ -2649,6 +2674,9 @@ function rehTick(){
   S.an.getFloatTimeDomainData(S.buf); const y=yinPitch(S.buf, AC.sampleRate);
   const t=AC.currentTime-S.buf.length/2/AC.sampleRate-S.t0-S.lat, v=y.f && y.clar>.85 && y.rms>S.thr;
   const midi= v? 69+12*Math.log2(y.f/440) : null; S.fr.push({t, midi});
+  if(!S.nt){ S.nt=rehNoteTimes(S.ev); S.done=new Set(); }
+  const R=rehLiveStep(S.ev, S.nt, S.fr, t, S.done);                     /* 1.17: cor de cada nota ao rematala */
+  if(R.size){ R.forEach((c,n)=>{ REH.res.set(n,c); rehPaint(n); }); rehUI(); }
   const now=$('rhNow'); if(!now) return;
   if(t<0){ now.textContent=tr('Compás de entrada…'); now.className=''; return; }
   const e=S.ev.find(e=>t>=e.t && t<e.t+e.d);
