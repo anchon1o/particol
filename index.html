@@ -115,6 +115,7 @@ main{grid-row:2;grid-column:2;position:relative;overflow:auto;padding:28px 26px 
 .score svg.mus .rh-meh,.score svg.mus .rh-meh *{fill:#E0A030!important;stroke:#E0A030!important}
 .score svg.mus .rh-bad,.score svg.mus .rh-bad *{fill:#D9534F!important;stroke:#D9534F!important}
 .score svg.mus .rh-now,.score svg.mus .rh-now *{fill:#2457A6!important;stroke:#2457A6!important}
+.score svg.mus .rh-early{filter:drop-shadow(-4px 0 0 #8a5cd6)}.score svg.mus .rh-late{filter:drop-shadow(4px 0 0 #8a5cd6)}
 .mus .nc-c path{fill:#E53935!important;stroke:#E53935!important}
 .mus .nc-d path{fill:#FB8C00!important;stroke:#FB8C00!important}
 .mus .nc-e path{fill:#E0B000!important;stroke:#E0B000!important}
@@ -334,7 +335,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 #rhPanel select{flex:1}#rhPanel .hint{margin:8px 0 0}
 #rhNow{text-align:center;font:700 22px 'Bricolage Grotesque',var(--sans);min-height:28px;margin-top:4px}#rhNow small{font-size:12px;color:var(--muted);font-weight:500}
 #rhNow.ok{color:#2e9e68}#rhNow.meh{color:#C98A10}#rhNow.bad{color:#D9534F}
-.rh-res{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:13px;margin-top:6px}.rh-res b{font-size:15px}
+.rh-res{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:13px;margin-top:6px}.rh-res b{font-size:15px}.rh-res .rh-tim{flex-basis:100%;display:flex;gap:4px 8px;justify-content:center;flex-wrap:wrap;font-size:12px}.rh-res .rh-tim small{flex-basis:100%;text-align:center;opacity:.75;font-size:11px}
 #rhSing.rec{background:#C0392B;border-color:#C0392B;color:#fff}
 @media (max-width:640px){ #rhPanel{left:10px;right:10px;width:auto;bottom:130px} }
 #pages .score svg.mus .rh-dim{opacity:.32}
@@ -1244,7 +1245,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.17 · 2026-12-31';
+const APP_VERSION = '1.18 · 2026-12-31';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1539,7 +1540,7 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
           X.post.push(()=>{
             beams.forEach(b=>b.setContext(ctx).draw()); tuplets.forEach(tp=>tp.setContext(ctx).draw());
             notes.forEach((sn,i)=>{ const el=sn.getSVGElement&&sn.getSVGElement(); if(!el) return; if(sn._ph) el.classList.add('ph'); if(oor&&oor[i]) el.classList.add('oor');
-              const nn=meas[i]; if(nn && !isRep){ if(nn.hidden) el.classList.add('hid'); if(nn.omr) el.classList.add('omr'); if(REH && o.interactive){ if(X.p!==REH.p) el.classList.add('rh-dim'); else { const rc=REH.res.get(nn); if(rc!=null) el.classList.add(rehCls(rc)); } } if(nn.color){ el.dataset.own='1'; el.querySelectorAll('*').forEach(e=>{ if(e.getAttribute('fill')!=='none') e.style.setProperty('fill',nn.color,'important'); if(e.getAttribute('stroke')!=='none') e.style.setProperty('stroke',nn.color,'important'); }); } }
+              const nn=meas[i]; if(nn && !isRep){ if(nn.hidden) el.classList.add('hid'); if(nn.omr) el.classList.add('omr'); if(REH && o.interactive){ if(X.p!==REH.p) el.classList.add('rh-dim'); else { const rc=REH.res.get(nn); if(rc!=null) el.classList.add(rehCls(rc)); const rt=REH.tim.get(nn); if(rt && rt.c) el.classList.add(rt.c); } } if(nn.color){ el.dataset.own='1'; el.querySelectorAll('*').forEach(e=>{ if(e.getAttribute('fill')!=='none') e.style.setProperty('fill',nn.color,'important'); if(e.getAttribute('stroke')!=='none') e.style.setProperty('stroke',nn.color,'important'); }); } }
               if(settings.noteColors && sn._pit && meas[i] && !meas[i].rest) el.querySelectorAll('.vf-notehead').forEach((h,j)=>{ if(sn._pit[j]) h.classList.add('nc-'+sn._pit[j].step); }); });
             const kk=X.p+':'+v;
             meas.forEach((n,i)=>{ const sn=notes[i]; if(!sn) return;
@@ -2610,6 +2611,37 @@ function rehLiveStep(evs, nt, fr, t, done){ const out=new Map(), fin=nt.filter(x
   const es=evs.filter(e=>e.ns && e.ns.some(n=>set.has(n)));
   rehEval(es, fr.filter(f=>f.t>=t0-.001 && f.t<t1)).forEach((c,n)=>{ if(set.has(n)) out.set(n,c); });
   return out; }
+/* 1.18: entradas (ritmo). Grupos de ataque da parte: [{n (1.ª nota do evento), t, d, m:[midis do acorde], pm (midis do anterior), pe (fin do anterior)}] */
+function rehGroups(evs){ const G=[], by=new Map();
+  [...evs].sort((a,b)=>a.t-b.t).forEach(e=>{ if(!e.ns || !e.ns.length) return; const n=e.ns[0], k=by.get(n);
+    if(k && Math.abs(k.t-e.t)<.001){ k.m.push(e.midi); k.d=Math.max(k.d, beats(n)*e.d/(e.ns.reduce((u,x)=>u+beats(x),0)||1)); return; }
+    if(k) return;
+    const g={n, t:e.t, d:beats(n)*e.d/(e.ns.reduce((u,x)=>u+beats(x),0)||1), m:[e.midi]}; by.set(n,g); G.push(g); });
+  G.forEach((g,i)=>{ const q=G[i-1]; g.pm=q? q.m : []; g.pe=q? q.t+q.d : -1e9; g.pt=q? q.t : -1e9;
+    g.lo=g.t-Math.min(.3, q? (g.t-q.t)/2 : .3); g.hi=g.t+Math.min(.4, Math.max(.08, g.d*.6)); });
+  return G; }
+const REH_SEMI=1;                                                          /* lectura «na nota»: ±1 semitón (oitava indiferente) */
+const rehDv=(a,b)=>Math.abs(((a-b)%12+18)%12-6);
+/* na nota M e máis preto dela ca da nota anterior Pm (paso de semitón: seguir no mi non é entrar no fa) */
+function rehNear(midi, M, Pm){ if(midi==null) return false; const d=Math.min(...M.map(m=>rehDv(midi,m))); if(d>REH_SEMI) return false;
+  const Q=(Pm||[]).filter(q=>!M.some(m=>rehDv(q,m)<.5)); return !Q.length || d<Math.min(...Q.map(q=>rehDv(midi,q))); }
+/* grupos cuxa xanela de ataque xa pasou (hi ≤ t) e non están en done → Map(nota → {ms: desvío (− adiantada, + atrasada), c: clase ''|'rh-early'|'rh-late'}) */
+function rehLiveTiming(G, fr, t, done){ const out=new Map();
+  G.forEach(g=>{ if(done.has(g.n) || g.hi>t) return; done.add(g.n);
+    let i=0, j=fr.length; while(i<j){ const h=(i+j)>>1; if(fr[h].t<g.lo) i=h+1; else j=h; }     /* primeira lectura ≥ lo */
+    const W=[]; for(let k=i;k<fr.length && fr[k].t<=g.hi;k++) W.push(fr[k]); if(W.length<3) return;
+    const before=i>0? fr[i-1] : null;
+    const same=g.pm.length && g.pm.some(m=>g.m.some(x=>rehDv(m,x)<.5)) && g.pe>g.t-.15;         /* nota repetida ligada á anterior: ataque = volver a ela tras un corte */
+    const nr=f=>rehNear(f.midi, g.m, g.pm);
+    for(let k=0;k+1<W.length;k++){ if(!nr(W[k]) || !nr(W[k+1])) continue;
+      const prevIn = k>0? nr(W[k-1]) : (before? nr(before) : false);
+      if(prevIn && (same || k>0)) continue;
+      const ms=Math.round((W[k].t-g.t)*1000); out.set(g.n, {ms, c:rehTimCls(ms, g.d)}); return; } });
+  return out; }
+function rehTiming(evs, fr){ return rehLiveTiming(rehGroups(evs), fr, Infinity, new Set()); }
+/* clase segundo o desvío (ms) e a duración: tolerancia máis estreita nas notas curtas */
+function rehTimCls(ms, d){ const D=d||1, early=-Math.min(100, Math.max(50, D*300)), late=Math.min(140, Math.max(60, D*400));
+  return ms<early? 'rh-early' : ms>late? 'rh-late' : ''; }
 function rehMix(ev, t0){
   const own=ev.filter(e=>e.p===REH.p);
   if(REH.sing){ REH.sing.ev=own; REH.sing.t0=t0; }
@@ -2620,7 +2652,7 @@ function rehEl(n){ if(!LZ||!REH) return null; const S=LZ.state.seq, pre=REH.p+':
   for(const k in S){ if(!k.startsWith(pre)) continue; const e=S[k].find(z=>z.n===n); if(e && e.sn && e.sn.getSVGElement) return e.sn.getSVGElement(); }
   return null; }
 function rehMark(n, on){ const el=rehEl(n); if(el) el.classList.toggle('rh-now', on); }
-function rehPaint(n){ const el=rehEl(n); if(!el) return; el.classList.remove('rh-ok','rh-meh','rh-bad'); const c=REH.res.get(n); if(c!=null) el.classList.add(rehCls(c)); }
+function rehPaint(n){ const el=rehEl(n); if(!el) return; el.classList.remove('rh-ok','rh-meh','rh-bad','rh-early','rh-late'); const c=REH.res.get(n); if(c!=null) el.classList.add(rehCls(c)); const x=REH.tim.get(n); if(x && x.c) el.classList.add(x.c); }
 /* seguir a reprodución nota a nota na parte propia */
 function rehFollow(ev0, base){ rehNoteTimes(ev0.filter(e=>e.p===REH.p)).forEach(x=>{
   timers.push(setTimeout(()=>rehMark(x.n,true), base+x.t*1000));
@@ -2628,7 +2660,7 @@ function rehFollow(ev0, base){ rehNoteTimes(ev0.filter(e=>e.p===REH.p)).forEach(
 function openRehearse(){
   if(!P) return; if(REH){ closeRehearse(); return; }
   const vp=P.parts.findIndex(x=>/^(sop|alt|ten|bar|bajo|voz)$/.test(x.inst||''));
-  REH={p: sel? sel.p : vp>=0? vp : curPart(), mine:'up', res:new Map(), sing:null};
+  REH={p: sel? sel.p : vp>=0? vp : curPart(), mine:'up', res:new Map(), tim:new Map(), sing:null};
   const p=document.createElement('div'); p.id='rhPanel';
   p.innerHTML=`<div class="mp-h"><b>Ensayo de coro</b><button class="iconbtn" data-r="close" aria-label="Cerrar">✕</button></div>
     <label class="mp-sens">Mi voz <select id="rhPart">${P.parts.map((x,i)=>`<option value="${i}"${i===REH.p?' selected':''}>${escH(x.name||tr('Pentagrama')+' '+(i+1))}</option>`).join('')}</select></label>
@@ -2642,8 +2674,8 @@ function openRehearse(){
     if(k==='up'||k==='mute'){ REH.mine=k; rehUI(); return; }
     if(k==='play'){ if(REH.sing) rehStopSing(); togglePlay(); return; }
     if(k==='sing') return REH.sing? stop() : rehSing();
-    if(k==='clear'){ REH.res=new Map(); rehUI(); render(); } });
-  $('rhPart').onchange=e=>{ REH.p=+e.target.value; REH.res=new Map(); rehUI(); render(); };
+    if(k==='clear'){ REH.res=new Map(); REH.tim=new Map(); rehUI(); render(); } });
+  $('rhPart').onchange=e=>{ REH.p=+e.target.value; REH.res=new Map(); REH.tim=new Map(); rehUI(); render(); };
   rehUI(); render(); refreshTools();
 }
 function closeRehearse(){ if(!REH) return; if(REH.sing){ rehStopSing(); stop(); } REH=null; const p=$('rhPanel'); if(p) p.remove(); render(); refreshTools(); status(); }
@@ -2653,7 +2685,9 @@ function rehUI(){ const p=$('rhPanel'); if(!p||!REH) return;
   const r=$('rhRes'); if(!REH.res.size){ r.innerHTML=''; return; }
   let ok=0, meh=0, bad=0; REH.res.forEach(c=>{ const k=rehCls(c); if(k==='rh-ok') ok++; else if(k==='rh-meh') meh++; else bad++; });
   const tot=ok+meh+bad;
-  r.innerHTML=`<span style="color:#2e9e68">● <b>${ok}</b> ${tr('afinadas')}</span><span style="color:#C98A10">● <b>${meh}</b> ${tr('casi')}</span><span style="color:#D9534F">● <b>${bad}</b> ${tr('desafinadas')}</span>${tot?`<span><b>${Math.round(ok/tot*100)} %</b></span>`:''}${REH.sing?'':`<button class="btn" data-r="clear">${tr('Borrar colores')}</button>`}`;
+  let on=0, ea=0, la=0; REH.tim.forEach(x=>{ if(x.c==='rh-early') ea++; else if(x.c==='rh-late') la++; else on++; });
+  const tim = REH.tim.size? `<span class="rh-tim"><span>⏱ <b>${on}</b> ${tr('a tiempo')}</span><span>◀ <b>${ea}</b> ${tr('adelantadas')}</span><span>▶ <b>${la}</b> ${tr('atrasadas')}</span>${ea+la?`<small>${escH(tr('Sombra violeta a la izquierda: entraste antes; a la derecha: tarde'))}</small>`:''}</span>` : '';
+  r.innerHTML=`<span style="color:#2e9e68">● <b>${ok}</b> ${tr('afinadas')}</span><span style="color:#C98A10">● <b>${meh}</b> ${tr('casi')}</span><span style="color:#D9534F">● <b>${bad}</b> ${tr('desafinadas')}</span>${tot?`<span><b>${Math.round(ok/tot*100)} %</b></span>`:''}${tim}${REH.sing?'':`<button class="btn" data-r="clear">${tr('Borrar colores')}</button>`}`;
 }
 async function rehSing(){
   if(!REH) return; if(playing) stop(); if(mic) stopMic();
@@ -2666,7 +2700,7 @@ async function rehSing(){
   REH.sing=S; rehUI(); $('rhNow').textContent=tr('Calibrando el ruido de la sala…');
   /* ruído da sala: 0,4 s antes de empezar */
   await new Promise(r=>{ let k=0; const t=setInterval(()=>{ an.getFloatTimeDomainData(S.buf); S.noise.push(yinPitch(S.buf,cx.sampleRate).rms); if(++k>=10){ clearInterval(t); r(); } },40); });
-  if(REH && REH.sing===S){ S.thr=Math.max(.006, Math.min(.02, median(S.noise)*3));   /* tope: se xa se canta ao calibrar */ S.timer=setInterval(rehTick,30); REH.res=new Map(); render(); await play(); }
+  if(REH && REH.sing===S){ S.thr=Math.max(.006, Math.min(.02, median(S.noise)*3));   /* tope: se xa se canta ao calibrar */ S.timer=setInterval(rehTick,30); REH.res=new Map(); REH.tim=new Map(); render(); await play(); }
   else { stream.getTracks().forEach(t=>t.stop()); }
 }
 function rehTick(){
@@ -2676,7 +2710,10 @@ function rehTick(){
   const midi= v? 69+12*Math.log2(y.f/440) : null; S.fr.push({t, midi});
   if(!S.nt){ S.nt=rehNoteTimes(S.ev); S.done=new Set(); }
   const R=rehLiveStep(S.ev, S.nt, S.fr, t, S.done);                     /* 1.17: cor de cada nota ao rematala */
-  if(R.size){ R.forEach((c,n)=>{ REH.res.set(n,c); rehPaint(n); }); rehUI(); }
+  if(!S.G){ S.G=rehGroups(S.ev); S.doneT=new Set(); }
+  const T=rehLiveTiming(S.G, S.fr, t, S.doneT);                            /* 1.18: entradas adiantadas/atrasadas */
+  T.forEach((x,n)=>REH.tim.set(n,x));
+  if(R.size || T.size){ R.forEach((c,n)=>REH.res.set(n,c)); new Set([...R.keys(), ...T.keys()]).forEach(rehPaint); rehUI(); }
   const now=$('rhNow'); if(!now) return;
   if(t<0){ now.textContent=tr('Compás de entrada…'); now.className=''; return; }
   const e=S.ev.find(e=>t>=e.t && t<e.t+e.d);
@@ -2689,7 +2726,7 @@ function midiName(k){ const sp=spell(k, keyAt(sel?sel.m:0)); return pname({step:
 function rehStopSing(){ const S=REH&&REH.sing; if(!S) return null; clearInterval(S.timer); S.stream.getTracks().forEach(t=>t.stop()); REH.sing=null; return S; }
 function rehFinish(){
   const S=rehStopSing(); if(!S) return;
-  REH.res=rehEval(S.ev, S.fr); const now=$('rhNow'); if(now){ now.textContent=''; now.className=''; }
+  REH.res=rehEval(S.ev, S.fr); REH.tim=rehTiming(S.ev, S.fr); const now=$('rhNow'); if(now){ now.textContent=''; now.className=''; }
   rehUI(); render();
   if(!REH.res.size) toast('No se ha oído ninguna nota');
 }
@@ -3764,6 +3801,12 @@ afinadas|afinadas|afinades|afinatuta
 casi|case|gairebé|ia
 desafinadas|desafinadas|desafinades|desafinatuta
 Borrar colores|Borrar cores|Esborrar colors|Koloreak ezabatu
+a tiempo|a tempo|a temps|garaiz
+adelantadas|adiantadas|avançades|aurreratuta
+atrasadas|atrasadas|endarrerides|atzeratuta
+antes|antes|abans|lehenago
+tarde|tarde|tard|berandu
+Sombra violeta a la izquierda: entraste antes; a la derecha: tarde|Sombra violeta á esquerda: entraches antes; á dereita: tarde|Ombra violeta a l'esquerra: has entrat abans; a la dreta: tard|Itzal morea ezkerrean: lehenago sartu zara; eskuinean: berandu
 Canta|Canta|Canta|Abestu
 Mejor con auriculares: el micrófono solo debe oír tu voz. Empieza en el compás seleccionado.|Mellor con auriculares: o micrófono só debe oír a túa voz. Empeza no compás seleccionado.|Millor amb auriculars: el micròfon només ha de sentir la teva veu. Comença al compàs seleccionat.|Hobe entzungailuekin: mikrofonoak zure ahotsa bakarrik entzun behar du. Hautatutako konpasean hasten da.
 `;
@@ -3984,7 +4027,7 @@ function setTheme(t){ document.documentElement.dataset.theme=t; document.querySe
 function status(){ if(!P) return; let t; const n=selNote();
   if(range) t=`<b>${tr('Selección')}</b> · c. ${range.m0+1}–${range.m1+1} · ${range.p1-range.p0+1} ${tr('pentagrama(s)')}`;
   else if(n){ const part=P.parts[sel.p], a=n.rest?[]:altsFor(sel.p,sel.v,sel.m)[sel.n];
-    t=`<b>c. ${sel.m+1}</b> · ${part.name||tr('Pentagrama')+' '+(sel.p+1)}${extraVoices(part)||sel.v?' · '+tr('voz')+' '+(sel.v+1):''} · <b>${n.rest?tr('silencio'):pitchesOf(n).map((q,j)=>pname(q,a[j])).join(' ')}</b> · ${tr(DUR_NAMES[n.dur])}${n.dots?' '+tr('con puntillo'):''}${n.tup?' '+tr('(tresillo)'):''}${REH&&REH.res.has(n)?` · 🎤 ${REH.res.get(n)>0?'+':''}${REH.res.get(n)} cents`:''}`; }
+    t=`<b>c. ${sel.m+1}</b> · ${part.name||tr('Pentagrama')+' '+(sel.p+1)}${extraVoices(part)||sel.v?' · '+tr('voz')+' '+(sel.v+1):''} · <b>${n.rest?tr('silencio'):pitchesOf(n).map((q,j)=>pname(q,a[j])).join(' ')}</b> · ${tr(DUR_NAMES[n.dur])}${n.dots?' '+tr('con puntillo'):''}${n.tup?' '+tr('(tresillo)'):''}${REH&&REH.res.has(n)?` · 🎤 ${REH.res.get(n)>0?'+':''}${REH.res.get(n)} cents`:''}${REH&&REH.tim.has(n)?` · ⏱ ${REH.tim.get(n).ms>0?'+':''}${REH.tim.get(n).ms} ms${REH.tim.get(n).c?' ('+tr(REH.tim.get(n).c==='rh-early'?'antes':'tarde')+')':''}`:''}`; }
   else { const k=KEYS.find(x=>x[0]===P.keySig); t=`${nM()} ${tr('compases')} · ${tsTxt(P.timeSig)} · ${k?k[1]:P.keySig} · ${tr('voz')} ${tool.voice+1}${tool.chord?' · <b>'+tr('modo acorde')+'</b>':''}`; }
   $('status').innerHTML=t; $('mstatus').innerHTML=t; }
 

@@ -146,8 +146,10 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 
 - 1.17: seguir nota a nota (`rehFollow`: temporizadores en `timers` con `rehNoteTimes` da parte propia → clase `.rh-now`, azul; `stop` quítaa) e cores en directo (`rehTick` → `rehLiveStep(evs, nt, fr, t, done)`, pura: avalía só as notas rematadas e dá o mesmo que `rehEval` ao final; `rehPaint` pinta o elemento SVG atopado en `LZ.state.seq` sen redebuxar). Ao empezar a cantar bórranse as cores anteriores.
 
+- 1.18 entradas: `rehGroups(evs)` (un grupo por ataque: 1.ª nota de cada evento, acordes xuntos; xanela lo = t − min(0,3 s; ½ do oco co anterior), hi = t + min(0,4; max(0,08; 0,6·d))); `rehLiveTiming(G, fr, t, done)` (pura) avalía os grupos con hi ≤ t: ataque = 1.ª de dúas lecturas seguidas «na nota» (±1 semitón, oitava indiferente, e máis preto dela ca da anterior: o paso de semitón legato non conta); nota repetida ligada á anterior → só vale volver a ela tras un corte; se xa estaba nela antes da xanela → adiantada. `REH.tim` Map(nota → {ms, c}); `rehTimCls`: adiantada se < −min(100, max(50, 300·d)) ms, atrasada se > min(140, max(60, 400·d)) ms. Debuxo: `.rh-early`/`.rh-late` = drop-shadow violeta á esquerda/dereita (compatible coa cor da afinación).
+
 ## Probas
 - Os CDN poden estar bloqueados no contorno de probas: instalar as mesmas versións con npm e servilas con `page.route`; servir a app por http (non file://) e lanzar node con `LANG=C.UTF-8` (sen iso as descargas con acentos chámanse «download»).
 
-## Estado (1.17)
-Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime), ensaio de coro con avaliación da afinación.
+## Estado (1.18)
+Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime), ensaio de coro con avaliación da afinación e das entradas.
