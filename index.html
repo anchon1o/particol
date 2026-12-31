@@ -342,6 +342,15 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 .cm-new{display:flex;flex-direction:column;gap:6px}.cm-new textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;background:var(--rail);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 .score .ov .cm-mark{pointer-events:auto;cursor:pointer}
 @media (max-width:640px){ #cmPanel{left:10px;right:10px;width:auto;bottom:130px;max-height:55vh} }
+#taskBar{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 20px);background:var(--rail-2);border:1px solid var(--line);border-left:4px solid #E0A100;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:4px 6px 4px 8px;z-index:39}
+#taskBar.st-sent{border-left-color:#3b82f6}#taskBar.st-back{border-left-color:#2e9e68}
+#taskBar .tk-main{background:none;border:0;color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center;gap:4px;min-width:0;min-height:36px;white-space:nowrap}
+#taskBar .tk-name{overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+#taskBar .btn{min-height:36px;white-space:nowrap}
+.tk-txt{white-space:pre-wrap;word-break:break-word}
+#tkN,#tkF{width:100%;box-sizing:border-box;resize:vertical;font:inherit;background:var(--rail);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.tk-row.st-sent{border-left:4px solid #3b82f6}.tk-row.st-back{border-left:4px solid #2e9e68}.tk-row.st-doing{border-left:4px solid #E0A100}
+@media (max-width:640px){ #taskBar{bottom:126px} }
 #rhPanel{position:fixed;right:16px;bottom:64px;width:290px;background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 14px 14px;z-index:40}
 #rhPanel select{flex:1}#rhPanel .hint{margin:8px 0 0}
 #rhNow{text-align:center;font:700 22px 'Bricolage Grotesque',var(--sans);min-height:28px;margin-top:4px}#rhNow small{font-size:12px;color:var(--muted);font-weight:500}
@@ -491,6 +500,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9h8M8 12h8M8 15h8"/><circle cx="10.5" cy="15" r="1.3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
   <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><path d="M8 4h8v3H8z"/><path d="M6 5.5H5v15h14v-15h-1"/><path d="M8.5 13l2.5 2.5 4.5-5"/></symbol>
   <symbol id="i-choir" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M10.5 20a5.5 5.5 0 0 1 11 0"/></symbol>
   <symbol id="i-ear" viewBox="0 0 24 24"><path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3.5 3.5 0 0 1-6.6 1.6"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"/></symbol>
 </svg>
@@ -889,7 +899,7 @@ function keepSound(p, v, m, fn, changed){
 }
 
 function download(name, data, type){ const b=data instanceof Blob? data : new Blob([data],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.rel='noopener'; a.style.display='none'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); }
-function snapshot(){ if(typeof cloudReadOnly==='function' && cloudReadOnly()){ toast('Partitura de solo lectura'); throw new Error('solo lectura'); }
+function snapshot(){ if(typeof cloudReadOnly==='function' && cloudReadOnly()){ toast(typeof taskLocked==='function'&&taskLocked()?'Ya la entregaste: retira la entrega para cambiarla':'Partitura de solo lectura'); throw new Error('solo lectura'); }
   history.push(JSON.stringify(P)); future=[]; if(history.length>100) history.shift(); }
 function undo(){ if(!history.length) return; future.push(JSON.stringify(P)); P=JSON.parse(history.pop()); sel=null; range=null; render(); toast('Deshecho'); }
 function redo(){ if(!future.length) return; history.push(JSON.stringify(P)); P=JSON.parse(future.pop()); sel=null; range=null; render(); toast('Rehecho'); }
@@ -1257,7 +1267,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.19 · 2026-12-31';
+const APP_VERSION = '1.20 · 2026-12-31';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -2898,8 +2908,9 @@ function initCloud(){
   SB.auth.getSession().then(({data})=>{ ME = data.session? data.session.user : null; cloudBadge(); if(cagVolta) cagLib().then(C=>C.volta('particol', async r=>{ let e=1; if(r&&r.access_token) e=(await SB.auth.setSession({access_token:r.access_token, refresh_token:r.refresh_token})).error; if(e) toast('No hemos podido entrar con Cagando. Prueba otra vez'); else toast('Has entrado como '+r.usuario); })).catch(()=>toast('Sin conexión con Cagando. Prueba más tarde')); else afterLogin(); });
 }
 async function afterLogin(){
-  const q=new URLSearchParams(location.search), join=q.get('join'), sid=q.get('s');
-  if(!ME){ if(join||sid) setTimeout(()=>{ toast('Entra con tu correo para abrir la partitura compartida'); openCloudDlg(); },600); return; }
+  const q=new URLSearchParams(location.search), join=q.get('join'), sid=q.get('s'), task=q.get('task');
+  if(!ME){ if(join||sid||task) setTimeout(()=>{ toast('Entra con tu correo para abrir la partitura compartida'); openCloudDlg(); },600); return; }
+  if(task) return joinTask(task);
   if(join){ const {data,error}=await SB.rpc('pc_join',{tok:join}); if(error){ toast('Enlace: '+error.message); return; } return openCloud(data); }
   if(sid && CLOUD.id!==sid) return openCloud(sid);
 }
@@ -2914,16 +2925,18 @@ async function openCloud(id){
   else { const r=await SB.from('pc_members').select('role').eq('score_id',id).eq('user_id',ME.id).maybeSingle(); if(r.data) role=r.data.role; }
   leaveChannel(); CLOUD.id=id; CLOUD.role=role; CLOUD.loading=true; CLOUD.applying=true;
   try{ loadProject(data.data, (role==='viewer'?'Solo lectura · ':'')+'Abierta desde la nube'); } finally { CLOUD.applying=false; CLOUD.loading=false; }
-  CLOUD.base=hashes(); joinChannel(); setUrl(id); cloudBadge('ok'); closeDlg(); loadComments();
+  CLOUD.base=hashes(); joinChannel(); setUrl(id); cloudBadge('ok'); closeDlg(); loadComments(); await loadTask();
 }
 async function uploadCurrent(){
   if(!P) return; const body=JSON.stringify(P); if(body.length>MAX_BYTES){ toast('La partitura es demasiado grande para la nube'); return; }
-  const {data,error}=await SB.from('pc_scores').insert({title:P.title||'Sin título', data:P}).select('id').single();
-  if(error){ toast('No se pudo subir: '+error.message); return; } toast('Partitura en la nube'); openCloud(data.id);
+  /* 1.20: o id xérase aquí e insértase sen «returning»: a política de lectura (pc_role) non ve a fila nova no mesmo comando e o insert…select fallaba por RLS */
+  const id=(crypto.randomUUID? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+  const {error}=await SB.from('pc_scores').insert({id, title:P.title||'Sin título', data:P});
+  if(error){ toast('No se pudo subir: '+error.message); return; } toast('Partitura en la nube'); openCloud(id);
 }
-function leaveCloud(){ if(!CLOUD.id) return; leaveChannel(); CLOUD.id=null; CLOUD.role=null; CLOUD.base=null; setUrl(null); cloudBadge(); drawPeers(); CM.list=[]; cmUI(); refreshTools(); }
+function leaveCloud(){ if(!CLOUD.id) return; leaveChannel(); CLOUD.id=null; CLOUD.role=null; CLOUD.base=null; setUrl(null); cloudBadge(); drawPeers(); CM.list=[]; cmUI(); TASK.sub=null; TASK.teach=null; taskUI(); refreshTools(); }
 function leaveChannel(){ if(CLOUD.chan && SB){ try{ SB.removeChannel(CLOUD.chan); }catch(e){} } CLOUD.chan=null; CLOUD.peers={}; }
-const cloudReadOnly = () => !!(CLOUD.id && CLOUD.role==='viewer');
+const cloudReadOnly = () => !!(CLOUD.id && (CLOUD.role==='viewer' || (typeof taskLocked==='function' && taskLocked())));
 
 /* ---------- cambios: detectar por compás, enviar y guardar ---------- */
 function hashes(){
@@ -2967,6 +2980,7 @@ function joinChannel(){
   const ch=SB.channel('pc:'+CLOUD.id, {config:{broadcast:{self:false}, presence:{key:CLOUD.me}}});
   ch.on('broadcast', {event:'ed'}, ({payload})=>onRemote(payload));
   ch.on('broadcast', {event:'cm'}, ()=>loadComments());
+  ch.on('broadcast', {event:'tk'}, ()=>loadTask());
   ch.on('presence', {event:'sync'}, ()=>{ CLOUD.peers=ch.presenceState(); drawPeers(); cloudBadge(); });
   ch.subscribe(st=>{ if(st==='SUBSCRIBED') trackMe(); });
   CLOUD.chan=ch;
@@ -2996,8 +3010,8 @@ async function openCloudDlg(){
       b=>{ const em=b.querySelector('#cMail').value.trim(); if(!/\S+@\S+\.\S+/.test(em)){ toast('Escribe un correo válido'); return false; }
         SB.auth.signInWithOtp({email:em, options:{emailRedirectTo: location.href}}).then(({error})=>toast(error? 'Error: '+error.message : 'Mira tu correo y abre el enlace para entrar')); }, 'Enviar enlace'); return; }
   const {data:list, error}=await SB.from('pc_scores').select('id,title,updated_at,owner').order('updated_at',{ascending:false}).limit(300);
-  const cur = CLOUD.id ? `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">${cloudReadOnly()?'Solo lectura':CLOUD.role==='owner'?'Es tuya':'Puedes editarla'} · ${peerList().length} persona(s) más conectada(s)</span>
-      <div class="pair">${CLOUD.role==='owner'?'<button class="btn primary" data-c="share">Compartir…</button>':''}${cloudReadOnly()?'':'<button class="btn" data-c="ver">Guardar versión en la nube</button>'}<button class="btn" data-c="vers">Versiones…</button><button class="btn" data-c="cmts">Comentarios…</button><button class="btn" data-c="leave">Trabajar sin nube</button></div></div>`
+  const cur = CLOUD.id ? `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">${taskLocked()?'Entregada':cloudReadOnly()?'Solo lectura':CLOUD.role==='owner'?'Es tuya':'Puedes editarla'} · ${peerList().length} persona(s) más conectada(s)</span>
+      <div class="pair">${CLOUD.role==='owner'?'<button class="btn primary" data-c="share">Compartir…</button>':''}${cloudReadOnly()?'':'<button class="btn" data-c="ver">Guardar versión en la nube</button>'}<button class="btn" data-c="vers">Versiones…</button><button class="btn" data-c="cmts">Comentarios…</button>${CLOUD.role==='owner'&&!TASK.sub||TASK.sub&&!(ME&&TASK.sub.student===ME.id)?'<button class="btn" data-c="task">Tarea para la clase…</button>':''}<button class="btn" data-c="leave">Trabajar sin nube</button></div></div>`
     : `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">Ahora mismo solo está en este equipo.</span><div class="pair"><button class="btn primary" data-c="up">Subir a la nube</button></div></div>`;
   const rows=(list||[]).map(s=>`<div class="verrow" data-id="${s.id}"><div class="vinfo"><b>${escH(s.title)}</b><span class="hint">${s.owner===ME.id?'tuya':'compartida contigo'} · ${new Date(s.updated_at).toLocaleString()}</span></div>
       <button class="btn" data-c="open">Abrir</button>${s.owner===ME.id?'<button class="iconbtn" data-c="del" title="Borrar de la nube"><svg class="ic"><use href="#i-trash"/></svg></button>':''}</div>`).join('');
@@ -3007,7 +3021,7 @@ async function openCloudDlg(){
     if(c==='open') openCloud(id);
     if(c==='up'){ closeDlg(); uploadCurrent(); }
     if(c==='del'){ if(!confirm('¿Borrar esta partitura de la nube para todas las personas?')) return; const {error}=await SB.from('pc_scores').delete().eq('id',id); if(error) toast(error.message); else { if(CLOUD.id===id) leaveCloud(); openCloudDlg(); } }
-    if(c==='cmts'){ closeDlg(); if(!$('cmPanel')) openComments(); } if(c==='share') shareDlg(); if(c==='ver') cloudVersion(); if(c==='vers') cloudVersions();
+    if(c==='cmts'){ closeDlg(); if(!$('cmPanel')) openComments(); } if(c==='share') shareDlg(); if(c==='task') taskDlg(); if(c==='ver') cloudVersion(); if(c==='vers') cloudVersions();
     if(c==='leave'){ leaveCloud(); closeDlg(); toast('Sigues con la partitura en este equipo, sin nube'); }
     if(c==='out'){ leaveCloud(); await SB.auth.signOut(); ME=null; closeDlg(); cloudBadge(); toast('Sesión cerrada'); } });
 }
@@ -3108,11 +3122,159 @@ function cmUI(){ const box=$('cmBody'); if(!box || !P) return;
       : `<p class="hint">Toca un compás de la partitura para comentarlo.</p>`}</div>`;
   const ta=$('cmText'); if(ta && keep) ta.value=keep;
 }
+/* ---------- 1.20: modo aula (táboas pc_tasks e pc_subs; só na nube) ----------
+   A profesora converte unha partitura súa en tarefa (ligazón ?task=token). Cada alumno que a abre
+   recibe a súa copia (dono el, profesora como editora) e unha fila co estado: doing → sent → back.
+   Ao entregar, a copia queda só para ler ata que a retire ou lla devolvan. Corrección: comentarios
+   nos compases (1.19) + comentario xeral e nota na fila. */
+var TASK={sub:null, teach:null};
+function taskLocked(){ return !!(TASK && TASK.sub && ME && TASK.sub.student===ME.id && TASK.sub.status==='sent'); }
+const TK_ST={doing:['✏️','Haciéndola'], sent:['📥','Entregada'], back:['✅','Devuelta']};
+async function loadTask(){
+  TASK.sub=null; TASK.teach=null;
+  if(CLOUD.id && SB && ME){
+    const id=CLOUD.id;
+    const r=await SB.from('pc_subs').select('id,task_id,copy_id,student,student_name,status,sent_at,feedback,grade,pc_tasks(title,note,teacher)').eq('copy_id',id).maybeSingle();
+    if(CLOUD.id!==id) return; if(!r.error && r.data) TASK.sub=r.data;
+    if(!TASK.sub && CLOUD.role==='owner'){ const t=await SB.from('pc_tasks').select('id,token,title,note,open').eq('score_id',id).maybeSingle(); if(CLOUD.id!==id) return; if(!t.error && t.data) TASK.teach=t.data; }
+  }
+  taskUI(); cloudBadge();
+}
+function taskNotify(){ if(CLOUD.chan) CLOUD.chan.send({type:'broadcast', event:'tk', payload:{from:CLOUD.me}}); }
+/* pílula enriba da partitura: tarefa, estado e a acción principal */
+function taskUI(){
+  let bar=$('taskBar'); const s=TASK.sub, t=TASK.teach;
+  if(!CLOUD.id || (!s && !t)){ if(bar) bar.remove(); return; }
+  if(!bar){ bar=document.createElement('div'); bar.id='taskBar'; document.body.appendChild(bar);
+    bar.addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b) return; const k=b.dataset.tk;
+      if(k==='send') taskSend(true); if(k==='unsend') taskSend(false); if(k==='info') taskInfo(); if(k==='fix') taskFixDlg(); if(k==='list') taskDlg(); }); }
+  const mine = s && ME && s.student===ME.id, st=s? TK_ST[s.status]||TK_ST.doing : null;
+  const name = s? (s.pc_tasks&&s.pc_tasks.title)||'' : t.title;
+  bar.className = s? 'st-'+s.status : '';
+  bar.innerHTML = s
+    ? `<button class="tk-main" data-tk="${mine?'info':'fix'}" title="Tarea"><span aria-hidden="true">📝</span> <span class="tk-name">${escH(mine?name:s.student_name||'?')}</span> <span class="tk-st" aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.grade?` <b class="tk-name">${escH(s.grade)}</b>`:''}</button>`
+      + (mine ? (s.status==='sent' ? `<button class="btn" data-tk="unsend">Retirar entrega</button>` : `<button class="btn primary" data-tk="send">Entregar</button>`)
+              : `<button class="btn primary" data-tk="fix">Corregir</button>`)
+    : `<button class="tk-main" data-tk="list" title="Tarea para la clase"><span aria-hidden="true">📝</span> <span class="tk-name">${escH(name)}</span></button><button class="btn" data-tk="list">Entregas</button>`;
+}
+async function taskSend(on){
+  const s=TASK.sub; if(!s) return;
+  if(on){ if(!confirm('¿Entregar la tarea? Mientras esté entregada no podrás cambiarla.')) return; clearTimeout(CLOUD.t2); await persist(); }
+  const {error}=await SB.rpc('pc_task_send',{cid:CLOUD.id, send:on}); if(error){ toast(error.message); return; }
+  await loadTask(); taskNotify(); toast(on?'Tarea entregada':'Entrega retirada: ya puedes cambiarla');
+}
+/* alumno: enunciado, estado, comentario e nota */
+function taskInfo(){ const s=TASK.sub; if(!s) return; const t=s.pc_tasks||{}, st=TK_ST[s.status]||TK_ST.doing;
+  dlg('Tarea', `<p class="vinfo"><b>${escH(t.title||'')}</b></p>${t.note?`<p class="hint tk-txt">${escH(t.note)}</p>`:''}
+    <div class="ins-sec"><b>Estado</b><span class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span></span></div>
+    ${s.status==='back'||s.feedback||s.grade?`<div class="ins-sec"><b>Corrección</b>${s.grade?`<div class="frow"><label>Nota</label><b class="tk-txt">${escH(s.grade)}</b></div>`:''}${s.feedback?`<p class="tk-txt">${escH(s.feedback)}</p>`:''}<span class="hint">Mira también los comentarios en los compases (bocadillos naranjas).</span></div>`:''}
+    <p class="hint">${s.status==='sent'?'Entregada: mientras esté entregada no podrás cambiarla.':'Cuando termines, pulsa «Entregar».'}</p>`, null);
+}
+/* profesora: comentario xeral, nota e devolver */
+function taskFixDlg(){ const s=TASK.sub; if(!s) return; const st=TK_ST[s.status]||TK_ST.doing;
+  const box=dlg('Corregir', `<p class="vinfo"><b>${escH(s.student_name||'?')}</b></p><p class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.sent_at?' · <span class="tk-txt">'+new Date(s.sent_at).toLocaleString()+'</span>':''}</p>
+    <p class="hint">Puedes corregir sobre la partitura (es una copia del alumno) y dejar comentarios en los compases.</p>
+    <div class="frow"><label>Nota</label><input type="text" id="tkG" maxlength="20" style="width:90px" value="${escH(s.grade||'')}"></div>
+    <div class="frow"><label>Comentario</label><textarea id="tkF" rows="4" maxlength="2000" style="width:100%">${escH(s.feedback||'')}</textarea></div>
+    <div class="pair"><button class="btn" data-a="save">Guardar sin devolver</button><button class="btn" data-a="list">Entregas</button></div>`,
+    b=>{ taskFix(b,'back'); return false; }, 'Devolver corregida');
+  box.addEventListener('click', e=>{ const a=e.target.closest('[data-a]'); if(!a) return; if(a.dataset.a==='save') taskFix(box,null); if(a.dataset.a==='list') taskDlg(); });
+}
+async function taskFix(box, status){ const s=TASK.sub; if(!s) return;
+  const patch={grade:box.querySelector('#tkG').value.trim().slice(0,20)||null, feedback:box.querySelector('#tkF').value.trim().slice(0,2000)||null, updated_at:new Date().toISOString()};
+  if(status) patch.status=status;
+  clearTimeout(CLOUD.t2); await persist();
+  const {error}=await SB.from('pc_subs').update(patch).eq('id',s.id); if(error){ toast(error.message); return; }
+  closeDlg(); await loadTask(); taskNotify(); toast(status?'Tarea devuelta al alumno':'Corrección guardada');
+}
+/* profesora: crear a tarefa desde a partitura orixinal ou ver as entregas */
+async function taskDlg(){
+  if(!CLOUD.id || !SB) return;
+  if(TASK.sub && TASK.sub.task_id){ // desde unha copia: lista da súa tarefa
+    const t=await SB.from('pc_tasks').select('id,token,title,note,open,score_id').eq('id',TASK.sub.task_id).maybeSingle(); if(t.data) return taskListDlg(t.data); }
+  if(!TASK.teach){
+    if(CLOUD.role!=='owner'){ toast('Solo la dueña de la partitura puede crear una tarea'); return; }
+    dlg('Tarea para la clase', `<p class="hint">Cada alumno que abra el enlace (después de entrar) recibe su propia copia de esta partitura para hacer la tarea y entregarla. Tú ves las entregas, las corriges y se las devuelves.</p>
+      <div class="frow"><label>Título</label><input type="text" id="tkT" maxlength="200" value="${escH(P.title||'')}"></div>
+      <div class="frow"><label>Instrucciones</label><textarea id="tkN" rows="3" maxlength="1000" style="width:100%" placeholder="Completa los compases 5–8…"></textarea></div>`,
+      b=>{ const title=b.querySelector('#tkT').value.trim().slice(0,200)||P.title||'Tarea', note=b.querySelector('#tkN').value.trim().slice(0,1000)||null;
+        SB.from('pc_tasks').insert({score_id:CLOUD.id, title, note}).select('id,token,title,note,open').single().then(async ({data,error})=>{
+          if(error){ toast(error.message); return; } TASK.teach=data; taskUI(); await taskCopyLink(data); taskListDlg(data); }); }, 'Crear tarea');
+    return;
+  }
+  taskListDlg(TASK.teach);
+}
+async function taskCopyLink(t){ const url=location.origin+location.pathname+'?task='+t.token;
+  try{ await navigator.clipboard.writeText(url); toast('Enlace de la tarea copiado: envíalo a la clase'); }catch(e){ prompt('Copia este enlace:', url); } }
+async function taskListDlg(t){
+  const {data,error}=await SB.from('pc_subs').select('id,copy_id,student_name,status,sent_at,grade,updated_at').eq('task_id',t.id).order('student_name');
+  const L=data||[], cnt=k=>L.filter(x=>x.status===k).length;
+  const rows=L.map(x=>{ const st=TK_ST[x.status]||TK_ST.doing; return `<div class="verrow tk-row st-${x.status}" data-id="${x.copy_id}"><div class="vinfo"><b>${escH(x.student_name||'?')}</b><span class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${x.sent_at?' · <span class="tk-txt">'+new Date(x.sent_at).toLocaleDateString()+'</span>':''}${x.grade?' · <b class="tk-txt">'+escH(x.grade)+'</b>':''}</span></div><button class="btn" data-a="open">Abrir</button></div>`; }).join('');
+  const own = TASK.teach && TASK.teach.id===t.id;
+  const box=dlg('Tarea para la clase', `<p class="vinfo"><b>${escH(t.title)}</b></p>${t.note?`<p class="hint tk-txt">${escH(t.note)}</p>`:''}
+    <div class="pair"><button class="btn primary" data-a="link">Copiar enlace de la tarea</button>${own?'':'<button class="btn" data-a="orig">Abrir el original</button>'}</div>
+    <label class="chk" style="margin:10px 0"><input type="checkbox" id="tkO" ${t.open?'checked':''}> <span>Abierta: pueden unirse alumnos nuevos</span></label>
+    <div class="ins-sec"><b>Entregas</b><span class="hint tk-sum"><span aria-hidden="true">✏️</span> ${cnt('doing')} · <span aria-hidden="true">📥</span> ${cnt('sent')} · <span aria-hidden="true">✅</span> ${cnt('back')}</span>
+      ${error?`<span class="hint">${escH(error.message)}</span>`:rows||'<span class="hint">Aún no ha entrado nadie con el enlace.</span>'}</div>`, null);
+  box.addEventListener('click', async e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const k=a.dataset.a;
+    if(k==='link') taskCopyLink(t);
+    if(k==='open') openCloud(a.closest('[data-id]').dataset.id);
+    if(k==='orig') openCloud(t.score_id); });
+  box.querySelector('#tkO').onchange=async e=>{ const open=e.target.checked; const {error}=await SB.from('pc_tasks').update({open}).eq('id',t.id); if(error){ toast(error.message); e.target.checked=!open; return; } t.open=open; if(own) TASK.teach.open=open; };
+}
+async function joinTask(tok){
+  const def=cagNome(ME&&ME.email||'').split('@')[0];
+  const nm=prompt('Tu nombre (lo verá tu profesor/a):', localStorage.getItem('particol.alumno')||def); if(nm===null) return;
+  try{ localStorage.setItem('particol.alumno', nm.trim()); }catch(e){}
+  const {data,error}=await SB.rpc('pc_task_join',{tok, nm:nm.trim().slice(0,80)}); if(error){ toast(error.message); return; }
+  await openCloud(data); if(TASK.sub && TASK.sub.status==='doing') taskInfo();
+}
 /* ---------- idiomas: galego (por defecto), castellano, català, euskara ----------
    Los textos del código están en castellano; aquí se traducen. El contenido de las partituras
    (títulos, letra, nombres escritos por la persona) nunca se traduce. */
 const LANGS = {gl:'Galego', es:'Castellano', ca:'Català', eu:'Euskara'};
 const I18N_SRC = `
+Tarea|Tarefa|Tasca|Zeregina
+Haciéndola|Facéndoa|Fent-la|Egiten
+Entregada|Entregada|Lliurada|Entregatua
+Devuelta|Devolta|Retornada|Itzulia
+Entregar|Entregar|Lliurar|Entregatu
+Retirar entrega|Retirar a entrega|Retirar el lliurament|Kendu entrega
+Corregir|Corrixir|Corregir|Zuzendu
+Tarea para la clase|Tarefa para a clase|Tasca per a la classe|Ikasgelarako zeregina
+Tarea para la clase…|Tarefa para a clase…|Tasca per a la classe…|Ikasgelarako zeregina…
+Entregas|Entregas|Lliuraments|Entregak
+¿Entregar la tarea? Mientras esté entregada no podrás cambiarla.|Entregar a tarefa? Mentres estea entregada non poderás cambiala.|Vols lliurar la tasca? Mentre estigui lliurada no la podràs canviar.|Zeregina entregatu? Entregatuta dagoen bitartean ezin izango duzu aldatu.
+Tarea entregada|Tarefa entregada|Tasca lliurada|Zeregina entregatuta
+Entrega retirada: ya puedes cambiarla|Entrega retirada: xa podes cambiala|Lliurament retirat: ja la pots canviar|Entrega kenduta: orain alda dezakezu
+Estado|Estado|Estat|Egoera
+Corrección|Corrección|Correcció|Zuzenketa
+Mira también los comentarios en los compases (bocadillos naranjas).|Mira tamén os comentarios nos compases (bocadillos laranxas).|Mira també els comentaris als compassos (bafarades taronges).|Begiratu konpasetako iruzkinak ere (bunbuilo laranjak).
+Entregada: mientras esté entregada no podrás cambiarla.|Entregada: mentres estea entregada non poderás cambiala.|Lliurada: mentre estigui lliurada no la podràs canviar.|Entregatuta: entregatuta dagoen bitartean ezin duzu aldatu.
+Cuando termines, pulsa «Entregar».|Cando remates, preme «Entregar».|Quan acabis, prem «Lliurar».|Amaitzen duzunean, sakatu «Entregatu».
+Puedes corregir sobre la partitura (es una copia del alumno) y dejar comentarios en los compases.|Podes corrixir sobre a partitura (é unha copia do alumno) e deixar comentarios nos compases.|Pots corregir sobre la partitura (és una còpia de l'alumne) i deixar comentaris als compassos.|Partituran bertan zuzen dezakezu (ikaslearen kopia da) eta konpasetan iruzkinak utzi.
+Comentario|Comentario|Comentari|Iruzkina
+Guardar sin devolver|Gardar sen devolver|Desar sense retornar|Gorde itzuli gabe
+Devolver corregida|Devolver corrixida|Retornar corregida|Zuzenduta itzuli
+Tarea devuelta al alumno|Tarefa devolta ao alumno|Tasca retornada a l'alumne|Zeregina ikasleari itzulita
+Corrección guardada|Corrección gardada|Correcció desada|Zuzenketa gordeta
+Solo la dueña de la partitura puede crear una tarea|Só a dona da partitura pode crear unha tarefa|Només la propietària de la partitura pot crear una tasca|Partituraren jabeak bakarrik sor dezake zeregin bat
+Cada alumno que abra el enlace (después de entrar) recibe su propia copia de esta partitura para hacer la tarea y entregarla. Tú ves las entregas, las corriges y se las devuelves.|Cada alumno que abra a ligazón (despois de entrar) recibe a súa propia copia desta partitura para facer a tarefa e entregala. Ti ves as entregas, corríxelas e devólvesllas.|Cada alumne que obri l'enllaç (després d'entrar) rep la seva pròpia còpia d'aquesta partitura per fer la tasca i lliurar-la. Tu veus els lliuraments, els corregeixes i els hi retornes.|Esteka irekitzen duen ikasle bakoitzak (sartu ondoren) partitura honen kopia propioa jasotzen du zeregina egin eta entregatzeko. Zuk entregak ikusi, zuzendu eta itzultzen dizkiezu.
+Instrucciones|Instrucións|Instruccions|Jarraibideak
+Completa los compases 5–8…|Completa os compases 5–8…|Completa els compassos 5–8…|Osatu 5–8 konpasak…
+Crear tarea|Crear tarefa|Crear tasca|Sortu zeregina
+Enlace de la tarea copiado: envíalo a la clase|Ligazón da tarefa copiada: envíaa á clase|Enllaç de la tasca copiat: envia'l a la classe|Zereginaren esteka kopiatuta: bidali ikasgelari
+Copiar enlace de la tarea|Copiar a ligazón da tarefa|Copiar l'enllaç de la tasca|Kopiatu zereginaren esteka
+Abrir el original|Abrir o orixinal|Obrir l'original|Ireki jatorrizkoa
+Abierta: pueden unirse alumnos nuevos|Aberta: poden unirse alumnos novos|Oberta: s'hi poden afegir alumnes nous|Irekita: ikasle berriak sar daitezke
+Aún no ha entrado nadie con el enlace.|Aínda non entrou ninguén coa ligazón.|Encara no hi ha entrat ningú amb l'enllaç.|Oraindik ez da inor sartu estekarekin.
+Tu nombre (lo verá tu profesor/a):|O teu nome (verao o teu profesor/a):|El teu nom (el veurà el teu professor/a):|Zure izena (irakasleak ikusiko du):
+Ya la entregaste: retira la entrega para cambiarla|Xa a entregaches: retira a entrega para cambiala|Ja l'has lliurada: retira el lliurament per canviar-la|Entregatu duzu jada: kendu entrega aldatzeko
+Esta tarea ya está cerrada|Esta tarefa xa está pechada|Aquesta tasca ja està tancada|Zeregin hau itxita dago jada
+Enlace de tarea no válido|Ligazón de tarefa non válida|Enllaç de tasca no vàlid|Zeregin-esteka baliogabea
+No es una tarea tuya|Non é unha tarefa túa|No és una tasca teva|Ez da zure zeregina
+Has llegado al máximo de 100 tareas|Chegaches ao máximo de 100 tarefas|Has arribat al màxim de 100 tasques|100 zereginen gehienezkora iritsi zara
+Modo aula: tareas con copia por alumno, entrega y corrección (nube)|Modo aula: tarefas con copia por alumno, entrega e corrección (nube)|Mode aula: tasques amb còpia per alumne, lliurament i correcció (núvol)|Ikasgela modua: ikasle bakoitzeko kopia, entrega eta zuzenketa (hodeia)
 Comentarios|Comentarios|Comentaris|Iruzkinak
 Comentarios en los compases (nube)|Comentarios nos compases (nube)|Comentaris als compassos (núvol)|Konpasetako iruzkinak (hodeia)
 Comentarios…|Comentarios…|Comentaris…|Iruzkinak…
@@ -3953,7 +4115,7 @@ function tr(s){
   return s;
 }
 /* traductor de la interfaz: guarda el original en castellano para poder cambiar de idioma */
-const I18N_SKIP = '#pages, #printArea, #measure, #metaHold, .lyr-in, .vinfo b, .cm-body, .cm-who, .cm-part, script, style, svg.mus';
+const I18N_SKIP = '#pages, #printArea, #measure, #metaHold, .lyr-in, .vinfo b, .cm-body, .cm-who, .cm-part, .tk-name, .tk-txt, script, style, svg.mus';
 const ATTRS = ['title','placeholder','aria-label'];
 function trNode(n){
   if(n.nodeType===3){ const p=n.parentElement; if(!p || p.closest(I18N_SKIP)) return;
@@ -4050,6 +4212,7 @@ tl('arp',{i:'i-arp',t:'Arpegio (acordes)',cat:'Articulación',run:toggleArp,on:(
 tl('trem',{i:'i-trem',t:'Trémolo (1, 2 o 3 barras)',cat:'Articulación',run:cycleTrem,on:()=>!!(SN()&&SN().trem)});
 tl('mic',{i:'i-mic',t:'Dictado por micrófono (canta o toca nota a nota)',cat:'Sonido',run:toggleMic,on:()=>!!mic});
 tl('rehearse',{i:'i-choir',t:'Ensayo de coro: tu voz destacada y afinación nota a nota',cat:'Sonido',run:openRehearse,on:()=>!!REH});
+tl('aula',{i:'i-task',t:'Modo aula: tareas con copia por alumno, entrega y corrección (nube)',cat:'Archivo',run:()=>{ if(!CLOUD.id) return openCloudDlg(); if(TASK.sub && ME && TASK.sub.student===ME.id) return taskInfo(); if(TASK.sub) return taskFixDlg(); taskDlg(); },on:()=>!!(TASK.sub||TASK.teach)});
 tl('comments',{i:'i-comment',t:'Comentarios en los compases (nube)',cat:'Archivo',run:openComments,on:()=>!!document.getElementById('cmPanel')||(typeof CM!=='undefined'&&cmOpen().length>0)});
 tl('rehearsal',{i:'i-headphones',t:'Pistas de ensayo en audio (WAV) por voz',cat:'Archivo',modal:1,run:()=>openRehearsal()});
 tl('rangeChk',{i:'i-range',t:'Marcar notas fuera de tesitura',cat:'Vista',run:toggleRange,on:()=>settings.range});
@@ -4112,7 +4275,7 @@ const GROUPS=[
 const DOCK=[['w','h','q','8','16','dot','rest','sharp','flat','natural','chord','tie','tup','v1','v2','v3','v4'],['play','up','down','left','right','del','undo','redo','lyric','piano','mic','more']];
 const SHEET=[['Escritura',['v1','v2','v3','v4','explode','implode','ott8va','ott8vb','grace','32','tup2','tup4','tup5','tup6','dsharp','dflat','copy','cut','paste','selAll']],['Articulación y ornamentos',['stacc','stacciss','accent','marcato','tenuto','fermata','trill','mordent','turn','arp','trem','fing']],
   ['Expresión',['ppp','pp','p','mp','mf','f','ff','fff','sf','sfz','fp','cresc','dim','slur','text','harm','verse']],['Barras',['bAuto','bNone','bStart','bJoin','regroup','autoGroup']],['Compás',['addM','insM','delM','measProps','mrep','repS','repE']],
-  ['Partitura y sonido',['instr','transp','page','mixer','loop','metro','metroSub','countIn','mic','rehearse','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','comments','new','scan','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
+  ['Partitura y sonido',['instr','transp','page','mixer','loop','metro','metroSub','countIn','mic','rehearse','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','comments','aula','new','scan','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
 function btnHTML(id){ const d=T[id]; if(!d) return '';
   const inner = d.g ? `<span class="glyph" data-glyph="${d.g}"></span>` : d.i ? `<svg class="ic"><use href="#${d.i}"/></svg>` : `<span class="tx">${d.txt}</span>`;
   const kb = d.k && d.k.length<=2 ? `<kbd>${d.k}</kbd>` : '';
