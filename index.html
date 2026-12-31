@@ -114,6 +114,7 @@ main{grid-row:2;grid-column:2;position:relative;overflow:auto;padding:28px 26px 
 .score svg.mus .rh-ok,.score svg.mus .rh-ok *{fill:#2e9e68!important;stroke:#2e9e68!important}
 .score svg.mus .rh-meh,.score svg.mus .rh-meh *{fill:#E0A030!important;stroke:#E0A030!important}
 .score svg.mus .rh-bad,.score svg.mus .rh-bad *{fill:#D9534F!important;stroke:#D9534F!important}
+.score svg.mus .tk-diff,.score svg.mus .tk-diff *{fill:#8a3ffc!important;stroke:#8a3ffc!important}
 .score svg.mus .rh-now,.score svg.mus .rh-now *{fill:#2457A6!important;stroke:#2457A6!important}
 .score svg.mus .rh-early{filter:drop-shadow(-4px 0 0 #8a5cd6)}.score svg.mus .rh-late{filter:drop-shadow(4px 0 0 #8a5cd6)}
 .mus .nc-c path{fill:#E53935!important;stroke:#E53935!important}
@@ -347,6 +348,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 #taskBar .tk-main{background:none;border:0;color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center;gap:4px;min-width:0;min-height:36px;white-space:nowrap}
 #taskBar .tk-name{overflow:hidden;text-overflow:ellipsis;max-width:38vw}
 #taskBar .btn{min-height:36px;white-space:nowrap}
+#taskBar .btn.on{background:#8a3ffc;border-color:#8a3ffc;color:#fff}
 .tk-txt{white-space:pre-wrap;word-break:break-word}
 #tkN,#tkF{width:100%;box-sizing:border-box;resize:vertical;font:inherit;background:var(--rail);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 .tk-row.st-sent{border-left:4px solid #3b82f6}.tk-row.st-back{border-left:4px solid #2e9e68}.tk-row.st-doing{border-left:4px solid #E0A100}
@@ -1267,7 +1269,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.20 · 2026-12-31';
+const APP_VERSION = '1.21 · 2026-12-31';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1562,7 +1564,7 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
           X.post.push(()=>{
             beams.forEach(b=>b.setContext(ctx).draw()); tuplets.forEach(tp=>tp.setContext(ctx).draw());
             notes.forEach((sn,i)=>{ const el=sn.getSVGElement&&sn.getSVGElement(); if(!el) return; if(sn._ph) el.classList.add('ph'); if(oor&&oor[i]) el.classList.add('oor');
-              const nn=meas[i]; if(nn && !isRep){ if(nn.hidden) el.classList.add('hid'); if(nn.omr) el.classList.add('omr'); if(REH && o.interactive){ if(X.p!==REH.p) el.classList.add('rh-dim'); else { const rc=REH.res.get(nn); if(rc!=null) el.classList.add(rehCls(rc)); const rt=REH.tim.get(nn); if(rt && rt.c) el.classList.add(rt.c); } } if(nn.color){ el.dataset.own='1'; el.querySelectorAll('*').forEach(e=>{ if(e.getAttribute('fill')!=='none') e.style.setProperty('fill',nn.color,'important'); if(e.getAttribute('stroke')!=='none') e.style.setProperty('stroke',nn.color,'important'); }); } }
+              const nn=meas[i]; if(nn && !isRep){ if(nn.hidden) el.classList.add('hid'); if(nn.omr) el.classList.add('omr'); if(TKD && o.interactive && TKD.notes.has(nn)) el.classList.add('tk-diff'); if(REH && o.interactive){ if(X.p!==REH.p) el.classList.add('rh-dim'); else { const rc=REH.res.get(nn); if(rc!=null) el.classList.add(rehCls(rc)); const rt=REH.tim.get(nn); if(rt && rt.c) el.classList.add(rt.c); } } if(nn.color){ el.dataset.own='1'; el.querySelectorAll('*').forEach(e=>{ if(e.getAttribute('fill')!=='none') e.style.setProperty('fill',nn.color,'important'); if(e.getAttribute('stroke')!=='none') e.style.setProperty('stroke',nn.color,'important'); }); } }
               if(settings.noteColors && sn._pit && meas[i] && !meas[i].rest) el.querySelectorAll('.vf-notehead').forEach((h,j)=>{ if(sn._pit[j]) h.classList.add('nc-'+sn._pit[j].step); }); });
             const kk=X.p+':'+v;
             meas.forEach((n,i)=>{ const sn=notes[i]; if(!sn) return;
@@ -1671,6 +1673,7 @@ function render(){
   if(!P) return;
   applyStyle(); refreshMeta(); refreshTools();
   boxes=[]; notePos={};
+  TKD = (typeof TASK!=='undefined' && TASK.cmp && TASK.cmp.id===CLOUD.id) ? (TASK.cmp.d=taskDiff(TASK.cmp.orig, P)) : null;
   $('metaHold').appendChild($('meta'));
   const host=$('pages'); host.innerHTML='';
   LZ=null; pageEls = layout({host, parts:shownParts(), PW:PAPER_W(), mob:isMobile(), page:view.page, interactive:true, multirest:view.part>=0, lazy:true});
@@ -3127,14 +3130,14 @@ function cmUI(){ const box=$('cmBody'); if(!box || !P) return;
    recibe a súa copia (dono el, profesora como editora) e unha fila co estado: doing → sent → back.
    Ao entregar, a copia queda só para ler ata que a retire ou lla devolvan. Corrección: comentarios
    nos compases (1.19) + comentario xeral e nota na fila. */
-var TASK={sub:null, teach:null};
+var TASK={sub:null, teach:null, cmp:null};
 function taskLocked(){ return !!(TASK && TASK.sub && ME && TASK.sub.student===ME.id && TASK.sub.status==='sent'); }
 const TK_ST={doing:['✏️','Haciéndola'], sent:['📥','Entregada'], back:['✅','Devuelta']};
 async function loadTask(){
-  TASK.sub=null; TASK.teach=null;
+  TASK.sub=null; TASK.teach=null; if(TASK.cmp && TASK.cmp.id!==CLOUD.id) TASK.cmp=null;
   if(CLOUD.id && SB && ME){
     const id=CLOUD.id;
-    const r=await SB.from('pc_subs').select('id,task_id,copy_id,student,student_name,status,sent_at,feedback,grade,pc_tasks(title,note,teacher)').eq('copy_id',id).maybeSingle();
+    const r=await SB.from('pc_subs').select('id,task_id,copy_id,student,student_name,status,sent_at,feedback,grade,pc_tasks(title,note,teacher,score_id)').eq('copy_id',id).maybeSingle();
     if(CLOUD.id!==id) return; if(!r.error && r.data) TASK.sub=r.data;
     if(!TASK.sub && CLOUD.role==='owner'){ const t=await SB.from('pc_tasks').select('id,token,title,note,open').eq('score_id',id).maybeSingle(); if(CLOUD.id!==id) return; if(!t.error && t.data) TASK.teach=t.data; }
   }
@@ -3147,14 +3150,14 @@ function taskUI(){
   if(!CLOUD.id || (!s && !t)){ if(bar) bar.remove(); return; }
   if(!bar){ bar=document.createElement('div'); bar.id='taskBar'; document.body.appendChild(bar);
     bar.addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b) return; const k=b.dataset.tk;
-      if(k==='send') taskSend(true); if(k==='unsend') taskSend(false); if(k==='info') taskInfo(); if(k==='fix') taskFixDlg(); if(k==='list') taskDlg(); }); }
+      if(k==='send') taskSend(true); if(k==='unsend') taskSend(false); if(k==='info') taskInfo(); if(k==='fix') taskFixDlg(); if(k==='list') taskDlg(); if(k==='cmp') taskCmp(!TASK.cmp); if(k==='nxt') taskNextDiff(); }); }
   const mine = s && ME && s.student===ME.id, st=s? TK_ST[s.status]||TK_ST.doing : null;
   const name = s? (s.pc_tasks&&s.pc_tasks.title)||'' : t.title;
   bar.className = s? 'st-'+s.status : '';
   bar.innerHTML = s
     ? `<button class="tk-main" data-tk="${mine?'info':'fix'}" title="Tarea"><span aria-hidden="true">📝</span> <span class="tk-name">${escH(mine?name:s.student_name||'?')}</span> <span class="tk-st" aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.grade?` <b class="tk-name">${escH(s.grade)}</b>`:''}</button>`
       + (mine ? (s.status==='sent' ? `<button class="btn" data-tk="unsend">Retirar entrega</button>` : `<button class="btn primary" data-tk="send">Entregar</button>`)
-              : `<button class="btn primary" data-tk="fix">Corregir</button>`)
+              : (s.pc_tasks&&s.pc_tasks.score_id ? taskCmpBtns() : '') + `<button class="btn primary" data-tk="fix">Corregir</button>`)
     : `<button class="tk-main" data-tk="list" title="Tarea para la clase"><span aria-hidden="true">📝</span> <span class="tk-name">${escH(name)}</span></button><button class="btn" data-tk="list">Entregas</button>`;
 }
 async function taskSend(on){
@@ -3176,9 +3179,10 @@ function taskFixDlg(){ const s=TASK.sub; if(!s) return; const st=TK_ST[s.status]
     <p class="hint">Puedes corregir sobre la partitura (es una copia del alumno) y dejar comentarios en los compases.</p>
     <div class="frow"><label>Nota</label><input type="text" id="tkG" maxlength="20" style="width:90px" value="${escH(s.grade||'')}"></div>
     <div class="frow"><label>Comentario</label><textarea id="tkF" rows="4" maxlength="2000" style="width:100%">${escH(s.feedback||'')}</textarea></div>
-    <div class="pair"><button class="btn" data-a="save">Guardar sin devolver</button><button class="btn" data-a="list">Entregas</button></div>`,
+    <div class="pair"><button class="btn" data-a="save">Guardar sin devolver</button><button class="btn" data-a="list">Entregas</button></div>
+    <div class="pair"><button class="btn" data-a="prev" title="Entrega anterior">◀ <span>Anterior</span></button><button class="btn" data-a="next" title="Entrega siguiente"><span>Siguiente</span> ▶</button></div>`,
     b=>{ taskFix(b,'back'); return false; }, 'Devolver corregida');
-  box.addEventListener('click', e=>{ const a=e.target.closest('[data-a]'); if(!a) return; if(a.dataset.a==='save') taskFix(box,null); if(a.dataset.a==='list') taskDlg(); });
+  box.addEventListener('click', e=>{ const a=e.target.closest('[data-a]'); if(!a) return; if(a.dataset.a==='save') taskFix(box,null); if(a.dataset.a==='list') taskDlg(); if(a.dataset.a==='prev') taskStep(-1); if(a.dataset.a==='next') taskStep(1); });
 }
 async function taskFix(box, status){ const s=TASK.sub; if(!s) return;
   const patch={grade:box.querySelector('#tkG').value.trim().slice(0,20)||null, feedback:box.querySelector('#tkF').value.trim().slice(0,2000)||null, updated_at:new Date().toISOString()};
@@ -3229,6 +3233,49 @@ async function joinTask(tok){
   const {data,error}=await SB.rpc('pc_task_join',{tok, nm:nm.trim().slice(0,80)}); if(error){ toast(error.message); return; }
   await openCloud(data); if(TASK.sub && TASK.sub.status==='doing') taskInfo();
 }
+/* 1.21: comparar a entrega co orixinal da tarefa (só a profesora: o alumno non le o orixinal).
+   taskDiff (pura): notas da copia que non están no orixinal no mesmo pentagrama, voz, compás e
+   tempo de inicio (mesmas alturas, figura, puntillo, grupo e ligadura) e compases onde falta ou
+   sobra algo. Os compases comparanse polo índice. */
+function tkSig(n){ const d=n.dur+'.'+(n.dots||0)+(n.tup?'t'+n.tup:'');
+  if(n.rest) return 'r'+d; return [n].concat(n.chord||[]).map(x=>x.step+x.oct+(x.acc||'')).sort().join(',')+'|'+d+(n.tie?'~':''); }
+function taskDiff(O, C, bf){ bf=bf||beats; const notes=new Set(), ms=new Set();
+  const VKs=['measures','measures2','measures3','measures4'];
+  (C.parts||[]).forEach((cp,p)=>{ const op=(O.parts||[])[p];
+    VKs.forEach(k=>{ const ca=cp[k]||[], oa=(op&&op[k])||[];
+      for(let m=0;m<Math.max(ca.length,oa.length);m++){ const cm=ca[m]||[], om=oa[m]||[]; if(!cm.length && !om.length) continue;
+        const map=new Map(); let t=0; om.forEach(n=>{ map.set(Math.round(t*1e4), tkSig(n)); t+=bf(n); });
+        const seen=new Set(); t=0;
+        cm.forEach(n=>{ const key=Math.round(t*1e4); if(map.get(key)===tkSig(n)) seen.add(key); else { notes.add(n); ms.add(m); } t+=bf(n); });
+        if(seen.size<map.size) ms.add(m); } }); });
+  return {notes, meas:[...ms].sort((a,b)=>a-b)}; }
+var TKD=null;
+function taskCmpBtns(){ const c=TASK.cmp && TASK.cmp.id===CLOUD.id && TASK.cmp.d;
+  return `<button class="btn${c?' on':''}" data-tk="cmp" title="Comparar con el original" aria-pressed="${c?'true':'false'}"><span aria-hidden="true">≠</span>${c?` <b>${c.meas.length}</b>`:''}</button>`
+    + (c && c.meas.length ? `<button class="btn" data-tk="nxt" title="Siguiente cambio" aria-label="Siguiente cambio">▸</button>` : ''); }
+async function taskCmp(on){
+  if(!on){ TASK.cmp=null; render(); taskUI(); return; }
+  const sid=TASK.sub && TASK.sub.pc_tasks && TASK.sub.pc_tasks.score_id; if(!sid || !SB) return;
+  let orig = TASK.cmpOrig && TASK.cmpOrig.sid===sid ? TASK.cmpOrig.data : null;
+  if(!orig){ const {data,error}=await SB.from('pc_scores').select('data').eq('id',sid).maybeSingle();
+    if(error || !data){ toast(error? error.message : 'No se pudo leer el original'); return; } orig=data.data; TASK.cmpOrig={sid, data:orig}; }
+  TASK.cmp={id:CLOUD.id, orig, d:null}; render(); taskUI();
+  if(TASK.cmp && TASK.cmp.d && !TASK.cmp.d.meas.length) toast('Sin cambios respecto al original'); else toast('Notas distintas del original en violeta');
+}
+function taskNextDiff(){ const c=TASK.cmp && TASK.cmp.d; if(!c || !c.meas.length) return;
+  const cur = sel? sel.m : range? range.m0 : -1; const m = c.meas.find(x=>x>cur) ?? c.meas[0];
+  ensureMeasure(m); let hit=null;
+  P.parts.forEach((part,p)=>{ if(hit) return; VK.forEach((k,v)=>{ if(hit || !part[k] || !part[k][m]) return; const n=part[k][m].findIndex(x=>c.notes.has(x)); if(n>=0) hit={p,v,m,n}; }); });
+  if(hit){ sel=hit; range=null; } else { const p=curPart(); sel=null; range={p0:p,p1:p,m0:m,m1:m,_ap:p,_am:m}; }
+  render(); scrollToMeasure(m); }
+/* ◀ ▶ dunha entrega á seguinte (orde da lista: nome do alumno) */
+async function taskStep(dir){ const s=TASK.sub; if(!s || !SB) return;
+  const {data,error}=await SB.from('pc_subs').select('copy_id,student_name').eq('task_id',s.task_id).order('student_name'); if(error){ toast(error.message); return; }
+  const L=data||[], i=L.findIndex(x=>x.copy_id===CLOUD.id), j=i+dir;
+  if(i<0 || j<0 || j>=L.length){ toast(dir>0?'Es la última entrega':'Es la primera entrega'); return; }
+  const wasCmp=!!TASK.cmp; clearTimeout(CLOUD.t2); await persist(); closeDlg(); await openCloud(L[j].copy_id);
+  if(wasCmp && TASK.sub && !(ME && TASK.sub.student===ME.id)) await taskCmp(true);
+  if(TASK.sub) taskFixDlg(); }
 /* ---------- idiomas: galego (por defecto), castellano, català, euskara ----------
    Los textos del código están en castellano; aquí se traducen. El contenido de las partituras
    (títulos, letra, nombres escritos por la persona) nunca se traduce. */
@@ -3241,6 +3288,17 @@ Devuelta|Devolta|Retornada|Itzulia
 Entregar|Entregar|Lliurar|Entregatu
 Retirar entrega|Retirar a entrega|Retirar el lliurament|Kendu entrega
 Corregir|Corrixir|Corregir|Zuzendu
+Comparar con el original|Comparar co orixinal|Comparar amb l'original|Jatorrizkoarekin alderatu
+Siguiente cambio|Seguinte cambio|Canvi següent|Hurrengo aldaketa
+Sin cambios respecto al original|Sen cambios respecto ao orixinal|Sense canvis respecte a l'original|Aldaketarik ez jatorrizkoarekiko
+Notas distintas del original en violeta|Notas distintas do orixinal en violeta|Notes diferents de l'original en violeta|Jatorrizkoaz bestelako notak morez
+No se pudo leer el original|Non se puido ler o orixinal|No s'ha pogut llegir l'original|Ezin izan da jatorrizkoa irakurri
+Entrega anterior|Entrega anterior|Lliurament anterior|Aurreko entrega
+Entrega siguiente|Entrega seguinte|Lliurament següent|Hurrengo entrega
+Anterior|Anterior|Anterior|Aurrekoa
+Siguiente|Seguinte|Següent|Hurrengoa
+Es la última entrega|É a última entrega|És l'últim lliurament|Azken entrega da
+Es la primera entrega|É a primeira entrega|És el primer lliurament|Lehen entrega da
 Tarea para la clase|Tarefa para a clase|Tasca per a la classe|Ikasgelarako zeregina
 Tarea para la clase…|Tarefa para a clase…|Tasca per a la classe…|Ikasgelarako zeregina…
 Entregas|Entregas|Lliuraments|Entregak
