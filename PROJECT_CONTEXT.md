@@ -148,8 +148,11 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 
 - 1.18 entradas: `rehGroups(evs)` (un grupo por ataque: 1.ª nota de cada evento, acordes xuntos; xanela lo = t − min(0,3 s; ½ do oco co anterior), hi = t + min(0,4; max(0,08; 0,6·d))); `rehLiveTiming(G, fr, t, done)` (pura) avalía os grupos con hi ≤ t: ataque = 1.ª de dúas lecturas seguidas «na nota» (±1 semitón, oitava indiferente, e máis preto dela ca da anterior: o paso de semitón legato non conta); nota repetida ligada á anterior → só vale volver a ela tras un corte; se xa estaba nela antes da xanela → adiantada. `REH.tim` Map(nota → {ms, c}); `rehTimCls`: adiantada se < −min(100, max(50, 300·d)) ms, atrasada se > min(140, max(60, 400·d)) ms. Debuxo: `.rh-early`/`.rh-late` = drop-shadow violeta á esquerda/dereita (compatible coa cor da afinación).
 
+## Comentarios
+- 1.19 `pc_comments` (supabase/comments.sql): {score_id, m (índice), mid (= `P.meas[m].cid`, id estable de 8 caracteres que se crea ao comentar se a persoa pode editar; viaxa co compás ao inserir/borrar), p, body ≤ 1000, author, author_name, resolved}. RLS: ler e crear calquera con `pc_role` (tamén viewer); actualizar autor/dona/editor; borrar autor/dona; máx. 500 por partitura. `cmMeas(c)` = compás co `cid` ou `m` limitado. Canle Realtime da partitura: evento `cm` → `loadComments`. Marcas `.cm-mark` na capa `.rg` (`drawComments`, desde `drawPeers` e `lazyDraw`). Só na nube; sen táboa ou sen sesión o resto segue igual.
+
 ## Probas
 - Os CDN poden estar bloqueados no contorno de probas: instalar as mesmas versións con npm e servilas con `page.route`; servir a app por http (non file://) e lanzar node con `LANG=C.UTF-8` (sen iso as descargas con acentos chámanse «download»).
 
-## Estado (1.18)
-Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime), ensaio de coro con avaliación da afinación e das entradas.
+## Estado (1.19)
+Editor completo (voces 1–4, letra, barras, grupos irregulares, repeticións…), son con soundfonts, micrófono con detector YIN e afinador, importación MusicXML/MuseScore 3-4, exportación MusicXML/MIDI/PDF, nube con edición simultánea, idiomas, atril (PDF e .ptc, anotacións, biblioteca local, listas de repertorio, atril compartido por Realtime), ensaio de coro con avaliación da afinación e das entradas, comentarios ancorados a compases na nube.

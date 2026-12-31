@@ -331,6 +331,17 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 #mpRec.rec{background:#C0392B;border-color:#C0392B;color:#fff}
 #micPanel .hint{margin:8px 0 0}
 @media (max-width:640px){ #micPanel{left:10px;right:10px;width:auto;bottom:130px} }
+#cmPanel{position:fixed;right:16px;bottom:64px;width:310px;max-height:70vh;display:flex;flex-direction:column;background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 14px 14px;z-index:41}
+#cmBody{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+.cm-list{display:flex;flex-direction:column;gap:6px}
+.cm-row{position:relative;border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 10px;border-left:4px solid #E0A100}
+.cm-row.cur{background:rgba(224,161,0,.12)}.cm-row.done{opacity:.6;border-left-color:#2e9e68}
+.cm-go{background:none;border:0;color:inherit;padding:0;font:inherit;cursor:pointer;text-align:left}
+.cm-meta{font-size:11px;opacity:.7}.cm-body{white-space:pre-wrap;word-break:break-word;margin-top:2px;padding-right:56px}
+.cm-act{position:absolute;right:4px;top:4px;display:flex;gap:2px}.cm-act .iconbtn{width:30px;height:30px}
+.cm-new{display:flex;flex-direction:column;gap:6px}.cm-new textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;background:var(--rail);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.score .ov .cm-mark{pointer-events:auto;cursor:pointer}
+@media (max-width:640px){ #cmPanel{left:10px;right:10px;width:auto;bottom:130px;max-height:55vh} }
 #rhPanel{position:fixed;right:16px;bottom:64px;width:290px;background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 14px 14px;z-index:40}
 #rhPanel select{flex:1}#rhPanel .hint{margin:8px 0 0}
 #rhNow{text-align:center;font:700 22px 'Bricolage Grotesque',var(--sans);min-height:28px;margin-top:4px}#rhNow small{font-size:12px;color:var(--muted);font-weight:500}
@@ -479,6 +490,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
   <symbol id="i-atril" viewBox="0 0 24 24"><path d="M4 4h16v11H4z"/><path d="M8 7h8M8 10h8M12 15v6M8 21h8"/></symbol>
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9h8M8 12h8M8 15h8"/><circle cx="10.5" cy="15" r="1.3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
   <symbol id="i-choir" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M10.5 20a5.5 5.5 0 0 1 11 0"/></symbol>
   <symbol id="i-ear" viewBox="0 0 24 24"><path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3.5 3.5 0 0 1-6.6 1.6"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"/></symbol>
 </svg>
@@ -1245,7 +1257,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.18 · 2026-12-31';
+const APP_VERSION = '1.19 · 2026-12-31';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1662,6 +1674,7 @@ function lazyDraw(list){ if(!LZ) return 0; const done=new Set();
   list.forEach(si=>{ const e=LZ.sys[si]; if(!e || LZ.drawn.has(si)) return; LZ.drawn.add(si); done.add(si);
     try{ drawSystem(e.s, e.i, e.ctx, e.y, e.ox, e.pi, LZ.o, LZ.state, LZ.G); }catch(err){ console.warn(err); } });
   if(done.size) try{ drawSpans(LZ.state, LZ.parts, LZ.lyr, done); }catch(err){ console.warn(err); }
+  if(done.size && CLOUD.id) drawComments();
   return done.size; }
 function lazyWanted(k){ const out=[]; if(!LZ) return out; const main=$('main'); if(!main) return LZ.sys.map((_,i)=>i);
   const mr=main.getBoundingClientRect(), mg=Math.max(150, mr.height*(k==null?.35:k));
@@ -2901,14 +2914,14 @@ async function openCloud(id){
   else { const r=await SB.from('pc_members').select('role').eq('score_id',id).eq('user_id',ME.id).maybeSingle(); if(r.data) role=r.data.role; }
   leaveChannel(); CLOUD.id=id; CLOUD.role=role; CLOUD.loading=true; CLOUD.applying=true;
   try{ loadProject(data.data, (role==='viewer'?'Solo lectura · ':'')+'Abierta desde la nube'); } finally { CLOUD.applying=false; CLOUD.loading=false; }
-  CLOUD.base=hashes(); joinChannel(); setUrl(id); cloudBadge('ok'); closeDlg();
+  CLOUD.base=hashes(); joinChannel(); setUrl(id); cloudBadge('ok'); closeDlg(); loadComments();
 }
 async function uploadCurrent(){
   if(!P) return; const body=JSON.stringify(P); if(body.length>MAX_BYTES){ toast('La partitura es demasiado grande para la nube'); return; }
   const {data,error}=await SB.from('pc_scores').insert({title:P.title||'Sin título', data:P}).select('id').single();
   if(error){ toast('No se pudo subir: '+error.message); return; } toast('Partitura en la nube'); openCloud(data.id);
 }
-function leaveCloud(){ if(!CLOUD.id) return; leaveChannel(); CLOUD.id=null; CLOUD.role=null; CLOUD.base=null; setUrl(null); cloudBadge(); drawPeers(); }
+function leaveCloud(){ if(!CLOUD.id) return; leaveChannel(); CLOUD.id=null; CLOUD.role=null; CLOUD.base=null; setUrl(null); cloudBadge(); drawPeers(); CM.list=[]; cmUI(); refreshTools(); }
 function leaveChannel(){ if(CLOUD.chan && SB){ try{ SB.removeChannel(CLOUD.chan); }catch(e){} } CLOUD.chan=null; CLOUD.peers={}; }
 const cloudReadOnly = () => !!(CLOUD.id && CLOUD.role==='viewer');
 
@@ -2953,6 +2966,7 @@ function onRemote(p){
 function joinChannel(){
   const ch=SB.channel('pc:'+CLOUD.id, {config:{broadcast:{self:false}, presence:{key:CLOUD.me}}});
   ch.on('broadcast', {event:'ed'}, ({payload})=>onRemote(payload));
+  ch.on('broadcast', {event:'cm'}, ()=>loadComments());
   ch.on('presence', {event:'sync'}, ()=>{ CLOUD.peers=ch.presenceState(); drawPeers(); cloudBadge(); });
   ch.subscribe(st=>{ if(st==='SUBSCRIBED') trackMe(); });
   CLOUD.chan=ch;
@@ -2962,7 +2976,7 @@ function trackMe(){ if(!CLOUD.chan) return; const s = sel? {p:sel.p,m:sel.m} : r
 function peerList(){ return Object.entries(CLOUD.peers||{}).filter(([k])=>k!==CLOUD.me).map(([k,a])=>a[a.length-1]).filter(Boolean); }
 function drawPeers(){
   pageEls.forEach(pe=>{ if(pe.rg) pe.rg.querySelectorAll('.peer').forEach(e=>e.remove()); });
-  if(!CLOUD.id) return;
+  if(typeof drawComments==='function') drawComments(); if(!CLOUD.id) return;
   peerList().forEach(u=>{ if(!u.sel) return; const m0=u.sel.m, m1=u.sel.m1??u.sel.m;
     boxes.filter(b=>b.p===u.sel.p && b.m1>=m0 && b.m<=m1).forEach((b,i)=>{ const pe=pageEls[b.page]; if(!pe||!pe.rg) return;
       pe.rg.insertAdjacentHTML('beforeend',`<g class="peer"><rect x="${b.x}" y="${b.top-14}" width="${b.w}" height="${b.bottom-b.top+28}" rx="4" fill="${u.color}" fill-opacity=".07" stroke="${u.color}" stroke-width="2"/>${i===0?`<rect x="${b.x}" y="${b.top-30}" width="${Math.max(40,(u.name||'').length*7+12)}" height="16" rx="3" fill="${u.color}"/><text x="${b.x+6}" y="${b.top-18}" fill="#fff" style="font:600 11px var(--sans)">${escH(u.name)}</text>`:''}</g>`); }); });
@@ -2983,7 +2997,7 @@ async function openCloudDlg(){
         SB.auth.signInWithOtp({email:em, options:{emailRedirectTo: location.href}}).then(({error})=>toast(error? 'Error: '+error.message : 'Mira tu correo y abre el enlace para entrar')); }, 'Enviar enlace'); return; }
   const {data:list, error}=await SB.from('pc_scores').select('id,title,updated_at,owner').order('updated_at',{ascending:false}).limit(300);
   const cur = CLOUD.id ? `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">${cloudReadOnly()?'Solo lectura':CLOUD.role==='owner'?'Es tuya':'Puedes editarla'} · ${peerList().length} persona(s) más conectada(s)</span>
-      <div class="pair">${CLOUD.role==='owner'?'<button class="btn primary" data-c="share">Compartir…</button>':''}${cloudReadOnly()?'':'<button class="btn" data-c="ver">Guardar versión en la nube</button>'}<button class="btn" data-c="vers">Versiones…</button><button class="btn" data-c="leave">Trabajar sin nube</button></div></div>`
+      <div class="pair">${CLOUD.role==='owner'?'<button class="btn primary" data-c="share">Compartir…</button>':''}${cloudReadOnly()?'':'<button class="btn" data-c="ver">Guardar versión en la nube</button>'}<button class="btn" data-c="vers">Versiones…</button><button class="btn" data-c="cmts">Comentarios…</button><button class="btn" data-c="leave">Trabajar sin nube</button></div></div>`
     : `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">Ahora mismo solo está en este equipo.</span><div class="pair"><button class="btn primary" data-c="up">Subir a la nube</button></div></div>`;
   const rows=(list||[]).map(s=>`<div class="verrow" data-id="${s.id}"><div class="vinfo"><b>${escH(s.title)}</b><span class="hint">${s.owner===ME.id?'tuya':'compartida contigo'} · ${new Date(s.updated_at).toLocaleString()}</span></div>
       <button class="btn" data-c="open">Abrir</button>${s.owner===ME.id?'<button class="iconbtn" data-c="del" title="Borrar de la nube"><svg class="ic"><use href="#i-trash"/></svg></button>':''}</div>`).join('');
@@ -2993,7 +3007,7 @@ async function openCloudDlg(){
     if(c==='open') openCloud(id);
     if(c==='up'){ closeDlg(); uploadCurrent(); }
     if(c==='del'){ if(!confirm('¿Borrar esta partitura de la nube para todas las personas?')) return; const {error}=await SB.from('pc_scores').delete().eq('id',id); if(error) toast(error.message); else { if(CLOUD.id===id) leaveCloud(); openCloudDlg(); } }
-    if(c==='share') shareDlg(); if(c==='ver') cloudVersion(); if(c==='vers') cloudVersions();
+    if(c==='cmts'){ closeDlg(); if(!$('cmPanel')) openComments(); } if(c==='share') shareDlg(); if(c==='ver') cloudVersion(); if(c==='vers') cloudVersions();
     if(c==='leave'){ leaveCloud(); closeDlg(); toast('Sigues con la partitura en este equipo, sin nube'); }
     if(c==='out'){ leaveCloud(); await SB.auth.signOut(); ME=null; closeDlg(); cloudBadge(); toast('Sesión cerrada'); } });
 }
@@ -3019,11 +3033,105 @@ async function cloudVersions(){
     const {data:v,error}=await SB.from('pc_versions').select('data').eq('id',b.closest('[data-id]').dataset.id).single(); if(error){ toast(error.message); return; }
     snapshot(); P=normalize(v.data); sel=null; range=null; render(); refreshViewSel(); closeDlg(); toast('Versión restaurada'); });
 }
+/* ---------- 1.19: comentarios anclados a compases (táboa pc_comments; só na nube) ----------
+   Cada comentario garda o índice do compás (m) e, se se pode, un id estable do compás (P.meas[m].cid)
+   para seguir ao compás aínda que se inserten ou borren outros. Quen só le a partitura tamén pode comentar. */
+const CM={list:[], err:null, done:false, busy:false};
+function cmMeas(c){ if(c.mid){ const i=P.meas.findIndex(x=>x&&x.cid===c.mid); if(i>=0) return i; } return Math.max(0, Math.min(nM()-1, c.m)); }
+function cmOpen(){ return CM.list.filter(c=>!c.resolved); }
+function cmCanEdit(c){ return !!ME && (c.author===ME.id || CLOUD.role==='owner' || CLOUD.role==='editor'); }
+function cmCanDel(c){ return !!ME && (c.author===ME.id || CLOUD.role==='owner'); }
+async function loadComments(){
+  if(!CLOUD.id || !SB){ CM.list=[]; CM.err=null; drawComments(); cmUI(); return; }
+  const {data,error}=await SB.from('pc_comments').select('id,m,mid,p,body,author,author_name,resolved,created_at').eq('score_id',CLOUD.id).order('created_at');
+  CM.err = error? error.message : null; CM.list = error? [] : (data||[]); drawComments(); cmUI(); refreshTools();
+}
+function cmNotify(){ if(CLOUD.chan) CLOUD.chan.send({type:'broadcast', event:'cm', payload:{from:CLOUD.me}}); }
+function cmTarget(){ return sel? {m:sel.m, p:sel.p} : range? {m:range.m0, p:range.p0} : null; }
+async function addComment(body){
+  const t=cmTarget(); body=(body||'').trim().slice(0,1000); if(!t||!body||!CLOUD.id||CM.busy) return false;
+  let mid=P.meas[t.m]&&P.meas[t.m].cid;
+  if(!mid && !cloudReadOnly()){ mid=Math.random().toString(36).slice(2,10); P.meas[t.m]=P.meas[t.m]||{}; P.meas[t.m].cid=mid; cloudChanged(); }
+  CM.busy=true;
+  const {error}=await SB.from('pc_comments').insert({score_id:CLOUD.id, m:t.m, mid:mid||null, p:t.p, body, author_name:cagNome(ME&&ME.email||'?').split('@')[0].slice(0,80)});
+  CM.busy=false; if(error){ toast(error.message); return false; }
+  await loadComments(); cmNotify(); return true;
+}
+async function cmSet(id, patch){ const {error}=await SB.from('pc_comments').update(patch).eq('id',id); if(error){ toast(error.message); return; } await loadComments(); cmNotify(); }
+async function cmDel(id){ if(!confirm('¿Borrar este comentario?')) return; const {error}=await SB.from('pc_comments').delete().eq('id',id); if(error){ toast(error.message); return; } await loadComments(); cmNotify(); }
+function cmGo(c){ const m=cmMeas(c), p=(c.p!=null && c.p<P.parts.length)? c.p : curPart();
+  ensureMeasure(m); if(P.parts[p].measures[m] && P.parts[p].measures[m].length){ sel={p,v:0,m,n:0}; range=null; } else { sel=null; range={p0:p,p1:p,m0:m,m1:m,_ap:p,_am:m}; }
+  render(); scrollToMeasure(m); }
+/* marcas 💬 sobre os compases con comentarios abertos (no editor, capa .rg) */
+function drawComments(){
+  pageEls.forEach(pe=>{ if(pe.rg) pe.rg.querySelectorAll('.cm-mark').forEach(e=>e.remove()); });
+  if(!CLOUD.id || !P) return; const by=new Map();
+  cmOpen().forEach(c=>{ const m=cmMeas(c); if(!by.has(m)) by.set(m,[]); by.get(m).push(c); });
+  by.forEach((cs,m)=>{ const bs=boxes.filter(b=>m>=b.m && m<=b.m1); if(!bs.length) return;
+    const b=bs.find(x=>x.p===cs[0].p) || bs.reduce((a,x)=>x.top<a.top?x:a); const pe=pageEls[b.page]; if(!pe||!pe.rg) return;
+    const n=cs.length, x=b.x+b.w-24, y=b.top-36;
+    pe.rg.insertAdjacentHTML('beforeend',`<g class="cm-mark" data-cm="${m}" role="button" aria-label="${escH(tr('Comentarios'))}: ${n}"><title>${escH(cs.map(c=>(c.author_name||'')+': '+c.body).join('\n').slice(0,400))}</title><rect x="${x-8}" y="${y-8}" width="38" height="34" fill="transparent"/><rect x="${x}" y="${y}" width="22" height="15" rx="4" fill="#E0A100"/><path d="M${x+5} ${y+15} l0 5 l6 -5z" fill="#E0A100"/><text x="${x+11}" y="${y+11}" text-anchor="middle" fill="#fff" style="font:700 10px var(--sans)">${n>9?'9+':n}</text></g>`); });
+}
+document.addEventListener('click', e=>{ const g=e.target.closest && e.target.closest('.cm-mark'); if(!g) return; e.stopPropagation(); e.preventDefault();
+  const m=+g.dataset.cm, c=cmOpen().find(x=>cmMeas(x)===m); if(c) cmGo(c); if(!$('cmPanel')) openComments(); else cmUI(); }, true);
+function openComments(){
+  if(!P) return; const old=$('cmPanel'); if(old){ old.remove(); refreshTools(); return; }
+  const p=document.createElement('div'); p.id='cmPanel';
+  p.innerHTML=`<div class="mp-h"><b>Comentarios</b><button class="iconbtn" data-k="close" aria-label="Cerrar">✕</button></div><div id="cmBody"></div>`;
+  document.body.appendChild(p);
+  p.addEventListener('click', e=>{ const b=e.target.closest('[data-k]'); if(!b) return; const k=b.dataset.k, id=+(b.closest('[data-id]')||{dataset:{}}).dataset.id, c=CM.list.find(x=>x.id===id);
+    if(k==='close'){ p.remove(); refreshTools(); return; }
+    if(k==='go' && c) return cmGo(c);
+    if(k==='res' && c) return cmSet(id,{resolved:!c.resolved});
+    if(k==='del' && c) return cmDel(id);
+    if(k==='done'){ CM.done=!CM.done; cmUI(); return; }
+    if(k==='cloud') return openCloudDlg();
+    if(k==='send'){ const ta=$('cmText'); addComment(ta.value).then(ok=>{ if(ok){ const t=$('cmText'); if(t) t.value=''; toast('Comentario enviado'); } }); } });
+  p.addEventListener('keydown', e=>{ e.stopPropagation(); if(e.key==='Enter' && (e.ctrlKey||e.metaKey) && e.target.id==='cmText'){ e.preventDefault(); p.querySelector('[data-k=send]').click(); } if(e.key==='Escape'){ p.remove(); refreshTools(); } });
+  cmUI(); refreshTools(); if(CLOUD.id) loadComments();
+}
+function cmUI(){ const box=$('cmBody'); if(!box || !P) return;
+  if(!CLOUD.id){ box.innerHTML=`<p class="hint">Los comentarios se guardan en la nube: sube la partitura (o ábrela desde la nube) para comentar compases con el coro o la clase.</p><button class="btn primary" data-k="cloud">Nube…</button>`; return; }
+  if(CM.err){ box.innerHTML=`<p class="hint">No se pudieron leer los comentarios: ${escH(CM.err)}</p>`; return; }
+  const t=cmTarget(), keep=$('cmText')? $('cmText').value : '';
+  const L=CM.list.filter(c=>CM.done||!c.resolved).map(c=>({c, m:cmMeas(c)})).sort((a,b)=>a.m-b.m||a.c.id-b.c.id), nd=CM.list.filter(c=>c.resolved).length;
+  const pick=P.meas[0]&&P.meas[0].len&&P.meas[0].len<fullCap(0), num=m=>m+1-(pick?1:0);
+  const cur=t? t.m : -1;
+  box.innerHTML=`<div class="cm-list">${L.length? L.map(({c,m})=>`<div class="cm-row${c.resolved?' done':''}${m===cur?' cur':''}" data-id="${c.id}">
+      <button class="cm-go" data-k="go" title="Ir al compás"><b>c. ${num(m)}</b>${c.p!=null&&P.parts[c.p]?` · <span class="cm-part">${escH(P.parts[c.p].name||'')}</span>`:''}</button>
+      <div class="cm-meta"><span class="cm-who">${escH(c.author_name||'?')}</span> · ${new Date(c.created_at).toLocaleDateString()}</div>
+      <div class="cm-body">${escH(c.body)}</div>
+      <div class="cm-act">${cmCanEdit(c)?`<button class="iconbtn" data-k="res" title="${c.resolved?'Reabrir':'Marcar como resuelto'}">${c.resolved?'↺':'✓'}</button>`:''}${cmCanDel(c)?`<button class="iconbtn" data-k="del" title="Borrar comentario"><svg class="ic"><use href="#i-trash"/></svg></button>`:''}</div></div>`).join('')
+      : `<p class="hint">Aún no hay comentarios.</p>`}</div>
+    ${nd?`<button class="btn cm-done" data-k="done">${CM.done?'Ocultar resueltos':'Ver resueltos'} (${nd})</button>`:''}
+    <div class="cm-new">${t?`<label class="hint" for="cmText"><span>Comentario en el compás</span> <b>${num(t.m)}</b></label><textarea id="cmText" rows="2" maxlength="1000" placeholder="Escribe un comentario…"></textarea><button class="btn primary" data-k="send">Enviar</button>`
+      : `<p class="hint">Toca un compás de la partitura para comentarlo.</p>`}</div>`;
+  const ta=$('cmText'); if(ta && keep) ta.value=keep;
+}
 /* ---------- idiomas: galego (por defecto), castellano, català, euskara ----------
    Los textos del código están en castellano; aquí se traducen. El contenido de las partituras
    (títulos, letra, nombres escritos por la persona) nunca se traduce. */
 const LANGS = {gl:'Galego', es:'Castellano', ca:'Català', eu:'Euskara'};
 const I18N_SRC = `
+Comentarios|Comentarios|Comentaris|Iruzkinak
+Comentarios en los compases (nube)|Comentarios nos compases (nube)|Comentaris als compassos (núvol)|Konpasetako iruzkinak (hodeia)
+Comentarios…|Comentarios…|Comentaris…|Iruzkinak…
+Marcar como resuelto|Marcar como resolto|Marcar com a resolt|Ebatzitzat markatu
+Reabrir|Reabrir|Reobrir|Berriz ireki
+Borrar comentario|Borrar comentario|Esborrar el comentari|Iruzkina ezabatu
+¿Borrar este comentario?|Borrar este comentario?|Vols esborrar aquest comentari?|Iruzkin hau ezabatu?
+Aún no hay comentarios.|Aínda non hai comentarios.|Encara no hi ha comentaris.|Oraindik ez dago iruzkinik.
+Ver resueltos|Ver resoltos|Veure els resolts|Ebatzitakoak ikusi
+Ocultar resueltos|Ocultar resoltos|Amagar els resolts|Ebatzitakoak ezkutatu
+Comentario en el compás|Comentario no compás|Comentari al compàs|Iruzkina konpasean
+Escribe un comentario…|Escribe un comentario…|Escriu un comentari…|Idatzi iruzkin bat…
+Enviar|Enviar|Envia|Bidali
+Comentario enviado|Comentario enviado|Comentari enviat|Iruzkina bidalita
+Toca un compás de la partitura para comentarlo.|Toca un compás da partitura para comentalo.|Toca un compàs de la partitura per comentar-lo.|Ukitu partiturako konpas bat iruzkintzeko.
+Los comentarios se guardan en la nube: sube la partitura (o ábrela desde la nube) para comentar compases con el coro o la clase.|Os comentarios gárdanse na nube: sube a partitura (ou ábrea desde a nube) para comentar compases co coro ou coa aula.|Els comentaris es desen al núvol: puja la partitura (o obre-la des del núvol) per comentar compassos amb el cor o la classe.|Iruzkinak hodeian gordetzen dira: igo partitura (edo ireki hodeitik) abesbatzarekin edo ikasgelarekin konpasak iruzkintzeko.
+Nube…|Nube…|Núvol…|Hodeia…
+No se pudieron leer los comentarios:|Non se puideron ler os comentarios:|No s'han pogut llegir els comentaris:|Ezin izan dira iruzkinak irakurri:
+Esta partitura ya tiene 500 comentarios|Esta partitura xa ten 500 comentarios|Aquesta partitura ja té 500 comentaris|Partitura honek 500 iruzkin ditu jada
 Sin título|Sen título|Sense títol|Izenbururik gabe
 Tempo|Tempo|Tempo|Tempoa
 Detectada|Detectada|Detectada|Detektatua
@@ -3845,7 +3953,7 @@ function tr(s){
   return s;
 }
 /* traductor de la interfaz: guarda el original en castellano para poder cambiar de idioma */
-const I18N_SKIP = '#pages, #printArea, #measure, #metaHold, .lyr-in, .vinfo b, script, style, svg.mus';
+const I18N_SKIP = '#pages, #printArea, #measure, #metaHold, .lyr-in, .vinfo b, .cm-body, .cm-who, .cm-part, script, style, svg.mus';
 const ATTRS = ['title','placeholder','aria-label'];
 function trNode(n){
   if(n.nodeType===3){ const p=n.parentElement; if(!p || p.closest(I18N_SKIP)) return;
@@ -3942,6 +4050,7 @@ tl('arp',{i:'i-arp',t:'Arpegio (acordes)',cat:'Articulación',run:toggleArp,on:(
 tl('trem',{i:'i-trem',t:'Trémolo (1, 2 o 3 barras)',cat:'Articulación',run:cycleTrem,on:()=>!!(SN()&&SN().trem)});
 tl('mic',{i:'i-mic',t:'Dictado por micrófono (canta o toca nota a nota)',cat:'Sonido',run:toggleMic,on:()=>!!mic});
 tl('rehearse',{i:'i-choir',t:'Ensayo de coro: tu voz destacada y afinación nota a nota',cat:'Sonido',run:openRehearse,on:()=>!!REH});
+tl('comments',{i:'i-comment',t:'Comentarios en los compases (nube)',cat:'Archivo',run:openComments,on:()=>!!document.getElementById('cmPanel')||(typeof CM!=='undefined'&&cmOpen().length>0)});
 tl('rehearsal',{i:'i-headphones',t:'Pistas de ensayo en audio (WAV) por voz',cat:'Archivo',modal:1,run:()=>openRehearsal()});
 tl('rangeChk',{i:'i-range',t:'Marcar notas fuera de tesitura',cat:'Vista',run:toggleRange,on:()=>settings.range});
 tl('darkPaper',{i:'i-contrast',t:'Partitura en modo oscuro (lectura)',cat:'Vista',run:toggleDarkPaper,on:()=>settings.darkPaper});
@@ -4003,7 +4112,7 @@ const GROUPS=[
 const DOCK=[['w','h','q','8','16','dot','rest','sharp','flat','natural','chord','tie','tup','v1','v2','v3','v4'],['play','up','down','left','right','del','undo','redo','lyric','piano','mic','more']];
 const SHEET=[['Escritura',['v1','v2','v3','v4','explode','implode','ott8va','ott8vb','grace','32','tup2','tup4','tup5','tup6','dsharp','dflat','copy','cut','paste','selAll']],['Articulación y ornamentos',['stacc','stacciss','accent','marcato','tenuto','fermata','trill','mordent','turn','arp','trem','fing']],
   ['Expresión',['ppp','pp','p','mp','mf','f','ff','fff','sf','sfz','fp','cresc','dim','slur','text','harm','verse']],['Barras',['bAuto','bNone','bStart','bJoin','regroup','autoGroup']],['Compás',['addM','insM','delM','measProps','mrep','repS','repE']],
-  ['Partitura y sonido',['instr','transp','page','mixer','loop','metro','metroSub','countIn','mic','rehearse','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','new','scan','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
+  ['Partitura y sonido',['instr','transp','page','mixer','loop','metro','metroSub','countIn','mic','rehearse','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','comments','new','scan','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
 function btnHTML(id){ const d=T[id]; if(!d) return '';
   const inner = d.g ? `<span class="glyph" data-glyph="${d.g}"></span>` : d.i ? `<svg class="ic"><use href="#${d.i}"/></svg>` : `<span class="tx">${d.txt}</span>`;
   const kb = d.k && d.k.length<=2 ? `<kbd>${d.k}</kbd>` : '';
