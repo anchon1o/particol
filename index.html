@@ -176,6 +176,7 @@ footer label{color:var(--muted);font-size:13px;display:flex;align-items:center;g
 .modal{background:var(--rail-2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:24px 26px;width:min(500px,100%);max-width:100%;max-height:92vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .modal.wide{width:min(720px,100%)}
 .modal .frow>*,.modal .row>*{min-width:0}
+.tk-sol{display:flex;gap:6px;align-items:center}.tk-sol select{flex:1;min-width:0}.tk-sol .btn{flex:none;min-width:44px}.tk-sol [hidden]{display:none}
 .modal input,.modal select,.modal textarea{max-width:100%}
 .modal h2{font-family:var(--serif);margin:0 0 12px;font-size:25px;font-weight:600}
 .modal p{margin:0 0 16px;color:var(--muted)}
@@ -1272,7 +1273,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.22 · 2027-01-01';
+const APP_VERSION = '1.23 · 2027-01-01';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3141,16 +3142,19 @@ async function loadTask(){
   if(CLOUD.id && SB && ME){
     const id=CLOUD.id;
     const qs=c=>SB.from('pc_subs').select('id,task_id,copy_id,student,student_name,status,sent_at,feedback,grade,pc_tasks(title,note,teacher,score_id'+c+')').eq('copy_id',id).maybeSingle();
-    let r=await qs(',due'); if(r.error && /due/.test(r.error.message||'')) r=await qs(''); /* sen aula-due.sql */
+    const r=await tkQ(qs); /* sen aula-due.sql / aula-sol.sql: volve sen esas columnas */
     if(CLOUD.id!==id) return; if(!r.error && r.data) TASK.sub=r.data;
     if(!TASK.sub && CLOUD.role==='owner'){ const qt=c=>SB.from('pc_tasks').select('id,token,title,note,open'+c).eq('score_id',id).maybeSingle();
-      let t=await qt(',due'); if(t.error && /due/.test(t.error.message||'')) t=await qt(''); if(CLOUD.id!==id) return;
+      const t=await tkQ(qt); if(CLOUD.id!==id) return;
       if(!t.error && t.data){ TASK.teach=t.data; /* 1.22: entregas sen ver desde a última vez que se abriu a lista */
         const L=await SB.from('pc_subs').select('status,sent_at').eq('task_id',t.data.id); if(CLOUD.id!==id) return;
         TASK.teach.fresh = L.error? 0 : tkFresh(L.data||[], tkSeen(t.data.id)); } }
   }
   taskUI(); cloudBadge();
 }
+/* 1.23: consulta con due e sol_id; se falta algunha columna, repítese sen ela */
+async function tkQ(q){ let r=await q(',due,sol_id'); if(r.error && /sol_id/.test(r.error.message||'')) r=await q(',due');
+  if(r.error && /due/.test(r.error.message||'')) r=await q(''); return r; }
 function taskNotify(){ if(CLOUD.chan) CLOUD.chan.send({type:'broadcast', event:'tk', payload:{from:CLOUD.me}}); }
 /* 1.22: data límite (pc_tasks.due, opcional; supabase/aula-due.sql) e avisos de entregas novas.
    A data gárdase como o final dese día na hora local. Entregar fóra de prazo vale, só se marca. */
@@ -3222,7 +3226,7 @@ async function taskFix(box, status){ const s=TASK.sub; if(!s) return;
 async function taskDlg(){
   if(!CLOUD.id || !SB) return;
   if(TASK.sub && TASK.sub.task_id){ // desde unha copia: lista da súa tarefa
-    const t=await SB.from('pc_tasks').select('id,token,title,note,open,score_id,due').eq('id',TASK.sub.task_id).maybeSingle(); if(t.data) return taskListDlg(t.data); }
+    const t=await tkQ(c=>SB.from('pc_tasks').select('id,token,title,note,open,score_id'+c).eq('id',TASK.sub.task_id).maybeSingle()); if(t.data) return taskListDlg(t.data); }
   if(!TASK.teach){
     if(CLOUD.role!=='owner'){ toast('Solo la dueña de la partitura puede crear una tarea'); return; }
     dlg('Tarea para la clase', `<p class="hint">Cada alumno que abra el enlace (después de entrar) recibe su propia copia de esta partitura para hacer la tarea y entregarla. Tú ves las entregas, las corriges y se las devuelves.</p>
@@ -3248,16 +3252,44 @@ async function taskListDlg(t){
     <div class="pair"><button class="btn primary" data-a="link">Copiar enlace de la tarea</button>${own?'':'<button class="btn" data-a="orig">Abrir el original</button>'}</div>
     <label class="chk" style="margin:10px 0"><input type="checkbox" id="tkO" ${t.open?'checked':''}> <span>Abierta: pueden unirse alumnos nuevos</span></label>
     <div class="frow"><label>Fecha límite</label><input type="date" id="tkDu" value="${tkDueVal(t.due)}">${t.due && tkLate(t.due)?' <span class="tk-late">Fuera de plazo</span>':''}</div>
+    ${'sol_id' in t ? `<div class="frow"><label>Solución</label><span class="tk-sol"><select id="tkS"><option value="">El original</option></select><button class="btn" data-a="sol" title="Nueva solución: copia del original" aria-label="Nueva solución: copia del original">＋</button><button class="btn" data-a="osol" title="Abrir la solución" aria-label="Abrir la solución"${t.sol_id?'':' hidden'}><span aria-hidden="true">🎯</span></button></span></div><span class="hint">Las entregas se comparan (≠) con la solución.</span>` : ''}
     <div class="ins-sec"><b>Entregas</b><span class="hint tk-sum"><span aria-hidden="true">✏️</span> ${cnt('doing')} · <span aria-hidden="true">📥</span> ${cnt('sent')} · <span aria-hidden="true">✅</span> ${cnt('back')}</span>
       ${error?`<span class="hint">${escH(error.message)}</span>`:rows||'<span class="hint">Aún no ha entrado nadie con el enlace.</span>'}</div>`, null);
   box.addEventListener('click', async e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const k=a.dataset.a;
     if(k==='link') taskCopyLink(t);
     if(k==='open') openCloud(a.closest('[data-id]').dataset.id);
-    if(k==='orig') openCloud(t.score_id); });
+    if(k==='orig') openCloud(t.score_id);
+    if(k==='osol' && t.sol_id) openCloud(t.sol_id);
+    if(k==='sol') taskNewSol(t); });
+  if(box.querySelector('#tkS')) tkSolFill(box.querySelector('#tkS'), t);
   box.querySelector('#tkDu').onchange=async e=>{ const due=tkDueISO(e.target.value); const {error}=await SB.from('pc_tasks').update({due}).eq('id',t.id);
     if(error){ toast(error.message); e.target.value=tkDueVal(t.due); return; } t.due=due; if(own){ TASK.teach.due=due; taskUI(); } taskNotify(); toast(due?'Fecha límite guardada':'Sin fecha límite'); };
   box.querySelector('#tkO').onchange=async e=>{ const open=e.target.checked; const {error}=await SB.from('pc_tasks').update({open}).eq('id',t.id); if(error){ toast(error.message); e.target.checked=!open; return; } t.open=open; if(own) TASK.teach.open=open; };
 }
+/* 1.23: solución para comparar (pc_tasks.sol_id, supabase/aula-sol.sql): outra partitura da profesora na nube.
+   Lista: as súas partituras menos o orixinal; «＋» crea unha copia do orixinal como solución e ábrea. */
+async function tkSolFill(sel, t){
+  const {data}=await SB.from('pc_scores').select('id,title').eq('owner',ME.id).neq('id',t.score_id).order('updated_at',{ascending:false}).limit(200);
+  const L=data||[]; if(t.sol_id && !L.some(x=>x.id===t.sol_id)) L.unshift({id:t.sol_id, title:'?'});
+  L.forEach(x=>{ const o=document.createElement('option'); o.value=x.id; o.className='tk-txt'; o.textContent=x.title||'Sin título'; sel.appendChild(o); });
+  sel.value=t.sol_id||'';
+  sel.onchange=()=>taskSetSol(t, sel.value||null, sel); }
+async function taskSetSol(t, sid, sel){
+  const {error}=await SB.from('pc_tasks').update({sol_id:sid}).eq('id',t.id);
+  if(error){ toast(error.message); if(sel) sel.value=t.sol_id||''; return false; }
+  t.sol_id=sid; if(TASK.teach && TASK.teach.id===t.id) TASK.teach.sol_id=sid;
+  if(TASK.sub && TASK.sub.task_id===t.id && TASK.sub.pc_tasks){ TASK.sub.pc_tasks.sol_id=sid; if(TASK.cmp){ TASK.cmp=null; await taskCmp(true); } }
+  const b=sel && sel.closest('.frow') && sel.closest('.frow').querySelector('[data-a="osol"]'); if(b) b.hidden=!sid;
+  toast(sid?'Solución guardada: las entregas se comparan con ella':'Las entregas se comparan con el original'); return true; }
+async function taskNewSol(t){
+  const {data:o,error:e1}=await SB.from('pc_scores').select('data,title').eq('id',t.score_id).maybeSingle();
+  if(e1 || !o){ toast(e1? e1.message : 'No se pudo leer el original'); return; }
+  const d=JSON.parse(JSON.stringify(o.data||{})), title=(tr('Solución')+' · '+(t.title||o.title||'')).slice(0,200); d.title=title;
+  const id=(crypto.randomUUID? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+  const {error}=await SB.from('pc_scores').insert({id, title, data:d}); /* sen «returning» (ver uploadCurrent) */
+  if(error){ toast(error.message); return; }
+  if(!await taskSetSol(t, id)) return;
+  closeDlg(); await openCloud(id); toast('Escribe aquí la solución: las entregas se compararán con ella'); }
 async function joinTask(tok){
   const def=cagNome(ME&&ME.email||'').split('@')[0];
   const nm=prompt('Tu nombre (lo verá tu profesor/a):', localStorage.getItem('particol.alumno')||def); if(nm===null) return;
@@ -3283,16 +3315,17 @@ function taskDiff(O, C, bf){ bf=bf||beats; const notes=new Set(), ms=new Set();
   return {notes, meas:[...ms].sort((a,b)=>a-b)}; }
 var TKD=null;
 function taskCmpBtns(){ const c=TASK.cmp && TASK.cmp.id===CLOUD.id && TASK.cmp.d;
-  return `<button class="btn${c?' on':''}" data-tk="cmp" title="Comparar con el original" aria-pressed="${c?'true':'false'}"><span aria-hidden="true">≠</span>${c?` <b>${c.meas.length}</b>`:''}</button>`
+  const sol=TASK.sub && TASK.sub.pc_tasks && TASK.sub.pc_tasks.sol_id;
+  return `<button class="btn${c?' on':''}" data-tk="cmp" title="${sol?'Comparar con la solución':'Comparar con el original'}" aria-pressed="${c?'true':'false'}"><span aria-hidden="true">≠</span>${c?` <b>${c.meas.length}</b>`:''}</button>`
     + (c && c.meas.length ? `<button class="btn" data-tk="nxt" title="Siguiente cambio" aria-label="Siguiente cambio">▸</button>` : ''); }
 async function taskCmp(on){
   if(!on){ TASK.cmp=null; render(); taskUI(); return; }
-  const sid=TASK.sub && TASK.sub.pc_tasks && TASK.sub.pc_tasks.score_id; if(!sid || !SB) return;
+  const tk=TASK.sub && TASK.sub.pc_tasks, sid=tk && (tk.sol_id || tk.score_id), isSol=!!(tk && tk.sol_id); if(!sid || !SB) return;
   let orig = TASK.cmpOrig && TASK.cmpOrig.sid===sid ? TASK.cmpOrig.data : null;
   if(!orig){ const {data,error}=await SB.from('pc_scores').select('data').eq('id',sid).maybeSingle();
-    if(error || !data){ toast(error? error.message : 'No se pudo leer el original'); return; } orig=data.data; TASK.cmpOrig={sid, data:orig}; }
+    if(error || !data){ toast(error? error.message : isSol?'No se pudo leer la solución':'No se pudo leer el original'); return; } orig=data.data; TASK.cmpOrig={sid, data:orig}; }
   TASK.cmp={id:CLOUD.id, orig, d:null}; render(); taskUI();
-  if(TASK.cmp && TASK.cmp.d && !TASK.cmp.d.meas.length) toast('Sin cambios respecto al original'); else toast('Notas distintas del original en violeta');
+  if(TASK.cmp && TASK.cmp.d && !TASK.cmp.d.meas.length) toast(isSol?'Igual que la solución':'Sin cambios respecto al original'); else toast(isSol?'Notas distintas de la solución en violeta':'Notas distintas del original en violeta');
 }
 function taskNextDiff(){ const c=TASK.cmp && TASK.cmp.d; if(!c || !c.meas.length) return;
   const cur = sel? sel.m : range? range.m0 : -1; const m = c.meas.find(x=>x>cur) ?? c.meas[0];
@@ -3363,6 +3396,18 @@ Crear tarea|Crear tarefa|Crear tasca|Sortu zeregina
 Enlace de la tarea copiado: envíalo a la clase|Ligazón da tarefa copiada: envíaa á clase|Enllaç de la tasca copiat: envia'l a la classe|Zereginaren esteka kopiatuta: bidali ikasgelari
 Copiar enlace de la tarea|Copiar a ligazón da tarefa|Copiar l'enllaç de la tasca|Kopiatu zereginaren esteka
 Abrir el original|Abrir o orixinal|Obrir l'original|Ireki jatorrizkoa
+Solución|Solución|Solució|Soluzioa
+El original|O orixinal|L'original|Jatorrizkoa
+Nueva solución: copia del original|Nova solución: copia do orixinal|Nova solució: còpia de l'original|Soluzio berria: jatorrizkoaren kopia
+Abrir la solución|Abrir a solución|Obrir la solució|Ireki soluzioa
+Las entregas se comparan (≠) con la solución.|As entregas compáranse (≠) coa solución.|Els lliuraments es comparen (≠) amb la solució.|Entregak (≠) soluzioarekin alderatzen dira.
+Solución guardada: las entregas se comparan con ella|Solución gardada: as entregas compáranse con ela|Solució desada: els lliuraments es comparen amb ella|Soluzioa gordeta: entregak harekin alderatzen dira
+Las entregas se comparan con el original|As entregas compáranse co orixinal|Els lliuraments es comparen amb l'original|Entregak jatorrizkoarekin alderatzen dira
+No se pudo leer la solución|Non se puido ler a solución|No s'ha pogut llegir la solució|Ezin izan da soluzioa irakurri
+Escribe aquí la solución: las entregas se compararán con ella|Escribe aquí a solución: as entregas compararanse con ela|Escriu aquí la solució: els lliuraments es compararan amb ella|Idatzi hemen soluzioa: entregak harekin alderatuko dira
+Igual que la solución|Igual ca a solución|Igual que la solució|Soluzioaren berdina
+Notas distintas de la solución en violeta|Notas distintas da solución en violeta|Notes diferents de la solució en violeta|Soluzioaz bestelako notak morez
+Comparar con la solución|Comparar coa solución|Comparar amb la solució|Soluzioarekin alderatu
 Abierta: pueden unirse alumnos nuevos|Aberta: poden unirse alumnos novos|Oberta: s'hi poden afegir alumnes nous|Irekita: ikasle berriak sar daitezke
 Aún no ha entrado nadie con el enlace.|Aínda non entrou ninguén coa ligazón.|Encara no hi ha entrat ningú amb l'enllaç.|Oraindik ez da inor sartu estekarekin.
 Tu nombre (lo verá tu profesor/a):|O teu nome (verao o teu profesor/a):|El teu nom (el veurà el teu professor/a):|Zure izena (irakasleak ikusiko du):
