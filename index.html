@@ -349,6 +349,9 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 #taskBar .tk-name{overflow:hidden;text-overflow:ellipsis;max-width:38vw}
 #taskBar .btn{min-height:36px;white-space:nowrap}
 #taskBar .btn.on{background:#8a3ffc;border-color:#8a3ffc;color:#fff}
+#taskBar .tk-due{font-size:12px;opacity:.85;white-space:nowrap;flex-shrink:0}.tk-due.late,.tk-late{color:#e5484d;font-weight:600;opacity:1}
+.tk-new{display:inline-block;min-width:18px;background:#e5484d;color:#fff;border-radius:9px;padding:0 5px;font-size:12px;line-height:18px;text-align:center}
+.tk-dot{color:#e5484d;margin-right:4px}
 .tk-txt{white-space:pre-wrap;word-break:break-word}
 #tkN,#tkF{width:100%;box-sizing:border-box;resize:vertical;font:inherit;background:var(--rail);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 .tk-row.st-sent{border-left:4px solid #3b82f6}.tk-row.st-back{border-left:4px solid #2e9e68}.tk-row.st-doing{border-left:4px solid #E0A100}
@@ -1269,7 +1272,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.21 · 2026-12-31';
+const APP_VERSION = '1.22 · 2027-01-01';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -2983,7 +2986,7 @@ function joinChannel(){
   const ch=SB.channel('pc:'+CLOUD.id, {config:{broadcast:{self:false}, presence:{key:CLOUD.me}}});
   ch.on('broadcast', {event:'ed'}, ({payload})=>onRemote(payload));
   ch.on('broadcast', {event:'cm'}, ()=>loadComments());
-  ch.on('broadcast', {event:'tk'}, ()=>loadTask());
+  ch.on('broadcast', {event:'tk'}, ({payload})=>{ if(payload && payload.sent && TASK.teach) toast('Nueva entrega: '+payload.sent); loadTask(); });
   ch.on('presence', {event:'sync'}, ()=>{ CLOUD.peers=ch.presenceState(); drawPeers(); cloudBadge(); });
   ch.subscribe(st=>{ if(st==='SUBSCRIBED') trackMe(); });
   CLOUD.chan=ch;
@@ -3137,13 +3140,35 @@ async function loadTask(){
   TASK.sub=null; TASK.teach=null; if(TASK.cmp && TASK.cmp.id!==CLOUD.id) TASK.cmp=null;
   if(CLOUD.id && SB && ME){
     const id=CLOUD.id;
-    const r=await SB.from('pc_subs').select('id,task_id,copy_id,student,student_name,status,sent_at,feedback,grade,pc_tasks(title,note,teacher,score_id)').eq('copy_id',id).maybeSingle();
+    const qs=c=>SB.from('pc_subs').select('id,task_id,copy_id,student,student_name,status,sent_at,feedback,grade,pc_tasks(title,note,teacher,score_id'+c+')').eq('copy_id',id).maybeSingle();
+    let r=await qs(',due'); if(r.error && /due/.test(r.error.message||'')) r=await qs(''); /* sen aula-due.sql */
     if(CLOUD.id!==id) return; if(!r.error && r.data) TASK.sub=r.data;
-    if(!TASK.sub && CLOUD.role==='owner'){ const t=await SB.from('pc_tasks').select('id,token,title,note,open').eq('score_id',id).maybeSingle(); if(CLOUD.id!==id) return; if(!t.error && t.data) TASK.teach=t.data; }
+    if(!TASK.sub && CLOUD.role==='owner'){ const qt=c=>SB.from('pc_tasks').select('id,token,title,note,open'+c).eq('score_id',id).maybeSingle();
+      let t=await qt(',due'); if(t.error && /due/.test(t.error.message||'')) t=await qt(''); if(CLOUD.id!==id) return;
+      if(!t.error && t.data){ TASK.teach=t.data; /* 1.22: entregas sen ver desde a última vez que se abriu a lista */
+        const L=await SB.from('pc_subs').select('status,sent_at').eq('task_id',t.data.id); if(CLOUD.id!==id) return;
+        TASK.teach.fresh = L.error? 0 : tkFresh(L.data||[], tkSeen(t.data.id)); } }
   }
   taskUI(); cloudBadge();
 }
 function taskNotify(){ if(CLOUD.chan) CLOUD.chan.send({type:'broadcast', event:'tk', payload:{from:CLOUD.me}}); }
+/* 1.22: data límite (pc_tasks.due, opcional; supabase/aula-due.sql) e avisos de entregas novas.
+   A data gárdase como o final dese día na hora local. Entregar fóra de prazo vale, só se marca. */
+function tkDueISO(v){ const a=(v||'').split('-').map(Number); if(!a[0]||!a[1]||!a[2]) return null; return new Date(a[0],a[1]-1,a[2],23,59,59).toISOString(); }
+function tkDueVal(iso){ if(!iso) return ''; const d=new Date(iso); if(isNaN(d)) return ''; return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function tkLate(due, sent, now){ if(!due) return false; const t=sent? new Date(sent) : (now||new Date()); return t.getTime() > new Date(due).getTime(); }
+function tkDueTxt(iso, long){ const d=new Date(iso); return d.getDate()+'/'+(d.getMonth()+1)+(long?'/'+d.getFullYear():''); }
+function tkSeen(id, set){ let o={}; try{ o=JSON.parse(localStorage.getItem('particol.tkseen')||'{}')||{}; }catch(e){}
+  if(set){ o[id]=new Date().toISOString(); try{ localStorage.setItem('particol.tkseen', JSON.stringify(o)); }catch(e){} } return o[id]||''; }
+function tkIsFresh(x, seen){ return x.status==='sent' && !!x.sent_at && (!seen || new Date(x.sent_at).getTime() > new Date(seen).getTime()); }
+function tkFresh(L, seen){ return L.filter(x=>tkIsFresh(x, seen)).length; }
+/* o alumno avisa tamén na canle do orixinal (alí está a profesora se o ten aberto) */
+function taskNotifyOrig(sid, name){ if(!SB || !sid || !SB.channel) return; let done=false; const ch=SB.channel('pc:'+sid, {config:{broadcast:{self:false}}});
+  const end=()=>{ if(done) return; done=true; try{ SB.removeChannel(ch); }catch(e){} };
+  ch.subscribe(st=>{ if(st==='SUBSCRIBED') Promise.resolve(ch.send({type:'broadcast', event:'tk', payload:{from:CLOUD.me, sent:name||'?'}})).finally(()=>setTimeout(end,500)); });
+  setTimeout(end, 8000); }
+function tkDueChip(due, sent, done){ if(!due) return ''; const late=!done && tkLate(due, sent);
+  return ` <span class="tk-due${late?' late':''}" title="Fecha límite"><span aria-hidden="true">⏰</span> <span class="tk-txt">${escH(tkDueTxt(due))}</span></span>`; }
 /* pílula enriba da partitura: tarefa, estado e a acción principal */
 function taskUI(){
   let bar=$('taskBar'); const s=TASK.sub, t=TASK.teach;
@@ -3152,30 +3177,32 @@ function taskUI(){
     bar.addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b) return; const k=b.dataset.tk;
       if(k==='send') taskSend(true); if(k==='unsend') taskSend(false); if(k==='info') taskInfo(); if(k==='fix') taskFixDlg(); if(k==='list') taskDlg(); if(k==='cmp') taskCmp(!TASK.cmp); if(k==='nxt') taskNextDiff(); }); }
   const mine = s && ME && s.student===ME.id, st=s? TK_ST[s.status]||TK_ST.doing : null;
-  const name = s? (s.pc_tasks&&s.pc_tasks.title)||'' : t.title;
+  const name = s? (s.pc_tasks&&s.pc_tasks.title)||'' : t.title, due = s? s.pc_tasks&&s.pc_tasks.due : t.due;
   bar.className = s? 'st-'+s.status : '';
   bar.innerHTML = s
-    ? `<button class="tk-main" data-tk="${mine?'info':'fix'}" title="Tarea"><span aria-hidden="true">📝</span> <span class="tk-name">${escH(mine?name:s.student_name||'?')}</span> <span class="tk-st" aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.grade?` <b class="tk-name">${escH(s.grade)}</b>`:''}</button>`
+    ? `<button class="tk-main" data-tk="${mine?'info':'fix'}" title="Tarea"><span aria-hidden="true">📝</span> <span class="tk-name">${escH(mine?name:s.student_name||'?')}</span> <span class="tk-st" aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.grade?` <b class="tk-name">${escH(s.grade)}</b>`:''}${mine? (s.status==='doing'? tkDueChip(due, null) : '') : (s.sent_at && tkLate(due, s.sent_at) ? ` <span class="tk-late" title="Con retraso"><span aria-hidden="true">⏰</span></span>` : '')}</button>`
       + (mine ? (s.status==='sent' ? `<button class="btn" data-tk="unsend">Retirar entrega</button>` : `<button class="btn primary" data-tk="send">Entregar</button>`)
               : (s.pc_tasks&&s.pc_tasks.score_id ? taskCmpBtns() : '') + `<button class="btn primary" data-tk="fix">Corregir</button>`)
-    : `<button class="tk-main" data-tk="list" title="Tarea para la clase"><span aria-hidden="true">📝</span> <span class="tk-name">${escH(name)}</span></button><button class="btn" data-tk="list">Entregas</button>`;
+    : `<button class="tk-main" data-tk="list" title="Tarea para la clase"><span aria-hidden="true">📝</span> <span class="tk-name">${escH(name)}</span>${tkDueChip(due, null, true)}</button><button class="btn" data-tk="list"${t.fresh?` aria-label="Entregas nuevas: ${t.fresh}"`:''}><span>Entregas</span>${t.fresh?` <b class="tk-new">${t.fresh}</b>`:''}</button>`;
 }
 async function taskSend(on){
   const s=TASK.sub; if(!s) return;
   if(on){ if(!confirm('¿Entregar la tarea? Mientras esté entregada no podrás cambiarla.')) return; clearTimeout(CLOUD.t2); await persist(); }
   const {error}=await SB.rpc('pc_task_send',{cid:CLOUD.id, send:on}); if(error){ toast(error.message); return; }
-  await loadTask(); taskNotify(); toast(on?'Tarea entregada':'Entrega retirada: ya puedes cambiarla');
+  const sid=s.pc_tasks&&s.pc_tasks.score_id, nm=s.student_name;
+  await loadTask(); taskNotify(); if(on) taskNotifyOrig(sid, nm); toast(on?'Tarea entregada':'Entrega retirada: ya puedes cambiarla');
 }
 /* alumno: enunciado, estado, comentario e nota */
 function taskInfo(){ const s=TASK.sub; if(!s) return; const t=s.pc_tasks||{}, st=TK_ST[s.status]||TK_ST.doing;
   dlg('Tarea', `<p class="vinfo"><b>${escH(t.title||'')}</b></p>${t.note?`<p class="hint tk-txt">${escH(t.note)}</p>`:''}
-    <div class="ins-sec"><b>Estado</b><span class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span></span></div>
+    <div class="ins-sec"><b>Estado</b><span class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.sent_at && s.status!=='doing' && tkLate(t.due, s.sent_at)?' · <span class="tk-late">Con retraso</span>':''}</span></div>
+    ${t.due?`<div class="ins-sec"><b>Fecha límite</b><span class="hint"><span aria-hidden="true">⏰</span> <span class="tk-txt">${escH(tkDueTxt(t.due,true))}</span>${s.status==='doing' && tkLate(t.due)?' · <span class="tk-late">Fuera de plazo</span>':''}</span></div>`:''}
     ${s.status==='back'||s.feedback||s.grade?`<div class="ins-sec"><b>Corrección</b>${s.grade?`<div class="frow"><label>Nota</label><b class="tk-txt">${escH(s.grade)}</b></div>`:''}${s.feedback?`<p class="tk-txt">${escH(s.feedback)}</p>`:''}<span class="hint">Mira también los comentarios en los compases (bocadillos naranjas).</span></div>`:''}
     <p class="hint">${s.status==='sent'?'Entregada: mientras esté entregada no podrás cambiarla.':'Cuando termines, pulsa «Entregar».'}</p>`, null);
 }
 /* profesora: comentario xeral, nota e devolver */
 function taskFixDlg(){ const s=TASK.sub; if(!s) return; const st=TK_ST[s.status]||TK_ST.doing;
-  const box=dlg('Corregir', `<p class="vinfo"><b>${escH(s.student_name||'?')}</b></p><p class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.sent_at?' · <span class="tk-txt">'+new Date(s.sent_at).toLocaleString()+'</span>':''}</p>
+  const box=dlg('Corregir', `<p class="vinfo"><b>${escH(s.student_name||'?')}</b></p><p class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.sent_at?' · <span class="tk-txt">'+new Date(s.sent_at).toLocaleString()+'</span>':''}${s.sent_at && tkLate(s.pc_tasks&&s.pc_tasks.due, s.sent_at)?' · <span class="tk-late">Con retraso</span>':''}</p>
     <p class="hint">Puedes corregir sobre la partitura (es una copia del alumno) y dejar comentarios en los compases.</p>
     <div class="frow"><label>Nota</label><input type="text" id="tkG" maxlength="20" style="width:90px" value="${escH(s.grade||'')}"></div>
     <div class="frow"><label>Comentario</label><textarea id="tkF" rows="4" maxlength="2000" style="width:100%">${escH(s.feedback||'')}</textarea></div>
@@ -3195,14 +3222,15 @@ async function taskFix(box, status){ const s=TASK.sub; if(!s) return;
 async function taskDlg(){
   if(!CLOUD.id || !SB) return;
   if(TASK.sub && TASK.sub.task_id){ // desde unha copia: lista da súa tarefa
-    const t=await SB.from('pc_tasks').select('id,token,title,note,open,score_id').eq('id',TASK.sub.task_id).maybeSingle(); if(t.data) return taskListDlg(t.data); }
+    const t=await SB.from('pc_tasks').select('id,token,title,note,open,score_id,due').eq('id',TASK.sub.task_id).maybeSingle(); if(t.data) return taskListDlg(t.data); }
   if(!TASK.teach){
     if(CLOUD.role!=='owner'){ toast('Solo la dueña de la partitura puede crear una tarea'); return; }
     dlg('Tarea para la clase', `<p class="hint">Cada alumno que abra el enlace (después de entrar) recibe su propia copia de esta partitura para hacer la tarea y entregarla. Tú ves las entregas, las corriges y se las devuelves.</p>
       <div class="frow"><label>Título</label><input type="text" id="tkT" maxlength="200" value="${escH(P.title||'')}"></div>
-      <div class="frow"><label>Instrucciones</label><textarea id="tkN" rows="3" maxlength="1000" style="width:100%" placeholder="Completa los compases 5–8…"></textarea></div>`,
-      b=>{ const title=b.querySelector('#tkT').value.trim().slice(0,200)||P.title||'Tarea', note=b.querySelector('#tkN').value.trim().slice(0,1000)||null;
-        SB.from('pc_tasks').insert({score_id:CLOUD.id, title, note}).select('id,token,title,note,open').single().then(async ({data,error})=>{
+      <div class="frow"><label>Instrucciones</label><textarea id="tkN" rows="3" maxlength="1000" style="width:100%" placeholder="Completa los compases 5–8…"></textarea></div>
+      <div class="frow"><label>Fecha límite</label><input type="date" id="tkD"> <span class="hint">(opcional)</span></div>`,
+      b=>{ const title=b.querySelector('#tkT').value.trim().slice(0,200)||P.title||'Tarea', note=b.querySelector('#tkN').value.trim().slice(0,1000)||null, due=tkDueISO(b.querySelector('#tkD').value);
+        SB.from('pc_tasks').insert(Object.assign({score_id:CLOUD.id, title, note}, due?{due}:{})).select('id,token,title,note,open'+(due?',due':'')).single().then(async ({data,error})=>{
           if(error){ toast(error.message); return; } TASK.teach=data; taskUI(); await taskCopyLink(data); taskListDlg(data); }); }, 'Crear tarea');
     return;
   }
@@ -3212,18 +3240,22 @@ async function taskCopyLink(t){ const url=location.origin+location.pathname+'?ta
   try{ await navigator.clipboard.writeText(url); toast('Enlace de la tarea copiado: envíalo a la clase'); }catch(e){ prompt('Copia este enlace:', url); } }
 async function taskListDlg(t){
   const {data,error}=await SB.from('pc_subs').select('id,copy_id,student_name,status,sent_at,grade,updated_at').eq('task_id',t.id).order('student_name');
-  const L=data||[], cnt=k=>L.filter(x=>x.status===k).length;
-  const rows=L.map(x=>{ const st=TK_ST[x.status]||TK_ST.doing; return `<div class="verrow tk-row st-${x.status}" data-id="${x.copy_id}"><div class="vinfo"><b>${escH(x.student_name||'?')}</b><span class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${x.sent_at?' · <span class="tk-txt">'+new Date(x.sent_at).toLocaleDateString()+'</span>':''}${x.grade?' · <b class="tk-txt">'+escH(x.grade)+'</b>':''}</span></div><button class="btn" data-a="open">Abrir</button></div>`; }).join('');
+  const L=data||[], cnt=k=>L.filter(x=>x.status===k).length, seen=tkSeen(t.id);
+  const rows=L.map(x=>{ const st=TK_ST[x.status]||TK_ST.doing, fr=tkIsFresh(x, seen); return `<div class="verrow tk-row st-${x.status}${fr?' fresh':''}" data-id="${x.copy_id}"><div class="vinfo"><b>${fr?'<span class="tk-dot" title="Nueva">●</span>':''}${escH(x.student_name||'?')}</b><span class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${x.sent_at?' · <span class="tk-txt">'+new Date(x.sent_at).toLocaleDateString()+'</span>':''}${x.sent_at && x.status!=='doing' && tkLate(t.due, x.sent_at)?' · <span class="tk-late">Con retraso</span>':''}${x.grade?' · <b class="tk-txt">'+escH(x.grade)+'</b>':''}</span></div><button class="btn" data-a="open">Abrir</button></div>`; }).join('');
+  if(!error){ tkSeen(t.id, true); if(TASK.teach && TASK.teach.id===t.id && TASK.teach.fresh){ TASK.teach.fresh=0; taskUI(); } }
   const own = TASK.teach && TASK.teach.id===t.id;
   const box=dlg('Tarea para la clase', `<p class="vinfo"><b>${escH(t.title)}</b></p>${t.note?`<p class="hint tk-txt">${escH(t.note)}</p>`:''}
     <div class="pair"><button class="btn primary" data-a="link">Copiar enlace de la tarea</button>${own?'':'<button class="btn" data-a="orig">Abrir el original</button>'}</div>
     <label class="chk" style="margin:10px 0"><input type="checkbox" id="tkO" ${t.open?'checked':''}> <span>Abierta: pueden unirse alumnos nuevos</span></label>
+    <div class="frow"><label>Fecha límite</label><input type="date" id="tkDu" value="${tkDueVal(t.due)}">${t.due && tkLate(t.due)?' <span class="tk-late">Fuera de plazo</span>':''}</div>
     <div class="ins-sec"><b>Entregas</b><span class="hint tk-sum"><span aria-hidden="true">✏️</span> ${cnt('doing')} · <span aria-hidden="true">📥</span> ${cnt('sent')} · <span aria-hidden="true">✅</span> ${cnt('back')}</span>
       ${error?`<span class="hint">${escH(error.message)}</span>`:rows||'<span class="hint">Aún no ha entrado nadie con el enlace.</span>'}</div>`, null);
   box.addEventListener('click', async e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const k=a.dataset.a;
     if(k==='link') taskCopyLink(t);
     if(k==='open') openCloud(a.closest('[data-id]').dataset.id);
     if(k==='orig') openCloud(t.score_id); });
+  box.querySelector('#tkDu').onchange=async e=>{ const due=tkDueISO(e.target.value); const {error}=await SB.from('pc_tasks').update({due}).eq('id',t.id);
+    if(error){ toast(error.message); e.target.value=tkDueVal(t.due); return; } t.due=due; if(own){ TASK.teach.due=due; taskUI(); } taskNotify(); toast(due?'Fecha límite guardada':'Sin fecha límite'); };
   box.querySelector('#tkO').onchange=async e=>{ const open=e.target.checked; const {error}=await SB.from('pc_tasks').update({open}).eq('id',t.id); if(error){ toast(error.message); e.target.checked=!open; return; } t.open=open; if(own) TASK.teach.open=open; };
 }
 async function joinTask(tok){
@@ -3282,6 +3314,13 @@ async function taskStep(dir){ const s=TASK.sub; if(!s || !SB) return;
 const LANGS = {gl:'Galego', es:'Castellano', ca:'Català', eu:'Euskara'};
 const I18N_SRC = `
 Tarea|Tarefa|Tasca|Zeregina
+Fecha límite|Data límite|Data límit|Epemuga
+(opcional)|(opcional)|(opcional)|(aukerakoa)
+Con retraso|Con atraso|Amb retard|Berandu
+Fuera de plazo|Fóra de prazo|Fora de termini|Epez kanpo
+Nueva|Nova|Nova|Berria
+Fecha límite guardada|Data límite gardada|Data límit desada|Epemuga gordeta
+Sin fecha límite|Sen data límite|Sense data límit|Epemugarik gabe
 Haciéndola|Facéndoa|Fent-la|Egiten
 Entregada|Entregada|Lliurada|Entregatua
 Devuelta|Devolta|Retornada|Itzulia
@@ -4162,6 +4201,8 @@ const I18N_PAT = [
   [/^Compás completo: no cabe una (.+)$/, {gl:s=>`Compás completo: non cabe unha ${tr(s)}`, ca:s=>`Compàs complet: no hi cap una ${tr(s)}`, eu:s=>`Konpasa beteta: ${tr(s)} ez da sartzen`}],
   [/^(.+) · c\. (\d+) · voz (\d)$/, {gl:(a,m,v)=>`${tr(a)} · c. ${m} · voz ${v}`, ca:(a,m,v)=>`${tr(a)} · c. ${m} · veu ${v}`, eu:(a,m,v)=>`${tr(a)} · ${m}. k. · ${v}. ahotsa`}],
   [/^Escritas (\d+) notas · c\. (\d+)–(\d+)$/, {gl:(n,a,b)=>`Escritas ${n} notas · c. ${a}–${b}`, ca:(n,a,b)=>`Escrites ${n} notes · c. ${a}–${b}`, eu:(n,a,b)=>`${n} nota idatzita · ${a}–${b}. k.`}],
+  [/^Nueva entrega: (.+)$/, {gl:s=>`Nova entrega: ${s}`, ca:s=>`Nou lliurament: ${s}`, eu:s=>`Entrega berria: ${s}`}],
+  [/^Entregas nuevas: (\d+)$/, {gl:n=>`Entregas novas: ${n}`, ca:n=>`Lliuraments nous: ${n}`, eu:n=>`Entrega berriak: ${n}`}],
   [/^Selección · c\. (\d+)–(\d+)$/, {gl:(a,b)=>`Selección · c. ${a}–${b}`, ca:(a,b)=>`Selecció · c. ${a}–${b}`, eu:(a,b)=>`Hautapena · ${a}–${b}. k.`}],
 ];
 function tr(s){
