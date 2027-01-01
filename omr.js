@@ -451,13 +451,16 @@ function headCandidates(A, S){
       /* 0.80: a plica do acorde (nun lado, longa: segue ≥ 1,6 espazos alén das cabezas) non é un trazo de sostido */
       const stem1=(x,dir)=>dir<0? iv(x,c.t-sp*1.6)&&iv(x,c.t-sp)&&iv(x,c.t-sp*.7) : iv(x,c.b+sp*1.6)&&iv(x,c.b+sp)&&iv(x,c.b+sp*.7);
       /* 0.81: na foto a plica engorda onde toca as cabezas: a columna ao lado da plica (±2 px) tamén é plica */
-      const stemAt=(x,dir)=>!OMR._noStackStem && (x<L0+(R0-L0)*.35 || x>R0-(R0-L0)*.35) && (stem1(x,dir) || (!OMR._noStemNear && [-2,-1,1,2].some(k=>stem1(x+k,dir))));
+      /* 1.14: a plica que vai ata outra cabeza do acorde separada (cuarta ou máis: do4+mi4 e la4 por riba) non segue 1,6 espazos alén das cabezas apiladas: vale se a tinta é seguida desde a pila ata o centro dunha candidata da mesma columna a ≤ 2,6 espazos (`OMR._noStemTo` desactívao) */
+      const stemTo=(x,dir)=>!OMR._noStemTo && keep2.some(k=>{ if(k===c || Math.abs(k.x-c.x)>=sp || !(dir<0? k.y<c.t && c.t-k.y<=sp*2.6 : k.y>c.b && k.y-c.b<=sp*2.6)) return false;
+        for(let y=dir<0?c.t-1:c.b+1; dir<0? y>=k.y : y<=k.y; y+=dir) if(!iv(x,y)) return false; return true; });
+      const stemAt=(x,dir)=>!OMR._noStackStem && (x<L0+(R0-L0)*.35 || x>R0-(R0-L0)*.35) && (stem1(x,dir) || stemTo(x,dir) || (!OMR._noStemNear && [-2,-1,1,2].some(k=>stem1(x+k,dir) || stemTo(x+k,dir))));
       /* 0.81: outra cabeza do acorde a media cabeza por riba ou por baixo (cuarta sobre a terceira apilada: a3+do4+fa4) non é un trazo de sostido: alí a fila de tinta é ancha coma unha cabeza (≥ 0,8 espazos) */
       const runW=(x,y)=>{ y=Math.round(y); if(y<y0||y>=y1) return 0; const R=(y-y0)*W; let a=x, z=x; while(a>x0 && F[R+a-1-x0]) a--; while(z<x1-1 && F[R+z+1-x0]) z++; return z-a+1; };
       const headAt=(x,y)=>!OMR._noStackGap && runW(x,y)>=sp*.8;
       for(let x=Math.round(L0+m);x<=Math.round(R0-m);x++) if((iv(x,c.t-sp*.25)&&iv(x,c.t-sp*.45)&&!stemAt(x,-1)&&!headAt(x,c.t-sp*.45)) || (iv(x,c.b+sp*.25)&&iv(x,c.b+sp*.45)&&!stemAt(x,1)&&!headAt(x,c.b+sp*.45))) return [c];
       return out; }
-    return [c]; }).map(c=>{ const hw2=(c.r-c.l+1)/sp, tall=(c.b-c.t+1)/sp>1.35; if(hw2>1.9 && hw2<=2.8 && (!tall || (!OMR._noSec2H && !OMR._noSecond && !c.hollow && (c.b-c.t+1)/sp<=3.6))){   /* 0.90: segunda coa plica abaixo na foto: as dúas cabezas e a plica no medio forman unha mancha en diagonal e a columna do centro (a plica) sae alta; o alto mídese despois polas filas da metade que queda */ const hW=Math.round(sp*1.3), left=c.x-c.l > c.r-c.x;
+    return [c]; }).map(c=>{ const hw2=(c.r-c.l+1)/sp, tall=(c.b-c.t+1)/sp>1.35; if(hw2>(OMR._noSec2W?1.9:1.75) && hw2<=2.8 && (!tall || (!OMR._noSec2H && !OMR._noSecond && !c.hollow && (c.b-c.t+1)/sp<=3.6))){   /* 1.09: desde 1,75 espazos (antes 1,9): a segunda coa plica abaixo xunta ás veces as dúas cabezas en 1,8–1,9 espazos e ningunha atopaba a plica (corchea lida negra); `OMR._noSec2W` desactívao */   /* 0.90: segunda coa plica abaixo na foto: as dúas cabezas e a plica no medio forman unha mancha en diagonal e a columna do centro (a plica) sae alta; o alto mídese despois polas filas da metade que queda */ const hW=Math.round(sp*1.3), left=c.x-c.l > c.r-c.x;
       /* só se a outra metade é outra cabeza candidata, a media liña por riba ou por baixo (non unha barra de unión) */
       const ycq=q=>{ const hm=(q.b-q.t+1)/sp; return (OMR._noSec2Y || hm<.8 || hm>1.4)? q.y : hm<=1.2? (q.y+(q.t+q.b)/2)/2 : (q.t+q.b)/2; };   /* 0.90: centro corrixido coma na nota (a xanela da outra cabeza pegada sae baixa na foto) */
       const kq=keep2.find(k=>k!==c && (Math.abs(Math.abs(k.y-c.y)-sp*.5)<=sp*.25 || Math.abs(Math.abs(ycq(k)-c.y)-sp*.5)<=sp*.25) && (left? k.x<c.x-sp*.7 && k.x>c.l : k.x>c.x+sp*.7 && k.x<c.r)); if(!kq) return c;
@@ -565,7 +568,9 @@ function classifyHeader(A, S, xEnd){
     a.x0=Math.min(a.x0,c.x0); a.x1=Math.max(a.x1,c.x1); a.y0=Math.min(a.y0,c.y0); a.y1=Math.max(a.y1,c.y1); a.n+=c.n; a.parts.push(...c.parts); }
   /* clave de do: a barra grosa e o resto (barra fina e curvas) saen separados → xuntalos, se non, o resto parece o compás */
   if(G.length>1){ const a=G[0], c=G[1], tall=z=>(z.y1-z.y0)>=sp*3.4;
-    if((a.x1-a.x0)<=sp*.8 && tall(a) && tall(c) && c.x0-a.x1<=sp*.6 && c.x1-a.x0<=sp*3.2){ G.splice(1,1); a.x1=c.x1; a.y0=Math.min(a.y0,c.y0); a.y1=Math.max(a.y1,c.y1); a.n+=c.n; a.parts.push(...c.parts); } }
+    if((a.x1-a.x0)<=sp*.8 && tall(a) && tall(c) && c.x0-a.x1<=sp*.6 && c.x1-a.x0<=sp*3.2){ G.splice(1,1); a.x1=c.x1; a.y0=Math.min(a.y0,c.y0); a.y1=Math.max(a.y1,c.y1); a.n+=c.n; a.parts.push(...c.parts); }
+    /* 1.13 (fotos de lonxe): as dúas barras da clave de do saen xuntas (o primeiro anaco xa é ancho) e as curvas da dereita, separadas por 1–2 px, quedaban como outro bloque alto que se tomaba polo compás; despois as cifras de verdade líanse como barra dobre (compás baleiro de máis). As cifras do compás van ≥ 1 espazo despois da clave (`OMR._noCClefJoin` desactívao) */
+    else if(!OMR._noCClefJoin && tall(a) && (a.y1-a.y0)<sp*4.6 && a.y0<=S.top+sp*.3 && a.y1>=S.bot-sp*.3 && (a.x1-a.x0)<=sp*2.2 && tall(c) && (c.y1-c.y0)<sp*4.6 && (c.x1-c.x0)<=sp*1.3 && c.x0>a.x1 && c.x0-a.x1<=sp*.25 && c.x1-a.x0<=sp*3.2){ G.splice(1,1); a.x1=c.x1; a.y0=Math.min(a.y0,c.y0); a.y1=Math.max(a.y1,c.y1); a.n+=c.n; a.parts.push(...c.parts); } }
   if(!G.length) return {clef:'treble', fifths:0, timeEnd:S.x0};
   const c0=G[0], H=(c0.y1-c0.y0)/sp;
   let clef='treble'; if(H<4.6){ clef = (c0.y1 < S.bot - sp*.6 || c0.parts.length>=2) ? 'bass' : 'alto'; if(H>3.6 && c0.y0<=S.top+sp*.3 && c0.y1>=S.bot-sp*.3) clef='alto'; }
@@ -673,9 +678,17 @@ OMR.readStaff = function(A, S, si, hdr){
   const {s,w,h}=A, sp=S.sp;
   hdr = hdr || classifyHeader(A,S, S.x0+sp*14);
   /* puntillo: punto redondo, enteiro dentro da zona á dereita (non un anaco doutro símbolo) */
+  /* 1.01: os puntos dunha barra de fin de repetición xusto despois da nota non son o seu puntillo */
+  const repG=xr=>OMR._noRepDotX? null : BL.find(g=>g.repL && g.x0>xr && g.x0-xr<sp*2.8);
+  const repRow=k=>{ const cy=(k.y0+k.y1)/2; return Math.abs(cy-S.top-sp*1.5)<sp*.4 || Math.abs(cy-S.top-sp*2.5)<sp*.4; };
+  const repK=(xr,k)=>{ const g=repG(xr); return !!g && k.x0>g.repL-sp*.35 && k.x1<g.repL+sp*.35 && repRow(k); };
+  /* puntillo pegado ao punto de repetición (unha mancha de dous puntos): quedar coa parte esquerda */
+  const repTrim=(xr,k)=>{ const g=repG(xr); if(!g || !repRow(k) || k.x0>g.repL-sp*.35 || k.x1<g.repL-sp*.1) return k; const x1=Math.floor(g.repL-sp*.27); return x1>k.x0? {x0:k.x0, x1, y0:k.y0, y1:k.y1, n:k.n*(x1-k.x0+1)/(k.x1-k.x0+1)} : k; };
   const isDot=(xr, yc, rest)=>{ const X0=xr+sp*.15, X1=xr+sp*(rest?1.2:1.4), Y0=yc-sp*(rest?1.4:.85), Y1=yc+sp*(rest?.6:.6);
-    const ok=k=>{ const kw=k.x1-k.x0+1, kh=k.y1-k.y0+1; if(!(k.x0>=X0 && k.x1<=X1 && k.y0>=Y0 && k.y1<=Y1 && kw>=sp*.28 && kh>=sp*.28 && kh<=sp*.62)) return false;
-      if(kw<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && k.n>=kw*kh*.55) return true;
+    const ok=k=>{ if(repK(xr,k)) return false; k=repTrim(xr,k); const kw=k.x1-k.x0+1, kh=k.y1-k.y0+1; /* 1.07 (fotos de lonxe): o puntillo engorda co desenfoque (alto ata 0,7 espazos, redondo e cheo) e pode subir 1 px por riba da xanela (`OMR._noBigDot`) */
+      const big=!OMR._noBigDot && kw<=sp*.62 && kh<=sp*.7 && kw/kh>.6 && kw/kh<1.6 && k.n>=kw*kh*.6, yt=big? Math.max(1,sp*.07) : 0;
+      if(!(k.x0>=X0 && k.x1<=X1 && k.y0>=Y0-yt && k.y1<=Y1+yt && kw>=sp*.28 && kh>=sp*.28 && (kh<=sp*.62 || big))) return false;
+      if(big || (kw<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && k.n>=kw*kh*.55)) return true;
       return kw<=sp*.8 && kh>=sp*.36 && kw/kh<1.9 && k.n>=kw*kh*.45 && k.n>=sp*sp*.12; };   /* puntillo co arranque fino dunha ligadura pegado */
     if(OMR._dbgDot) OMR._dbgDot(xr,yc,rest,components(s,w,h,X0-sp*.6,Y0-sp*.6,X1+sp*.6,Y1+sp*.6,2),{X0,X1,Y0,Y1,sp});
     if(components(s,w,h,X0-sp*.6,Y0-sp*.6,X1+sp*.6,Y1+sp*.6,2).some(ok)) return true;
@@ -686,8 +699,10 @@ OMR.readStaff = function(A, S, si, hdr){
     const L=new Uint8Array(LW*LH), mr=Math.max(3,Math.round(sp*.2));
     for(let x=0;x<LW;x++){ let y=0; while(y<LH){ if(!s[(y+ay)*w+x+ax]){ y++; continue; } let z=y; while(z<LH && s[(z+ay)*w+x+ax]) z++; if(z-y>=mr) for(let k=y;k<z;k++) L[k*LW+x]=1; y=z; } }
     const Y0b=yc-sp*1.0;
-    return components(L,LW,LH,0,0,LW,LH,2).some(k=>{ const g={x0:k.x0+ax,x1:k.x1+ax,y0:k.y0+ay,y1:k.y1+ay,n:k.n}, kw=g.x1-g.x0+1, kh=g.y1-g.y0+1;
-      return g.x0>=X0 && g.x1<=X1 && g.y0>=Y0b && g.y1<=Y1 && kw>=sp*.3 && kh>=sp*.3 && kw<=sp*.62 && kh<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && g.n>=kw*kh*.6; }); };
+    /* 1.07: e tamén sen os trazos verticais finos (carreira horizontal < mr: o rabo de 1–2 px que deixa a liña borrada baixo o puntillo; `OMR._noDotTail`) */
+    const L2=OMR._noDotTail? null : new Uint8Array(LW*LH); if(L2) for(let y=0;y<LH;y++){ let x=0; while(x<LW){ if(!L[y*LW+x]){ x++; continue; } let z=x; while(z<LW && L[y*LW+z]) z++; if(z-x>=mr) for(let k=x;k<z;k++) L2[y*LW+k]=1; x=z; } }
+    return [L,L2].some(M=>M && components(M,LW,LH,0,0,LW,LH,2).some(k=>{ const g={x0:k.x0+ax,x1:k.x1+ax,y0:k.y0+ay,y1:k.y1+ay,n:k.n}, kw=g.x1-g.x0+1, kh=g.y1-g.y0+1;
+      return !repK(xr,g) && g.x0>=X0 && g.x1<=X1 && g.y0>=Y0b && g.y1<=Y1 && kw>=sp*.3 && kh>=sp*.3 && kw<=sp*.62 && kh<=sp*.62 && kw/kh>.6 && kw/kh<1.6 && g.n>=kw*kh*.6; })); };
   const clef=hdr.clef; let startX=hdr.timeEnd+sp*.4;
   // cabezas
   let heads=(A.hand ? handHeads(A,S) : headCandidates(A,S)).filter(c=>c.x>startX);
@@ -731,7 +746,8 @@ OMR.readStaff = function(A, S, si, hdr){
       for(let k=1;k<=L;k++){ const x=dir>0? g.x1+k : g.x0-k; if(x<0||x>=w) return false; let best=0, run=0; for(let y=ya;y<=yb;y++){ if(s[y*w+x]){ run++; if(run>best) best=run; } else run=0; }
         if(best>=th && best<=sp*1.1) miss=0; else if(k<=1 || ++miss>2) return false; } return true; };
     return [S.top,S.bot].some(yE=>side(yE,1)||side(yE,-1)); };
-  let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || wideBar(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || wideBar(g) || !blobBar(g)) && (dblPair(g) || wideBar(g) || !beamBar(g)));
+  /* 1.02 (fotos de lonxe): a plica engordada dunha nota con barras (cabeza fóra do pentagrama, barra de unión pegada ao extremo) mide coma unha barra dobre xuntada (`wideBar`), pero a barra de unión pegada xa di que é plica: `beamBar` vale tamén para as raias anchas (`OMR._noBeamWide`) */
+  let bars=RB.filter(g=>g.x0>startX-sp*.2 && (dblPair(g) || wideBar(g) || !heads.some(c=>Math.abs((c.l+c.r)/2-(g.x0+g.x1)/2)<sp*1.1 && (c.r>=g.x0-sp*.3 && c.l<=g.x1+sp*.3) && reach(g,c))) && (dblPair(g) || wideBar(g) || !blobBar(g)) && (dblPair(g) || (wideBar(g) && OMR._noBeamWide) || !beamBar(g)));
   if(OMR._dbgBars) OMR._dbgBars(RB, bars, heads, startX);
   // agrupar barras dobres
   /* 0.56: unha barra xa completa (fina + grosa: final ou fin de repetición) non colle a raia seguinte se está separada (as cifras dun cambio de compás xusto despois) */
@@ -747,11 +763,12 @@ OMR.readStaff = function(A, S, si, hdr){
   /* 0.56 (fotos de lonxe): os puntos poden quedar uns píxeles desprazados (o borde do pentagrama medido na foto): probar tamén ±0,1 e ±0,2 espazos */
   const DY=OMR._noRepShift? [0] : [0,1,-1,2,-2].map(k=>Math.round(k*sp*.1)).filter((v,i,a)=>a.indexOf(v)===i);
   const narrow=(xc,yc)=>{ const y=Math.round(yc), x=Math.round(xc); let a=x, b=x; while(s[y*w+a-1] && x-a<sp) a--; while(s[y*w+b+1] && b-x<sp) b++; return b-a+1<=sp*.75; };   /* un punto, non unha cabeza */
-  const pair=(xa,xb)=>{ for(const dy of DY) for(let x=Math.round(xa);x<=Math.round(xb);x++) if(blob(x,S.top+sp*1.5+dy) && blob(x,S.top+sp*2.5+dy) && (!dy || (narrow(x,S.top+sp*1.5+dy) && narrow(x,S.top+sp*2.5+dy)))) return true; return false; };
+  const pair=(xa,xb)=>{ for(const dy of DY) for(let x=Math.round(xa);x<=Math.round(xb);x++) if(blob(x,S.top+sp*1.5+dy) && blob(x,S.top+sp*2.5+dy) && (!dy || (narrow(x,S.top+sp*1.5+dy) && narrow(x,S.top+sp*2.5+dy)))) return x; return false; };
   BL.forEach(g=>{ const W=g.lines.map(l=>l.x1-l.x0+1), thick=W.map(v=>v>=Math.max(3,sp*.3));
     g.kind = g.lines.length<2 ? (thick[0]?'thick':'single') : (thick[0]&&!thick[thick.length-1]) ? 'start' : (!thick[0]&&thick[thick.length-1]) ? 'final' : 'double';
     const L=[g.x0-sp*1.1, g.x0-sp*.2], R=[g.x1+sp*.2, g.x1+sp*1.1];
-    g.rep = g.kind==='single'||g.kind==='double' ? '' : (pair(L[0],L[1])?'e':'')+(pair(R[0],R[1])?'s':''); });   /* a barra de repetición sempre leva unha raia grosa (os puntillos das notas non contan) */
+    const pl = g.kind==='single'||g.kind==='double' ? false : pair(L[0],L[1]); if(pl){ const y=Math.round(S.top+sp*1.5); let a=pl, b=pl; while(a>0 && s[y*w+a-1] && pl-a<sp) a--; while(b<w-1 && s[y*w+b+1] && b-pl<sp) b++; g.repL=(a+b)/2; }   /* 1.01: centro dos puntos de repetición (pair devolve o primeiro x co punto) */
+    g.rep = g.kind==='single'||g.kind==='double' ? '' : (pl?'e':'')+(pair(R[0],R[1])?'s':''); });   /* a barra de repetición sempre leva unha raia grosa (os puntillos das notas non contan) */
   const ev=[];
   /* cambio de armadura despois dunha barra (0.28): becuadros que anulan e/ou sostidos ou bemois nas posicións da armadura,
      seguidos, antes da primeira nota. Unha soa alteración diante dunha cabeza á súa altura é dunha nota, non armadura */
@@ -790,9 +807,16 @@ OMR.readStaff = function(A, S, si, hdr){
       const okAcc=k=>{ const hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; return hh>=1.6 && hh<=3.7 && ww>=.35 && ww<=1.3 && k.n>=sp*sp*.12; };
       /* 0.89: alén do final medido do pentagrama as liñas non se borran: o anaco de liña pegado á dereita da última alteración da cortesía (columnas con só o groso dunha liña) non conta */
       /* 0.92: tamén ata 0,8 espazos antes do final medido (páxina curvada: a liña desvíase uns px no extremo e non se borra enteira); entón córtase como moito 0,9 espazos */
-      if(!OMR._noLineTail){ const lmax=Math.max(2,(A.lt||2)+1); cs.forEach(k=>{ const near=!OMR._noLineTail2 && k.x1<=S.x1 && k.x1>=S.x1-sp*.8; if(k.x1<=S.x1 && !near) return; const col=x=>{ let n=0; for(let y=k.y0;y<=k.y1;y++) if(s[y*w+x]) n++; return n; };
-        let x1=k.x1; const xlo=near? Math.max(k.x0+sp*.35, k.x1-sp*.9) : Math.max(k.x0+sp*.35, S.x1-2); while(x1>xlo && col(x1)<=lmax) x1--; if(x1===k.x1) return;
-        let y0=1e9,y1=-1,n=0; for(let y=k.y0;y<=k.y1;y++) for(let x=k.x0;x<=x1;x++) if(s[y*w+x]){ n++; if(y<y0) y0=y; if(y>y1) y1=y; } if(y1<0) return; Object.assign(k,{x1,y0,y1,n}); }); }
+      if(!OMR._noLineTail){ const lmax=Math.max(2,(A.lt||2)+1); cs.forEach(k=>{ const near=!OMR._noLineTail2 && k.x1<=S.x1 && k.x1>=S.x1-sp*.8; if(k.x1<=S.x1 && !near) return;
+        /* 1.08: só a tinta unida ao compoñente (un anaco de liña solto dentro do recadro, p. ex. por riba da barriga do bemol, non conta; `OMR._noTailMask`) */
+        const xlo=near? Math.max(k.x0+sp*.35, k.x1-sp*.9) : Math.max(k.x0+sp*.35, S.x1-2);
+        let M=null; if(!OMR._noTailMask){ const W=k.x1-k.x0+1, H=k.y1-k.y0+1; M=new Uint8Array(W*H); const q=[]; for(let y=k.y0;y<=k.y1;y++) for(let x=k.x0;x<=Math.min(k.x1,Math.floor(xlo));x++) if(s[y*w+x]){ M[(y-k.y0)*W+x-k.x0]=1; q.push(x,y); }
+          while(q.length){ const y=q.pop(), x=q.pop(); for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if(xx<k.x0||xx>k.x1||yy<k.y0||yy>k.y1) continue; const i=(yy-k.y0)*W+xx-k.x0; if(M[i]||!s[yy*w+xx]) continue; M[i]=1; q.push(xx,yy); } } }
+        const vr=(x,y)=>{ let a=y, b=y; while(a>k.y0 && s[(a-1)*w+x]) a--; while(b<k.y1 && s[(b+1)*w+x]) b++; return b-a+1; };   /* tinta solta alta (outro anaco da alteración) segue contando */
+        const ink=(x,y)=> !s[y*w+x]? 0 : M? (M[(y-k.y0)*(k.x1-k.x0+1)+x-k.x0] || vr(x,y)>lmax) : 1;
+        const col=x=>{ let n=0; for(let y=k.y0;y<=k.y1;y++) if(ink(x,y)) n++; return n; };
+        let x1=k.x1; while(x1>xlo && col(x1)<=lmax) x1--; if(x1===k.x1) return;
+        let y0=1e9,y1=-1,n=0; for(let y=k.y0;y<=k.y1;y++) for(let x=k.x0;x<=x1;x++) if(ink(x,y)){ n++; if(y<y0) y0=y; if(y>y1) y1=y; } if(y1<0) return; Object.assign(k,{x1,y0,y1,n}); }); }
       /* 0.52: dúas alteracións pegadas (becuadros ou sostidos borrosos nas fotos) → partir pola columna onde as dúas metades son alteracións */
       if(!OMR._noKeySplit) for(let i=cs.length-1;i>=0;i--){ const k=cs[i], hh=(k.y1-k.y0)/sp, ww=(k.x1-k.x0)/sp; if(!(hh>=1.6 && hh<=4.6 && ww>1.3 && ww<=2.7)) continue;
         const box=(x0,x1)=>{ let y0=1e9,y1=-1,n=0; for(let y=k.y0;y<=k.y1;y++) for(let x=x0;x<=x1;x++) if(s[y*w+x]){ n++; if(y<y0) y0=y; if(y>y1) y1=y; } return {x0,x1,y0,y1,n}; };
@@ -867,7 +891,10 @@ OMR.readStaff = function(A, S, si, hdr){
         for(;toward>0? y<=lim : y>=lim; y+=toward){ if(!s[y*w+X] || (y!==Math.round(ya) && s[(y-toward)*w+X])) continue; if(Math.abs(y-ya)<sp*.3) continue;
           let e=y; const on=q=>s[q*w+X]||s[q*w+X-1]||s[q*w+X+1]; while(e+toward>=0 && e+toward<h && on(e+toward)) e+=toward; if(Math.abs(e-y)+1>sp*1.7) return y-toward; }
         return end; };
-      const cnt=[]; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w||vert(x)) continue; cnt.push(bandsG(A,s,w,x,ya,longCut(x,seqEnd(x)),th,sp)); }
+      const cnt=[], near={}; for(const off of [-.45,-.7,.45,.7,1.0]){ const x=st.x+off*sp; if(x<0||x>=w||vert(x)) continue; let k=bandsG(A,s,w,x,ya,longCut(x,seqEnd(x)),th,sp);
+        /* 1.03: máis lonxe da plica non pode haber máis barras ca xunto a ela (±0,45 espazos): a barra parcial da semicorchea veciña (16 8 16) remata antes da plica da corchea do medio */
+        const sd=off<0?-1:1; if(Math.abs(off)<.5) near[sd]=k; else if(!OMR._noStubCap && near[sd]!=null && k>near[sd]) k=near[sd];
+        cnt.push(k); }
       return Math.min(3, Math.max(0,...cnt)); };
     let beams=stem? beamsOf(stem) : 0;
     /* branca que a binarización enche (fotos borrosas): o centro da cabeza, na imaxe en grises, segue sendo moito máis claro ca o aro */
@@ -922,13 +949,17 @@ OMR.readStaff = function(A, S, si, hdr){
      non é cabeza é a da punta sen barras nin corchete propio (a de menos tinta); (2) dúas cabezas na mesma altura e columna → unha */
   /* 0.85: «cabeza» que é o cruce da punta da plica coa barra de unión (e a barra parcial da semicorchea): a tinta segue en horizontal
      (a barra) polo menos 2 espazos a un lado, á altura do centro (±0,6 espazos); unha cabeza de verdade non */
-  const beamy=e=>{ const y0=Math.round(e.y-sp*.6), y1=Math.round(e.y+sp*.6), L=Math.round(sp*2);
-    const side=(x0,dx)=>{ let n=0; for(let k=0;k<L;k++){ const x=Math.round(x0+dx*k); if(x<0||x>=w){ return false; } let on=false; for(let y=Math.max(0,y0);y<=Math.min(h-1,y1);y++) if(s[y*w+x]){ on=true; break; } if(on) n++; } return n>=L*.9; };
+  /* 1.11: `t` = pendente da xanela (px por columna): a barra de unión inclinada sae da xanela horizontal antes dos 2 espazos */
+  const beamy=(e,t=0)=>{ const y0=Math.round(e.y-sp*.6), y1=Math.round(e.y+sp*.6), L=Math.round(sp*2);
+    const side=(x0,dx)=>{ let n=0; for(let k=0;k<L;k++){ const x=Math.round(x0+dx*k); if(x<0||x>=w){ return false; } const dy=Math.round(t*k); let on=false; for(let y=Math.max(0,y0+dy);y<=Math.min(h-1,y1+dy);y++) if(s[y*w+x]){ on=true; break; } if(on) n++; } return n>=L*.9; };
     return side(e.r+2,1) || side(e.l-2,-1); };
+  const beamyS=e=>[.15,-.15,.3,-.3].some(t=>beamy(e,t));
   if(!OMR._noFlagHead){ const gone=new Set(), N=ev.filter(e=>e.k==='n' && e.stem && !e.hand);
     N.forEach(e=>{ if(gone.has(e)) return; N.forEach(o=>{ if(o===e || gone.has(o) || gone.has(e) || o.stem.dir===e.stem.dir || o.stem.x<e.l-sp*.3 || o.stem.x>e.r+sp*.3 || e.stem.x<o.l-sp*.3 || e.stem.x>o.r+sp*.3) return;
       if(Math.min(Math.abs(o.stem.tip-e.y),Math.abs(e.stem.tip-o.y))>sp*1.2 || Math.max(Math.abs(o.stem.tip-e.y),Math.abs(e.stem.tip-o.y))>sp*1.7) return;   /* o corchete alonga a plica */
-      const be=beamy(e), bo=beamy(o);
+      let be=beamy(e), bo=beamy(o);
+      /* 1.11: se a proba horizontal non decide, próbase coa xanela inclinada (barra de unión en diagonal: a barra parcial da semicorchea pegada á barra inclinada parecía unha cabeza; `OMR._noBeamSlope`) */
+      if(!OMR._noBeamSlope && be===bo && !be){ be=beamyS(e); bo=beamyS(o); }
       /* 0.87: a plica de verdade pasa pola outra «cabeza» (o cruce coa barra de unión) e segue alén do seu bordo ≥ 0,4 espazos (a grosor das barras); a da falsa remata dentro da cabeza de verdade */
       const past=(a,b)=>a.stem.dir>0? (b.y-sp*.5)-a.stem.tip : a.stem.tip-(b.y+sp*.5), pe=past(e,o)>=sp*.4, po=past(o,e)>=sp*.4;
       const bad= (!OMR._noBeamKeep && be!==bo)? (be? e : o) : e.hollow!==o.hollow ? (e.hollow? e : o) : (!OMR._noStemPast && pe!==po)? (pe? o : e) : ((e.conf||0)<=(o.conf||0)? e : o); gone.add(bad); }); });
@@ -937,8 +968,13 @@ OMR.readStaff = function(A, S, si, hdr){
     /* 0.95 (fotos): o corchete dunha corchea coa plica arriba pecha un oco coa liña xunto á plica e parece unha cabeza oca coa mesma plica (branca de máis a metade da plica): unha cabeza oca pegada pola esquerda á plica dunha nota chea con corchete/barras, entre a cabeza e a punta (≤ 2,2 espazos da punta, ≥ 1,2 da cabeza), é parte do corchete (`OMR._noFlagHole` desactívao) */
     if(!OMR._noFlagHole) ev.forEach(e=>{ if(e.k!=='n' || !e.hollow || e.hand || gone.has(e)) return; if(N.some(o=>{ if(o===e || gone.has(o) || o.hollow || !(o.beams>=1)) return false; const g=o.stem.dir>0?1:-1, d1=(e.y-o.stem.tip)*g, d2=(o.y-e.y)*g;
       return e.l>=o.stem.x-sp*.3 && e.l<=o.stem.x+sp*.3 && d1>=-sp*.3 && d1<=sp*2.2 && d2>=sp*1.2; })) gone.add(e); });
+    /* 1.10: o oco entre o trazo dereito dun sostido (ou becuadro) pegado á nota e a cabeza, pechado polo resto dunha liña (adicional), parece unha cabeza oca sen plica (redonda de máis): unha cabeza oca sen plica que se mete ≥ 30 % do seu ancho nunha cabeza chea con plica a ≤ 1,2 espazos en vertical non é unha nota (unha redonda nunha segunda queda ao lado, sen solaparse; `OMR._noHoleAcc` desactívao) */
+    if(!OMR._noHoleAcc) ev.forEach(e=>{ if(e.k!=='n' || !e.hollow || e.stem || e.hand || e.fix || gone.has(e)) return; const hw=e.r-e.l;
+      if(N.some(o=>o!==e && !gone.has(o) && !o.hollow && Math.abs(o.y-e.y)<=sp*1.2 && Math.min(e.r,o.r)-Math.max(e.l,o.l)>=hw*.3)) gone.add(e); });
     ev.forEach((e,i)=>{ if(e.k!=='n' || gone.has(e)) return; ev.slice(i+1).forEach(o=>{ if(o.k==='n' && !gone.has(o) && o.pos===e.pos && Math.abs(o.x-e.x)<sp*.6 && !o.hand && !e.hand) gone.add((o.conf||0)>(e.conf||0)? e : o); }); });
     if(gone.size) for(let i=ev.length-1;i>=0;i--) if(gone.has(ev[i])) ev.splice(i,1); }
+  /* 1.12: unha cabeza oca con barras de unión ou corchete non existe (brancas e redondas non levan barras): o «oco» é o espazo entre o sostido pegado e a cabeza, ou o desenfoque da foto; despois de quitar as cabezas falsas (regras de 0.48), manda o ritmo das barras */
+  if(!OMR._noBeamHollow) ev.forEach(e=>{ if(e.k==='n' && e.hollow && e.stem && e.beams>=1 && !e.hand){ e.hollow=false; e.dur=['q','8','16','32'][e.beams]||'32'; } });
   // alteracións: compoñente á esquerda dunha cabeza
   const accGone=new Set();
   ev.forEach(e=>{ const comps=components(s,w,h,e.l-sp*2.6,e.y-sp*2.6,e.l+sp*.2,e.y+sp*2.6,Math.round(sp*sp*.12));
@@ -962,7 +998,9 @@ OMR.readStaff = function(A, S, si, hdr){
     }
     /* 0.70: a plica abaixo da propia nota (co anaco da alteración que se lle pega) non é a alteración: se non, tapaba o bemol partido xusto á súa esquerda */
     const ownStem=k=>!OMR._noOwnStem && e.stem && e.stem.dir<0 && k.x1>=e.stem.x-1 && k.y1>e.y+sp*.8;
-    const c=comps.filter(k=>k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k) && (OMR._accHdr || k.x0>hdr.timeEnd) && !ownStem(k)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
+    /* 1.01: a propia barra anterior (a raia grosa dun inicio de repetición a < 2,4 espazos da nota) non é a alteración */
+    const bx0=OMR._noAccBar2? -1 : Math.max(-1, ...BL.filter(g=>g.x1<e.l).map(g=>g.x1));
+    const c=comps.filter(k=>k.x0>bx0 && k.x1<e.l+sp*.15 && k.x0<e.l-sp*.3 && k.x0>e.l-sp*2.4 && (k.y1-k.y0)>=sp*1.4 && (k.y1-k.y0)<=sp*3.6 && (k.x1-k.x0)>=sp*.4 && (k.x1-k.x0)<=sp*1.3 && k.y0<=e.y && k.y1>=e.y && !inKey(k) && (OMR._accHdr || k.x0>hdr.timeEnd) && !ownStem(k)).sort((a,b)=>b.x1-a.x1)[0]; if(!c) return;
     /* 0.77: unha «cabeza» chea sen plica metida dentro dunha alteración alta (o cruce dos trazos dun sostido borroso) non tapa a alteración: quítase despois */
     const fakeH=o=>!OMR._noAccHead && o.k==='n' && !o.stem && !o.hollow && !o.hand && !o.fix && !o.strike && o.l>=c.x0-2 && o.r<=c.x1+2 && (c.y1-c.y0)>=sp*2.2;
     if(ev.some(o=>o!==e && !fakeH(o) && o.r>=c.x0 && o.l<=c.x1 && Math.abs(o.y-e.y)<sp*2)) return;
@@ -971,8 +1009,16 @@ OMR.readStaff = function(A, S, si, hdr){
       const isS=mx>=sp*1.3; if(isS&&!inS) strokes.push({top,end,x}); inS=isS; }
     if(OMR._dbgAcc) OMR._dbgAcc(e,c,strokes);
     if(strokes.length>=2){ const L=strokes[0], Rr=strokes[strokes.length-1], dTop=Rr.top-L.top, dEnd=Rr.end-L.end;
+      /* 1.04: dous «trazos» moi xuntos (< 0,4 espazos; no sostido ~½) co dereito ≥ 0,7 espazos máis arriba, nun compoñente de < 3 espazos de alto: é a diagonal dun silencio de semicorchea borroso, non unha alteración (`OMR._noRest16Acc`) */
+      if(!OMR._noRest16Acc && dTop<-sp*.7 && dEnd<-sp*.7 && Rr.x-L.x<sp*.4 && (c.y1-c.y0)<sp*3) return;
       const nat = OMR._natOld ? (dTop>sp*.5 && dEnd>sp*.5) : ((dTop>sp*.3 && dEnd>sp*.3) || ((c.x1-c.x0)<sp*(OMR._noAccQ? .85 : .9) && dTop+dEnd>sp*.35) || (Math.max(dTop,dEnd)>sp*.9 && Math.min(dTop,dEnd)>sp*.05));   /* 0.48: nas fotos un dos trazos alóngase; o becuadro é máis estreito ca o sostido */
-      e.acc = nat ? 'n' : '#';
+      let natX=false;
+      /* 1.05: becuadro borroso co pé da raia dereita cortado (a carreira máis longa remata á altura da esquerda, pero a tinta da raia baixa máis): extremos da tinta nas 3 columnas de cada raia (`OMR._noNatExtN`) */
+      if(!nat && !OMR._noNatExtN){ const ext=x0=>{ let t0=1e9,b0=-1; for(let x=Math.max(c.x0,x0);x<=Math.min(c.x1,x0+2);x++) for(let y=c.y0;y<=c.y1;y++) if(s[y*w+x]){ if(y<t0) t0=y; if(y>b0) b0=y; } return [t0,b0]; }, a=ext(L.x), b=ext(Rr.x);
+        if(OMR._dbgNatX) OMR._dbgNatX(e,c,a,b,sp);
+        if(b[0]-a[0]>sp*.4 && b[1]-a[1]>sp*.4) natX=true; }
+      e.acc = nat||natX ? 'n' : '#';
+      if(natX) e.accQ=1;
       /* 0.68: sostido/becuadro dubidoso (alteración marcada en laranxa): sostido cun trazo desprazado; becuadro cun dos extremos case igualados */
       if(!OMR._noAccQ && (nat ? Math.min(dTop,dEnd)<sp*.15 : Math.max(dTop,dEnd)>sp*.2)) e.accQ=1; }   /* becuadro: o trazo dereito empeza e remata máis abaixo */
     else if(strokes.length===1){   /* bemol: trazo á esquerda e barriga embaixo á dereita (unha plica solta ou un resto de liña non o é) */
@@ -982,7 +1028,8 @@ OMR.readStaff = function(A, S, si, hdr){
       /* 0.68: o bemol ten a barriga á altura da cabeza e a raia sobe por riba (cabeza no terzo de abaixo); fóra dos acordes (a alteración pode ser doutra cabeza), un trazo centrado na cabeza
          (≥ 1 espazo por baixo e case o mesmo por riba) é un becuadro ou sostido borroso que perdeu un trazo: estreito → becuadro; dubidoso */
       if(!OMR._noAccQ && !ev.some(o=>o!==e && o.k==='n' && Math.abs(o.x-e.x)<sp*1.5 && Math.abs(o.y-e.y)<sp*3)){ const up=e.y-c.y0, dn=c.y1-e.y; if(dn>=sp && up-dn<sp*.5){ e.acc=(c.x1-c.x0)<sp*.95? 'n' : '#'; e.accQ=1; } } }
-    e.accBox=c; if(e.acc) fk.forEach(o=>accGone.add(o)); });
+    /* 1.04: sen ningún trazo vertical (nin ♯ ♮ nin ♭) non hai alteración: o recadro non se garda, porque tapaba o silencio de corchea pegado á nota seguinte (b2 branca, 𝄾, e3 corchea; `OMR._noAccBoxFix` desactívao) */
+    if(OMR._noAccBoxFix || e.acc || strokes.length) e.accBox=c; if(e.acc) fk.forEach(o=>accGone.add(o)); });
   if(accGone.size) for(let i=ev.length-1;i>=0;i--) if(accGone.has(ev[i])) ev.splice(i,1);
   /* 0.91: nun acorde, a mesma alteración (sostido ou becuadro de ~3 espazos de alto) cubría tamén a cabeza a unha terceira e poñíase en varias notas
      (sol♯ + si + re → si♯ e sol♯): a alteración vai só á cabeza que mellor cadra co seu centro (♯ ♮: o medio; ♭: a barriga, abaixo) */
@@ -1006,7 +1053,9 @@ OMR.readStaff = function(A, S, si, hdr){
   const used=(x0,x1,y0,y1)=>ev.some(e=>x1>=e.l-sp*.3 && x0<=e.r+sp*.3) ;
   const rc=components(s,w,h,startX,S.top-sp*.6,S.x1,S.bot+sp*.6,Math.round(sp*sp*.2)).filter(c=>!BL.some(g=>c.x1>=g.x0-1&&c.x0<=g.x1+1) && !inKey(c));
   rc.forEach(c=>{ let cw=(c.x1-c.x0+1)/sp, ch=(c.y1-c.y0+1)/sp, cx=(c.x0+c.x1)/2; if(OMR._dbgRest) OMR._dbgRest(c,cw,ch,ev);
-    if(ev.some(e=>(e.accBox && c.x0<=e.accBox.x1 && c.x1>=e.accBox.x0 && c.y0<=e.accBox.y1 && c.y1>=e.accBox.y0) || (c.x1>=e.l-sp*.2 && c.x0<=e.r+sp*.2 && c.y1>=(e.yN??e.y)-sp*.6 && c.y0<=(e.yN??e.y)+sp*.6))) return;
+    /* 1.04: un compoñente coa forma do silencio de corchea (1,3–2,2 espazos de alto, ≥ 0,6 de ancho) enteiro á esquerda da cabeza non é un anaco dela: nas fotos o silencio pegado á nota seguinte toca a súa plica (`OMR._noLeftRest`) */
+    const left8=e=>!OMR._noLeftRest && c.x1<e.l && (c.y1-c.y0+1)>=sp*1.3 && (c.y1-c.y0+1)<sp*2.2 && (c.x1-c.x0+1)>=sp*.6 && (c.x1-c.x0+1)<=sp*1.6;
+    if(ev.some(e=>(e.accBox && c.x0<=e.accBox.x1 && c.x1>=e.accBox.x0 && c.y0<=e.accBox.y1 && c.y1>=e.accBox.y0) || (c.x1>=e.l-sp*.2 && c.x0<=e.r+sp*.2 && c.y1>=(e.yN??e.y)-sp*.6 && c.y0<=(e.yN??e.y)+sp*.6 && !left8(e)))) return;
     /* 0.65: silencio de branca ou redonda (bloque cheo pegado á 3.ª liña por riba ou á 4.ª por baixo) xusto despois dunha plica (MuseScore, notas apertadas): non é un corchete */
     const blk=!OMR._noRestBlk && cw>=.8 && cw<=1.6 && ch<=.75 && c.n/((c.x1-c.x0+1)*(c.y1-c.y0+1))>.85 && (Math.abs(c.y1-(S.top+sp*2))<=sp*.25 || Math.abs(c.y0-(S.top+sp))<=sp*.25);
     if(!blk && ev.some(e=>{ const st=e.stem||e.stemX, ey=e.yN??e.y; return st && c.x0<=st.x+sp*1.1 && c.x1>=st.x-sp*1.1 && (OMR._noLeftFlag || c.x1>=st.x-sp*.15 /* 0.86: o corchete vai sempre á dereita da plica: o que remata antes dela (silencio pegado á nota seguinte) non o é */) && c.y0<=Math.max(st.tip,ey)+sp*.4 && c.y1>=Math.min(st.tip,ey)-sp*.4; })) return;
@@ -1555,11 +1604,13 @@ OMR.transcribe = function(pages, conf){
   let time=conf.time, timeSrc=time?'conf':null, timeSym=null;
   if(!time){ const rd=staffReads.flatMap(z=>z.R.map((r,k)=>r.hdr.time? OMR.readTime(pages[z.pi], pages[z.pi].staves[z.sys[k]], r.hdr.time) : null)).filter(Boolean);
     const v=vote(rd.map(t=>t.num+'/'+t.den+(t.sym?'/'+t.sym:''))); if(v){ const q=v.split('/'); time=[+q[0],+q[1]]; if(q[2]) timeSym=q.slice(2).join('/'); timeSrc='cifras'; } }
-  if(!time){ timeSrc='figuras'; const sums=staffReads.flatMap(z=>z.R.flatMap(r=>r.meas).map(m=>m.ev.reduce((a,e)=>a+evBeats(e),0))).map(v=>Math.round(v*4)/4);
+  /* 1.06: as cabezas dun acorde (mesma x e figura, coma en build) contan unha vez; antes un acorde de tres notas sumaba tres veces e en coro ou piano saía 9/4 no canto de 3/4 */
+  const mainEv=M=>{ if(OMR._noChordSum) return M.ev; const out=[]; M.ev.forEach(e=>{ const p=out[out.length-1]; if(e.k==='n' && p && p.k==='n' && p.x!=null && Math.abs(p.x-e.x)<(e.r-e.l) && p.dur===e.dur){ p.beamNext=e.beamNext; return; } out.push(Object.assign({},e)); }); return out; };   /* a barra cara á nota seguinte é a da última cabeza do acorde (entre cabezas da mesma plica sempre «hai barra») */
+  if(!time){ timeSrc='figuras'; const sums=staffReads.flatMap(z=>z.R.flatMap(r=>r.meas).map(m=>mainEv(m).reduce((a,e)=>a+evBeats(e),0))).map(v=>Math.round(v*4)/4);
     const best=+vote(sums.filter(v=>v>0)) || 4; time = {4:[4,4],3:[3,4],2:[2,4],1.5:[3,8],6:[6,4],2.5:[5,8],3.5:[7,8],4.5:[9,8],5:[5,4]}[best] || (Number.isInteger(best)? [best,4] : [4,4]);
     /* 3/4 ou 6/8: en 6/8 as corcheas van unidas de tres en tres; en 3/4, de dúas, catro ou seis */
     if(best===3){ let three=0, other=0;
-      staffReads.forEach(z=>z.R.forEach(r=>r.meas.forEach(M=>{ let run=0, t=0; M.ev.forEach(e=>{
+      staffReads.forEach(z=>z.R.forEach(r=>r.meas.forEach(M=>{ let run=0, t=0; mainEv(M).forEach(e=>{
         /* onde empezan as figuras longas: en 6/8 en 0 e 1,5 (negra con puntillo); en 3/4 en 1 e 2 (negra) */
         const L=evBeats(e); if(Math.abs(t-1.5)<.01 && L>=1.5) three+=1; if((Math.abs(t-1)<.01||Math.abs(t-2)<.01) && L>=1 && !e.dots) other+=1;
         if(e.dur==='q' && e.dots && (Math.abs(t)<.01||Math.abs(t-1.5)<.01)) three+=.5;

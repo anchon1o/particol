@@ -4,14 +4,14 @@ const DB={rows:{},n:0}; let pages=[]; let net={};
 const reorder=o=>Array.isArray(o)?o.map(reorder):o&&typeof o==='object'?Object.keys(o).sort((a,b)=>a.length-b.length||(a<b?-1:1)).reduce((r,k)=>(r[k]=reorder(o[k]),r),{}):o; // coma jsonb
 const FAKE=()=>{ const mk=()=>{ const q={}; const b={ select(c){q.sel=c;return b}, update(d){q.op='up';q.d=d;return b}, insert(d){q.op='ins';q.d=d;return b}, delete(){q.op='del';return b}, eq(k,v){(q.eq=q.eq||{})[k]=v;return b}, order(){return b}, limit(){return b}, single(){q.one=1;return b}, maybeSingle(){q.one=1;return b},
    then(ok,no){ return window.__db(JSON.stringify(q)).then(r=>JSON.parse(r)).then(ok,no); } }; return b; };
-  window.supabase={createClient:()=>({ auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:window.__me,email:window.__me+'@x.gal'}}}})}, from:t=>{const b=mk(); b.__t=t; const s=b.select; if(t!=='pc_scores') b.then=(ok)=>Promise.resolve({data:t==='pc_members'?{role:'editor'}:[]}).then(ok); return b;}, removeChannel(c){c.off=1},
+  window.supabase={createClient:()=>({ auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:window.__me,email:window.__me+'@x.gal'}}}})}, from:t=>{const b=mk(); b.__t=t; const s=b.select; if(t!=='pc_scores') b.then=(ok)=>Promise.resolve({data:t==='pc_members'?{role:'editor'}:t==='pc_comments'?[]:null}).then(ok); return b;}, removeChannel(c){c.off=1},
     channel:()=>{ const h={}; const c={on(t,f,cb){h[f.event]=cb;return c}, subscribe(cb){setTimeout(()=>cb('SUBSCRIBED'),10);window.__recv=p=>{if(!c.off&&h.ed)h.ed({payload:p})};return c}, send(m){window.__cast(JSON.stringify(m.payload))}, track:async()=>{}, presenceState:()=>({}) }; return c; } })}; };
 (async()=>{ const b=await chromium.launch(); let bad=0; const ok=(n,c,x)=>{ console.log((c?'ok  ':'MAL ')+n+(c?'':' '+JSON.stringify(x))); if(!c) bad++; };
  const mk=async me=>{ const ctx=await b.newContext({viewport:{width:1000,height:760}}); const p=await ctx.newPage(); p.errs=[]; p.me=me; net[me]=true;
   p.on('pageerror',e=>p.errs.push(e.message)); 
   await p.exposeFunction('__db',async qs=>{ const q=JSON.parse(qs); await new Promise(r=>setTimeout(r,30)); if(!net[me]) return JSON.stringify({error:{message:'Failed to fetch'},data:null});
-    if(q.op==='ins'){ const id='s1'; DB.rows[id]={id,owner:me,title:q.d.title,data:reorder(q.d.data),updated_at:'t'+(++DB.n)}; return JSON.stringify({data:{id}}); }
-    const r=DB.rows[q.eq.id]; if(q.op==='up'){ if(!r||(q.eq.updated_at&&q.eq.updated_at!==r.updated_at)) return JSON.stringify({data:[]}); r.data=reorder(q.d.data); r.updated_at='t'+(++DB.n); return JSON.stringify({data:[{updated_at:r.updated_at}]}); }
+    if(q.op==='ins'){ const id='s1'; if(q.d.id&&q.d.id!=='s1') DB.alias=q.d.id; DB.rows[id]={id,owner:me,title:q.d.title,data:reorder(q.d.data),updated_at:'t'+(++DB.n)}; return JSON.stringify({data:{id}}); }
+    const r=DB.rows[q.eq.id===DB.alias?'s1':q.eq.id]; if(q.op==='up'){ if(!r||(q.eq.updated_at&&q.eq.updated_at!==r.updated_at)) return JSON.stringify({data:[]}); r.data=reorder(q.d.data); r.updated_at='t'+(++DB.n); return JSON.stringify({data:[{updated_at:r.updated_at}]}); }
     return JSON.stringify({data:r||null}); });
   await p.exposeFunction('__cast',async m=>{ if(!net[me]) return; for(const o of pages) if(o!==p&&net[o.me]) await o.evaluate(m=>window.__recv&&window.__recv(JSON.parse(m)),m); });
   const NM=require('path').join(__dirname,'../omr/node_modules'); await p.addInitScript(`window.__me='${me}'`);

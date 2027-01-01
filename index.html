@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Particol — partitura colaborativa</title>
-<link rel="icon" id="favicon" href="data:,">
+<link rel="icon" id="favicon" type="image/png" href="favicon.png">
 <meta name="theme-color" content="#22262C">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -111,6 +111,12 @@ main{grid-row:2;grid-column:2;position:relative;overflow:auto;padding:28px 26px 
 #pages .score svg.mus .vf-stave path{stroke-width:var(--lw)}
 .score svg.mus .ph,.score svg.mus .ph *{fill:#a3a3a3!important;stroke:#a3a3a3!important}
 .score svg.mus .oor,.score svg.mus .oor *{fill:#C62828!important;stroke:#C62828!important}
+.score svg.mus .rh-ok,.score svg.mus .rh-ok *{fill:#2e9e68!important;stroke:#2e9e68!important}
+.score svg.mus .rh-meh,.score svg.mus .rh-meh *{fill:#E0A030!important;stroke:#E0A030!important}
+.score svg.mus .rh-bad,.score svg.mus .rh-bad *{fill:#D9534F!important;stroke:#D9534F!important}
+.score svg.mus .tk-diff,.score svg.mus .tk-diff *{fill:#8a3ffc!important;stroke:#8a3ffc!important}
+.score svg.mus .rh-now,.score svg.mus .rh-now *{fill:#2457A6!important;stroke:#2457A6!important}
+.score svg.mus .rh-early{filter:drop-shadow(-4px 0 0 #8a5cd6)}.score svg.mus .rh-late{filter:drop-shadow(4px 0 0 #8a5cd6)}
 .mus .nc-c path{fill:#E53935!important;stroke:#E53935!important}
 .mus .nc-d path{fill:#FB8C00!important;stroke:#FB8C00!important}
 .mus .nc-e path{fill:#E0B000!important;stroke:#E0B000!important}
@@ -170,6 +176,7 @@ footer label{color:var(--muted);font-size:13px;display:flex;align-items:center;g
 .modal{background:var(--rail-2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:24px 26px;width:min(500px,100%);max-width:100%;max-height:92vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .modal.wide{width:min(720px,100%)}
 .modal .frow>*,.modal .row>*{min-width:0}
+.tk-sol{display:flex;gap:6px;align-items:center}.tk-sol select{flex:1;min-width:0}.tk-sol .btn{flex:none;min-width:44px}.tk-sol [hidden]{display:none}
 .modal input,.modal select,.modal textarea{max-width:100%}
 .modal h2{font-family:var(--serif);margin:0 0 12px;font-size:25px;font-weight:600}
 .modal p{margin:0 0 16px;color:var(--muted)}
@@ -184,7 +191,7 @@ footer label{color:var(--muted);font-size:13px;display:flex;align-items:center;g
 #logo{width:34px;height:34px;flex:none}
 .modal .logo{display:block;width:84px;height:84px;margin:0 auto 10px}
 .inslist{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-.insrow{display:grid;grid-template-columns:1.4fr .6fr 1.1fr 1fr auto auto auto auto;gap:6px;align-items:center}
+.insrow{display:grid;grid-template-columns:1.4fr .6fr 1.1fr .9fr 1fr .9fr 1fr auto auto auto;gap:6px;align-items:center}
 .insrow .iconbtn{width:30px;height:30px}
 .addrow{grid-template-columns:1fr auto}
 .mixer{display:flex;flex-direction:column;gap:8px}
@@ -213,6 +220,7 @@ footer label{color:var(--muted);font-size:13px;display:flex;align-items:center;g
 @media (min-width:641px) and (max-width:1280px){ .hide-t{display:none!important} header .brand small{display:none} header{gap:4px} #sheet{left:50%;right:auto;transform:translateX(-50%);width:min(760px,96vw)} }
 @media (min-width:641px) and (max-width:800px){ header .brand span:not(.logo-slot){display:none} }
 @media not all and (pointer:coarse){ .touch-ed{display:none!important} }
+@media (pointer:coarse) and (min-width:641px) and (max-width:900px){ footer{gap:2px;padding:6px 8px} footer .sep{margin:0 2px} footer [data-tool=zin],footer [data-tool=zout],footer #status{display:none!important} }
 @media (pointer:coarse) and (min-width:641px){ footer button[data-tool]{min-width:42px;min-height:42px} #zoomVal{display:none} }
 /* tablet */
 @media (min-width:641px) and (max-width:1100px){
@@ -314,7 +322,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 [data-tool=cloud][data-state=in]::before{background:var(--faint)}
 [data-tool=cloud][data-peers]:not([data-peers=""])::after{content:attr(data-peers);position:absolute;right:-2px;top:-2px;min-width:15px;height:15px;border-radius:8px;background:var(--accent);color:#fff;font:600 10px var(--sans);display:grid;place-items:center;padding:0 3px}
 
-#micPanel{position:fixed;right:16px;bottom:64px;width:250px;background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 14px 14px;z-index:40}
+#micPanel{position:fixed;right:16px;bottom:64px;width:280px;background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 14px 14px;z-index:40}
 .mp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .mp-note{text-align:center;font:800 44px 'Bricolage Grotesque',var(--sans);line-height:1.1}
 .mp-note small{font-size:18px;color:var(--muted);margin-left:2px}
@@ -328,8 +336,42 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
 .mp-modes{justify-content:center;margin:6px 0}
 .mp-sens{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
 .mp-sens input{flex:1}
+.mp-rhy{display:flex;flex-direction:column;gap:6px;margin:6px 0}.mp-rhy select{flex:1}
+#mpRec.rec{background:#C0392B;border-color:#C0392B;color:#fff}
 #micPanel .hint{margin:8px 0 0}
 @media (max-width:640px){ #micPanel{left:10px;right:10px;width:auto;bottom:130px} }
+#cmPanel{position:fixed;right:16px;bottom:64px;width:310px;max-height:70vh;display:flex;flex-direction:column;background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 14px 14px;z-index:41}
+#cmBody{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+.cm-list{display:flex;flex-direction:column;gap:6px}
+.cm-row{position:relative;border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 10px;border-left:4px solid #E0A100}
+.cm-row.cur{background:rgba(224,161,0,.12)}.cm-row.done{opacity:.6;border-left-color:#2e9e68}
+.cm-go{background:none;border:0;color:inherit;padding:0;font:inherit;cursor:pointer;text-align:left}
+.cm-meta{font-size:11px;opacity:.7}.cm-body{white-space:pre-wrap;word-break:break-word;margin-top:2px;padding-right:56px}
+.cm-act{position:absolute;right:4px;top:4px;display:flex;gap:2px}.cm-act .iconbtn{width:30px;height:30px}
+.cm-new{display:flex;flex-direction:column;gap:6px}.cm-new textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;background:var(--rail);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.score .ov .cm-mark{pointer-events:auto;cursor:pointer}
+@media (max-width:640px){ #cmPanel{left:10px;right:10px;width:auto;bottom:130px;max-height:55vh} }
+#taskBar{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 20px);background:var(--rail-2);border:1px solid var(--line);border-left:4px solid #E0A100;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:4px 6px 4px 8px;z-index:39}
+#taskBar.st-sent{border-left-color:#3b82f6}#taskBar.st-back{border-left-color:#2e9e68}
+#taskBar .tk-main{background:none;border:0;color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center;gap:4px;min-width:0;min-height:36px;white-space:nowrap}
+#taskBar .tk-name{overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+#taskBar .btn{min-height:36px;white-space:nowrap}
+#taskBar .btn.on{background:#8a3ffc;border-color:#8a3ffc;color:#fff}
+#taskBar .tk-due{font-size:12px;opacity:.85;white-space:nowrap;flex-shrink:0}.tk-due.late,.tk-late{color:#e5484d;font-weight:600;opacity:1}
+.tk-new{display:inline-block;min-width:18px;background:#e5484d;color:#fff;border-radius:9px;padding:0 5px;font-size:12px;line-height:18px;text-align:center}
+.tk-dot{color:#e5484d;margin-right:4px}
+.tk-txt{white-space:pre-wrap;word-break:break-word}
+#tkN,#tkF{width:100%;box-sizing:border-box;resize:vertical;font:inherit;background:var(--rail);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.tk-row.st-sent{border-left:4px solid #3b82f6}.tk-row.st-back{border-left:4px solid #2e9e68}.tk-row.st-doing{border-left:4px solid #E0A100}
+@media (max-width:640px){ #taskBar{bottom:126px} }
+#rhPanel{position:fixed;right:16px;bottom:64px;width:290px;background:var(--rail-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px 14px 14px;z-index:40}
+#rhPanel select{flex:1}#rhPanel .hint{margin:8px 0 0}
+#rhNow{text-align:center;font:700 22px 'Bricolage Grotesque',var(--sans);min-height:28px;margin-top:4px}#rhNow small{font-size:12px;color:var(--muted);font-weight:500}
+#rhNow.ok{color:#2e9e68}#rhNow.meh{color:#C98A10}#rhNow.bad{color:#D9534F}
+.rh-res{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:13px;margin-top:6px}.rh-res b{font-size:15px}.rh-res .rh-tim{flex-basis:100%;display:flex;gap:4px 8px;justify-content:center;flex-wrap:wrap;font-size:12px}.rh-res .rh-tim small{flex-basis:100%;text-align:center;opacity:.75;font-size:11px}
+#rhSing.rec{background:#C0392B;border-color:#C0392B;color:#fff}
+@media (max-width:640px){ #rhPanel{left:10px;right:10px;width:auto;bottom:130px} }
+#pages .score svg.mus .rh-dim{opacity:.32}
 #errBadge,#errBadgeM{border:0;background:#C62828;color:#fff;font:600 12px var(--sans);border-radius:12px;padding:3px 9px;flex:none}
 #errBadgeM{position:fixed;right:10px;bottom:140px;z-index:41}
 
@@ -475,6 +517,9 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
   <symbol id="i-atril" viewBox="0 0 24 24"><path d="M4 4h16v11H4z"/><path d="M8 7h8M8 10h8M12 15v6M8 21h8"/></symbol>
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9h8M8 12h8M8 15h8"/><circle cx="10.5" cy="15" r="1.3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><path d="M8 4h8v3H8z"/><path d="M6 5.5H5v15h14v-15h-1"/><path d="M8.5 13l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-choir" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M10.5 20a5.5 5.5 0 0 1 11 0"/></symbol>
   <symbol id="i-ear" viewBox="0 0 24 24"><path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3.5 3.5 0 0 1-6.6 1.6"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"/></symbol>
 </svg>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -523,11 +568,11 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
   <div id="dock"><div id="dockRows"></div><div id="mstatus"></div><button id="errBadgeM" hidden onclick="openErrors()">⚠</button></div>
 
   <footer>
-    <button data-tool="play"></button><button data-tool="stop"></button><button data-tool="loop"></button><button data-tool="metro"></button><button data-tool="metroSub" class="hide-t"></button><button data-tool="countIn" class="hide-t"></button>
+    <button data-tool="play"></button><button data-tool="stop" class="hide-t"></button><button data-tool="loop"></button><button data-tool="metro"></button><button data-tool="metroSub" class="hide-t"></button><button data-tool="countIn" class="hide-t"></button>
     <div class="sep"></div>
     <label title="Tempo (en la figura de pulso del compás)"><span class="tglyph"></span> = <input type="number" id="inTempo" min="10" max="400" value="100"></label>
     <div class="sep"></div>
-    <button data-tool="piano"></button><button data-tool="mic"></button><button data-tool="samples" class="hide-t"></button><button data-tool="preview" class="hide-t"></button>
+    <button data-tool="piano"></button><button data-tool="mic"></button><button data-tool="rehearse"></button><button data-tool="samples" class="hide-t"></button><button data-tool="preview" class="hide-t"></button>
     <div class="sep"></div>
     <span class="touch-ed" style="display:contents"><button data-tool="del"></button><button data-tool="up"></button><button data-tool="down"></button><button data-tool="left"></button><button data-tool="right"></button><div class="sep"></div></span>
     <button data-tool="zout"></button><button id="zoomVal" title="Ajustar al ancho">100%</button><button data-tool="zin"></button>
@@ -589,6 +634,8 @@ if(typeof Vex==='undefined'){
           slur, slurEnd, hair:"<"|">", hairEnd, grace:[{step,oct,acc}], graceSlash, orn}
    ============================================================ */
 const VF = Vex.Flow;
+/* 1.24: en VexFlow 4.2.5 o método chámase setVerticalJustification; sen isto dinámicas, dixitación, textos, cifrado e nomes das notas rompían o debuxo do sistema */
+if(VF.Annotation && !VF.Annotation.prototype.setVerticalJustify) VF.Annotation.prototype.setVerticalJustify = VF.Annotation.prototype.setVerticalJustification;
 const STEPS = 'cdefgab';
 const BASE = {c:0,d:2,e:4,f:5,g:7,a:9,b:11};
 const SOLFA = {c:'Do',d:'Re',e:'Mi',f:'Fa',g:'Sol',a:'La',b:'Si'};
@@ -627,11 +674,13 @@ const INSTR = [
   {id:'cb',name:'Contrabajo',short:'Cb.',clef:'bass',prog:43,oct:-1,r:[28,67]},
   {id:'fl',name:'Flauta',short:'Fl.',clef:'treble',prog:73,r:[60,96]},
   {id:'ob',name:'Oboe',short:'Ob.',clef:'treble',prog:68,r:[58,93]},
-  {id:'cl',name:'Clarinete',short:'Cl.',clef:'treble',prog:71,r:[50,94]},
+  {id:'cl',name:'Clarinete',short:'Cl.',clef:'treble',prog:71,tr:'Bb',r:[50,94]},
   {id:'fg',name:'Fagot',short:'Fg.',clef:'bass',prog:70,r:[34,76]},
-  {id:'sax',name:'Saxofón',short:'Sax.',clef:'treble',prog:65,r:[49,80]},
-  {id:'tp',name:'Trompeta',short:'Tp.',clef:'treble',prog:56,r:[52,84]},
-  {id:'tpa',name:'Trompa',short:'Tpa.',clef:'treble',prog:60,r:[35,77]},
+  {id:'sax',name:'Saxofón',short:'Sax.',clef:'treble',prog:65,tr:'Eb',r:[49,80]},
+  {id:'sxt',name:'Saxofón tenor',short:'Sax. t.',clef:'treble',prog:66,tr:'Bb8',r:[44,76]},
+  {id:'tp',name:'Trompeta',short:'Tp.',clef:'treble',prog:56,tr:'Bb',r:[52,84]},
+  {id:'tpa',name:'Trompa',short:'Tpa.',clef:'treble',prog:60,tr:'F',r:[35,77]},
+  {id:'ci',name:'Corno inglés',short:'C. i.',clef:'treble',prog:69,tr:'F',r:[52,81]},
   {id:'tbn',name:'Trombón',short:'Tbn.',clef:'bass',prog:57,r:[40,77]},
   {id:'ritmo',name:'Ritmo (1 línea)',short:'R.',clef:'treble',prog:115,staff:'1'},
   {id:'perc',name:'Percusión',short:'Perc.',clef:'percussion',prog:118,staff:'perc'},
@@ -676,7 +725,7 @@ let history = [], future = [];
 let boxes = [], notePos = {}, pageEls = [], LZ = null;   // LZ: sistemas pendentes de debuxar (obras longas)
 let view = {part:-1, page:false};
 let Z = 1, zoomAuto = true, clip = null;
-let settings = {samples:true, preview:true, metro:false, loop:false, range:true, darkPaper:false, noteNames:'off', noteColors:false, autoGroup:false, metroSub:false, countIn:false};
+let settings = {samples:true, preview:true, metro:false, loop:false, range:true, darkPaper:false, noteNames:'off', noteColors:false, autoGroup:false, metroSub:false, countIn:false, trView:true};
 
 /* ---------- utilidades ---------- */
 const $ = id => document.getElementById(id);
@@ -823,7 +872,7 @@ const selNote = () => sel && P.parts[sel.p] ? (M(sel)||[])[sel.n] : null;
 function keyAlter(step, key){ const f=FIFTHS[key]||0, sh='fcgdaeb', fl='beadgcf';
   if(f>0 && sh.slice(0,f).includes(step)) return 1; if(f<0 && fl.slice(0,-f).includes(step)) return -1; return 0; }
 const midiRaw = (p, alt) => BASE[p.step] + 12*(p.oct+1) + alt;
-const midiOf = (p, alt, part) => midiRaw(p,alt) + 12*(part.oct||0);
+const midiOf = (p, alt, part) => midiRaw(p,alt) + 12*(part.oct||0) - (part._ts||0);   /* _ts: só mentres se debuxa transportado (dispOn) */
 const pname = (p, alt) => SOLFA[p.step] + (ALT_TXT[String(alt)]||'') + p.oct;
 
 /* alteraciones que suenan en un compás (por voz): una alteración vale hasta la barra;
@@ -842,8 +891,8 @@ function measAlts(meas, key, carry){
 function tieCarry(meas, alts){ const last=meas[meas.length-1]; if(!last||!last.tie||last.rest) return null;
   const c={}; pitchesOf(last).forEach((p,j)=>c[p.step+p.oct]=alts[meas.length-1][j]); return c; }
 function altsFor(p, v, m){ const arr=voiceArr(P.parts[p],v); let carry=null;
-  if(m>0 && arr[m-1]) carry = tieCarry(arr[m-1], measAlts(arr[m-1], keyAt(m-1), null));
-  return measAlts(arr[m]||[], keyAt(m), carry); }
+  if(m>0 && arr[m-1]) carry = tieCarry(arr[m-1], measAlts(arr[m-1], keyP(p,m-1), null));
+  return measAlts(arr[m]||[], keyP(p,m), carry); }
 function altOfSel(){ const n=selNote(); if(!n||n.rest) return 0; return altsFor(sel.p,sel.v,sel.m)[sel.n][0]; }
 /* deletreo de un nº MIDI según la armadura */
 function spell(midi, key){
@@ -873,7 +922,7 @@ function keepSound(p, v, m, fn, changed){
 }
 
 function download(name, data, type){ const b=data instanceof Blob? data : new Blob([data],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.rel='noopener'; a.style.display='none'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); }
-function snapshot(){ if(typeof cloudReadOnly==='function' && cloudReadOnly()){ toast('Partitura de solo lectura'); throw new Error('solo lectura'); }
+function snapshot(){ if(typeof cloudReadOnly==='function' && cloudReadOnly()){ toast(typeof taskLocked==='function'&&taskLocked()?'Ya la entregaste: retira la entrega para cambiarla':'Partitura de solo lectura'); throw new Error('solo lectura'); }
   history.push(JSON.stringify(P)); future=[]; if(history.length>100) history.shift(); }
 function undo(){ if(!history.length) return; future.push(JSON.stringify(P)); P=JSON.parse(history.pop()); if(CLOUD.id) rebase(P); sel=null; range=null; render(); toast('Deshecho'); }
 function redo(){ if(!future.length) return; history.push(JSON.stringify(P)); P=JSON.parse(future.pop()); if(CLOUD.id) rebase(P); sel=null; range=null; render(); toast('Rehecho'); }
@@ -894,7 +943,7 @@ function normalize(o){
 }
 function mkParts(id, nameOverride, measures){
   const ins=INSTR_BY[id]||INSTR_BY.voz;
-  const base={name:(typeof tr==='function'?tr(nameOverride||ins.name):(nameOverride||ins.name)), short:ins.short, inst:ins.id, clef:ins.clef, prog:ins.prog, oct:ins.oct||0, staff:ins.staff, vol:1, mute:false, solo:false, brace:false, clefs:{},
+  const base={name:(typeof tr==='function'?tr(nameOverride||ins.name):(nameOverride||ins.name)), short:ins.short, inst:ins.id, clef:ins.clef, prog:ins.prog, oct:ins.oct||0, staff:ins.staff, tr:ins.tr, vol:1, mute:false, solo:false, brace:false, clefs:{},
     measures:Array.from({length:measures},()=>[])};
   if(!ins.pair) return [base];
   base.brace=true;
@@ -915,11 +964,14 @@ function loadProject(o, msg){ if(typeof leaveCloud==='function' && !CLOUD.loadin
 function mkNote(pitch){ return Object.assign({acc:tool.rest?null:tool.acc, dur:tool.dur, dots:tool.dot?1:0, rest:!!tool.rest, tup:tool.tup||false, tupn:tool.tup?TUP_NORMAL[tool.tup]:undefined, tie:false, arts:[]}, pitch); }
 function fits(meas, n, m, skipIdx){ let u=0; meas.forEach((x,i)=>{ if(i!==skipIdx) u+=beats(x); }); return u+beats(n) <= capAt(m)+1e-9; }
 function curPart(){ return sel ? sel.p : view.part>=0 ? view.part : 0; }
+/* altura escrita + alteración da ferramenta → son real, coa alteración explícita (keepSound quita a que sobre) */
+function wIn(p, m, q, acc){ const aW = acc ? ACC_ALT[acc] : keyAlter(q.step, keyWr(p,m)), r=fromWritten(p, m, q, aW); return {step:r.step, oct:r.oct, acc:ALT_ACC[String(Math.max(-2,Math.min(2,r.alt)))]}; }
 function addNoteAt(p, v, m, d, chordAdd){
   const cn=selNote();
-  if(chordAdd && cn && !cn.rest && sel.p===p && sel.m===m){ addChordPitch({...fromDia(d), acc:tool.acc}); return; }
+  const wp = trOn(p) ? wIn(p, m, fromDia(d), tool.acc) : null;   /* 1.24: na vista transportada, d é a altura escrita */
+  if(chordAdd && cn && !cn.rest && sel.p===p && sel.m===m){ addChordPitch(wp || {...fromDia(d), acc:tool.acc}); return; }
   if(P.parts[p].mrep && P.parts[p].mrep[m]) delete P.parts[p].mrep[m];
-  const meas=voiceArr(P.parts[p], v)[m]; const n=mkNote(fromDia(d));
+  const meas=voiceArr(P.parts[p], v)[m]; const n=mkNote(wp ? {step:wp.step, oct:wp.oct} : fromDia(d)); if(wp && !tool.rest) n.acc=wp.acc;
   if(!fits(meas,n,m)){ if(splitInsert(p,v,m,n)) return; toast('Compás completo: no cabe una '+DUR_NAMES[tool.dur]+(tool.dot?' con puntillo':'')); return; }
   snapshot(); keepSound(p,v,m,()=>meas.push(n), n);
   sel={p,v,m,n:meas.length-1}; range=null; tool.voice=v; regroupAfter(p,v,m,n); previewSel(); render();
@@ -979,12 +1031,13 @@ function splitInsert(p, v, m, n, intendedAlt){
 }
 function refPitch(){ const n=selNote(); if(n&&!n.rest) return dia(n); return CLEFS[clefAt(curPart(),sel?sel.m:0)].top-4; }
 function letterNote(step, chord){
-  const i=STEPS.indexOf(step);
+  const i=STEPS.indexOf(step), cp=curPart(), m=sel?sel.m:0, T=trOn(cp), sh=T?trAt(cp,m).d:0;   /* 1.24: na vista transportada a letra é a nota escrita */
   if(chord){ const n=selNote(); if(!n||n.rest){ toast('Selecciona una nota para formar el acorde'); return; }
-    const top=Math.max(...pitchesOf(n).map(dia)); let d=Math.floor(top/7)*7+i; if(d<=top) d+=7; addChordPitch({...fromDia(d), acc:null}); return; }
-  const ref=refPitch(); let best=null;
+    const top=Math.max(...pitchesOf(n).map(dia))+sh; let d=Math.floor(top/7)*7+i; if(d<=top) d+=7; addChordPitch(T ? wIn(cp,sel.m,fromDia(d),null) : {...fromDia(d), acc:null}); return; }
+  const ref=refPitch()+sh; let best=null;
   for(let o=0;o<9;o++){ const d=o*7+i; if(best===null||Math.abs(d-ref)<Math.abs(best-ref)) best=d; }
-  const p=fromDia(best); const m=sel?sel.m:0;
+  const p=fromDia(best);
+  if(T){ const r=fromWritten(cp, m, p, keyAlter(p.step, keyWr(cp,m))); insertNote(mkNote({step:r.step, oct:r.oct, acc:null}), r.alt); return; }
   insertNote(mkNote({...p, acc:null}), keyAlter(p.step, keyAt(m)));
 }
 function midiNote(midi){ const part=P.parts[curPart()]; const m=sel?sel.m:0; const sp=spell(midi-12*(part.oct||0), keyAt(m));
@@ -1165,6 +1218,44 @@ function transposeChromatic(dir){ const t=selTargets(); if(!t.length) return;
 function transposeOctave(dir){ const t=selTargets(); if(!t.length) return;
   snapshot(); applyPlans(transformPitches(t,(q,alt)=>({...fromDia(dia(q)+7*dir), alt}))); previewSel(); render(); }
 
+/* ---------- 1.24: instrumentos transpositores ----------
+   As notas gárdanse sempre como soan (son real, como antes). `part.tr` (clave de TRANS) é a transposición escrita:
+   escrito = real + [graos, semitóns]. Coa vista transportada (settings.trView) debúxanse escritas: dispOn cambia as
+   alturas no sitio (os mesmos obxectos: selección, comentarios, cores do ensaio seguen valendo) só mentres se debuxa,
+   e a armadura de cada pentagrama sae con keyP. Ao escribir na vista transportada, fromWritten pasa a son real. */
+const TRANS = {Bb:[1,2,'Si♭'], A:[2,3,'La'], Eb:[5,9,'Mi♭'], F:[4,7,'Fa'], G:[3,5,'Sol'], D:[-1,-2,'Re'], Bb8:[8,14,'Si♭ (+8ª)'], Eb8:[12,21,'Mi♭ (+8ª)']};
+let DISP=false;
+const anyTr = () => !!(P && P.parts.some(x=>TRANS[x.tr] && !x.staff));
+const trOn = p => !!(settings.trView && P.parts[p] && TRANS[P.parts[p].tr] && !P.parts[p].staff);
+function trAt(p, m){ const t=TRANS[P.parts[p].tr]; let d=t[0], kd=7*t[1]-12*t[0]; const f0=FIFTHS[keyAt(m)]||0;
+  if(f0+kd>7){ d+=1; kd-=12; } else if(f0+kd<-7){ d-=1; kd+=12; } return {d, s:t[1], kd}; }
+function keyWr(p, m){ return KEY_OF_FIFTHS[(FIFTHS[keyAt(m)]||0)+trAt(p,m).kd] || keyAt(m); }
+function keyP(p, m){ return DISP && P.parts[p] && P.parts[p]._ts!==undefined ? keyWr(p,m) : keyAt(m); }
+/* altura escrita (vista transportada) → son real; sen transposición devolve a mesma */
+function fromWritten(p, m, q, altW){ if(!trOn(p)) return {step:q.step, oct:q.oct, alt:altW}; const t=trAt(p,m); return shiftPitch(q, altW, -t.d, -t.s); }
+function toWritten(p, m, q, alt){ if(!trOn(p)) return {step:q.step, oct:q.oct, alt}; const t=trAt(p,m); return shiftPitch(q, alt, t.d, t.s); }
+function dispOn(parts){
+  if(DISP || !P) return null; const ps=(parts||P.parts.map((_,i)=>i)).filter(trOn); if(!ps.length) return null;
+  const undo=[]; const keep=o=>{ const a=o.step, b=o.oct, c=o.acc; undo.push(()=>{ o.step=a; o.oct=b; o.acc=c; }); };
+  ps.forEach(p=>{ const part=P.parts[p];
+    VOICES(part).forEach(arr=>{
+      const A=arr.map((meas,m)=>{ const carry = m>0&&arr[m-1] ? tieCarry(arr[m-1], measAlts(arr[m-1],keyAt(m-1),null)) : null; return measAlts(meas||[], keyAt(m), carry); });
+      arr.forEach((meas,m)=>{ if(!meas||!meas.length) return; const t=trAt(p,m), kw=keyWr(p,m), intended=new Map();
+        meas.forEach((n,i)=>{
+          if(n.harm){ const h=n.harm; undo.push(()=>{ n.harm=h; }); n.harm=transposeHarm(h,t.d,t.s); }
+          (n.grace||[]).forEach(g=>{ keep(g); const a=g.acc?ACC_ALT[g.acc]:keyAlter(g.step,keyAt(m)), r=shiftPitch(g,a,t.d,t.s); g.step=r.step; g.oct=r.oct; g.acc = r.alt===keyAlter(r.step,kw) ? null : ALT_ACC[String(Math.max(-2,Math.min(2,r.alt)))]; });
+          if(n.rest) return; const out=[];
+          pitchesOf(n).forEach((q,j)=>{ keep(q); const r=shiftPitch(q,A[m][i][j],t.d,t.s); q.step=r.step; q.oct=r.oct; out.push(Math.max(-2,Math.min(2,r.alt))); });
+          intended.set(n,out); });
+        const cT = m>0&&arr[m-1] ? tieCarry(arr[m-1], measAlts(arr[m-1], keyWr(p,m-1), null)) : null;
+        rewriteAccs(meas, kw, cT, intended); }); });
+    part._ts=TRANS[part.tr][1]; undo.push(()=>{ delete part._ts; }); });
+  DISP=true;
+  return { restore(){ DISP=false; for(let i=undo.length-1;i>=0;i--) undo[i](); } };
+}
+function withDisp(fn, parts){ const h=dispOn(parts); try{ return fn(); } finally{ if(h) h.restore(); } }
+function toggleTrView(){ settings.trView=!settings.trView; saveSettings(); render(); toast(settings.trView?'Partitura transportada':'Partitura en Do (sonido real)'); }
+
 /* ---------- compases ---------- */
 function appendMeasures(k){ for(let i=0;i<k;i++){ P.parts.forEach(p=>VOICES(p).forEach(a=>a.push([]))); P.meas.push({}); } }
 function shiftClefs(from, delta){ P.parts.forEach(p=>['clefs','mrep'].forEach(f=>{ if(!p[f]) return; const c={}; Object.entries(p[f]).forEach(([k,v])=>{ k=+k; if(k>=from) { if(delta<0 && k<from-delta) return; c[k+delta]=v; } else c[k]=v; }); p[f]=c; })); }
@@ -1247,7 +1338,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.10 · 2026-12-28';
+const APP_VERSION = '1.26 · 2027-01-01';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1392,7 +1483,8 @@ function nameW(t){ t=t||''; if(!t) return 0;
     const sz = typeof f.size==='number' ? f.size+'pt' : f.size;
     c.font=`${f.style||'normal'} ${f.weight||'normal'} ${sz} ${f.family}`; return Math.ceil(c.measureText(t).width); }
   catch(e){ return t.length*10; } }
-function layout(o){
+function layout(o){ return withDisp(()=>layout0(o), o.parts); }
+function layout0(o){
   const mob=o.mob, PWp=o.PW, parts=o.parts, K=mob? layoutK() : ((P.layout&&P.layout.staff)||1), SYS=!mob && !!(P.layout&&P.layout.sys), noBrk=mob && !!(P.layout&&P.layout.scan), MPS=(!mob && P.layout && P.layout.mps)||0;
   OTT=ottMap();
   const padX = o.print? 66 : o.page? (mob?16:46) : (mob?8:34);
@@ -1517,9 +1609,9 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
       const st=new VF.Stave(x, topLine-40, w);
       const ST=part.staff||'';
       if(ST==='1') try{ st.setConfigForLines([{visible:false},{visible:false},{visible:true},{visible:false},{visible:false}]); }catch(e){}
-      if(firstU){ if(ST==='perc') st.addClef('percussion'); else if(ST!=='1') st.addClef(clef,'default',part.oct===-1&&clef===part.clef?'8vb':undefined); if(!ST) st.addKeySignature(key); if(m===0||mx.time) st.addTimeSignature(tsVF(t)); }
-      else { if(!ST && clefAt(p,m-1)!==clef) st.addClef(clef,'small'); if(!ST && keyAt(m-1)!==key){ st.setClefLines(clef); st.addKeySignature(key, keyAt(m-1)); }   /* sen isto VexFlow pon as alteracións do cambio de armadura como en clave de sol */ if(mx.time) st.addTimeSignature(tsVF(t)); }
-      if(sys.cK && k===sys.units.length-1 && !ST){ st.setClefLines(clef); st.setEndKeySignature(keyAt(u.m1+1), keyAt(u.m1)); }   /* armadura de cortesía */
+      if(firstU){ if(ST==='perc') st.addClef('percussion'); else if(ST!=='1') st.addClef(clef,'default',part.oct===-1&&clef===part.clef?'8vb':undefined); if(!ST) st.addKeySignature(keyP(p,m)); if(m===0||mx.time) st.addTimeSignature(tsVF(t)); }
+      else { if(!ST && clefAt(p,m-1)!==clef) st.addClef(clef,'small'); if(!ST && keyP(p,m-1)!==keyP(p,m)){ st.setClefLines(clef); st.addKeySignature(keyP(p,m), keyP(p,m-1)); }   /* sen isto VexFlow pon as alteracións do cambio de armadura como en clave de sol */ if(mx.time) st.addTimeSignature(tsVF(t)); }
+      if(sys.cK && k===sys.units.length-1 && !ST){ st.setClefLines(clef); st.setEndKeySignature(keyP(p,u.m1+1), keyP(p,u.m1)); }   /* armadura de cortesía */
       if((mx.rep||'').includes('s')) st.setBegBarType(VF.Barline.type.REPEAT_BEGIN);
       if((me.rep||'').includes('e')) st.setEndBarType(VF.Barline.type.REPEAT_END);
       else if(lastPiece) st.setEndBarType(VF.Barline.type.END);
@@ -1564,7 +1656,7 @@ function drawSystem(sys, si, ctx, y0, ox, pi, o, state, G){
           X.post.push(()=>{
             beams.forEach(b=>b.setContext(ctx).draw()); tuplets.forEach(tp=>tp.setContext(ctx).draw());
             notes.forEach((sn,i)=>{ const el=sn.getSVGElement&&sn.getSVGElement(); if(!el) return; if(sn._ph) el.classList.add('ph'); if(oor&&oor[i]) el.classList.add('oor');
-              const nn=meas[i]; if(nn && !isRep){ if(nn.hidden) el.classList.add('hid'); if(nn.omr) el.classList.add('omr'); if(nn.color){ el.dataset.own='1'; el.querySelectorAll('*').forEach(e=>{ if(e.getAttribute('fill')!=='none') e.style.setProperty('fill',nn.color,'important'); if(e.getAttribute('stroke')!=='none') e.style.setProperty('stroke',nn.color,'important'); }); } }
+              const nn=meas[i]; if(nn && !isRep){ if(nn.hidden) el.classList.add('hid'); if(nn.omr) el.classList.add('omr'); if(TKD && o.interactive && TKD.notes.has(nn)) el.classList.add('tk-diff'); if(REH && o.interactive){ if(X.p!==REH.p) el.classList.add('rh-dim'); else { const rc=REH.res.get(nn); if(rc!=null) el.classList.add(rehCls(rc)); const rt=REH.tim.get(nn); if(rt && rt.c) el.classList.add(rt.c); } } if(nn.color){ el.dataset.own='1'; el.querySelectorAll('*').forEach(e=>{ if(e.getAttribute('fill')!=='none') e.style.setProperty('fill',nn.color,'important'); if(e.getAttribute('stroke')!=='none') e.style.setProperty('stroke',nn.color,'important'); }); } }
               if(settings.noteColors && sn._pit && meas[i] && !meas[i].rest) el.querySelectorAll('.vf-notehead').forEach((h,j)=>{ if(sn._pit[j]) h.classList.add('nc-'+sn._pit[j].step); }); });
             const kk=X.p+':'+v;
             meas.forEach((n,i)=>{ const sn=notes[i]; if(!sn) return;
@@ -1681,6 +1773,7 @@ function render(){
   if(!P) return;
   applyStyle(); refreshMeta(); refreshTools();
   boxes=[]; notePos={};
+  TKD = (typeof TASK!=='undefined' && TASK.cmp && TASK.cmp.id===CLOUD.id) ? (TASK.cmp.d=taskDiff(TASK.cmp.orig, P)) : null;
   $('metaHold').appendChild($('meta'));
   const host=$('pages'); host.innerHTML='';
   LZ=null; pageEls = layout({host, parts:shownParts(), PW:PAPER_W(), mob:isMobile(), page:view.page, interactive:true, multirest:view.part>=0, lazy:true});
@@ -1690,10 +1783,12 @@ function render(){
 /* ---------- obras longas: debuxar só os sistemas que se ven ----------
    A páxina reserva o alto de todos os sistemas; debúxanse os visibles (máis unha pantalla de marxe) e os que teñen
    a selección. Ao desprazarse, debúxanse os que entran. Imprimir, PDF e atril debuxan sempre todo. */
-function lazyDraw(list){ if(!LZ) return 0; const done=new Set();
+function lazyDraw(list){ if(!LZ) return 0; return withDisp(()=>lazyDraw0(list), LZ.parts); }
+function lazyDraw0(list){ const done=new Set();
   list.forEach(si=>{ const e=LZ.sys[si]; if(!e || LZ.drawn.has(si)) return; LZ.drawn.add(si); done.add(si);
     try{ drawSystem(e.s, e.i, e.ctx, e.y, e.ox, e.pi, LZ.o, LZ.state, LZ.G); }catch(err){ console.warn(err); } });
   if(done.size) try{ drawSpans(LZ.state, LZ.parts, LZ.lyr, done); }catch(err){ console.warn(err); }
+  if(done.size && CLOUD.id) drawComments();
   return done.size; }
 function lazyWanted(k){ const out=[]; if(!LZ) return out; const main=$('main'); if(!main) return LZ.sys.map((_,i)=>i);
   const mr=main.getBoundingClientRect(), mg=Math.max(150, mr.height*(k==null?.35:k));
@@ -1772,8 +1867,11 @@ function showGhost(h, shift){
   if(full) nm=tr('compás completo');
   else if(rest) nm=tr('silencio');
   else { const pt=fromDia(d), arr=part[VK[v]], meas=arr&&arr[b.m]?arr[b.m]:[];
-    const a=measAlts([...meas,{step:pt.step,oct:pt.oct,acc:tool.acc}], keyAt(b.m), null), al=a[a.length-1][0]; nm=(chord?'+ ':'')+pname(pt, al);
-    const rr=settings.range&&partRange(b.p), km=midiOf(pt,al,part); if(rr && (km<rr[0]||km>rr[1])) nm+=' · '+tr('fuera de tesitura'); }
+    let al, km;
+    if(trOn(b.p)){ al = tool.acc ? ACC_ALT[tool.acc] : keyAlter(pt.step, keyWr(b.p,b.m)); const r=fromWritten(b.p,b.m,pt,al); km=midiOf(r,r.alt,part); }   /* 1.24: escrita */
+    else { const a=measAlts([...meas,{step:pt.step,oct:pt.oct,acc:tool.acc}], keyAt(b.m), null); al=a[a.length-1][0]; km=midiOf(pt,al,part); }
+    nm=(chord?'+ ':'')+pname(pt, al);
+    const rr=settings.range&&partRange(b.p); if(rr && (km<rr[0]||km>rr[1])) nm+=' · '+tr('fuera de tesitura'); }
   out+=`<text class="gl" x="${X+22}" y="${Math.min(gy,b.top)-12}" fill="${col}">${nm}</text>`;
   pe.gh.innerHTML=out;
 }
@@ -1921,13 +2019,13 @@ function buildEvents(order, onlyPart){
           if(n.grace&&n.grace.length){ const gl=Math.min(.09,b*q/3)/q; n.grace.forEach((g,gi)=>{ const ga=g.acc?ACC_ALT[g.acc]:keyAlter(g.step,keyAt(m));
               ev.push({t:sec0+(t+gi*gl)*q, d:gl*q, tb:tb0+t+gi*gl, db:gl, midi:midiOf(g,ga,part), prog:part.prog, gain:level*part.vol, p}); });
             start=t+gl*n.grace.length; dur=b-gl*n.grace.length; }
-          const cont=new Set(); midis.forEach(k=>{ if(pend.has(k)){ const e=pend.get(k); e.d+=b*q; e.db+=b; cont.add(k); } });
+          const cont=new Set(); midis.forEach(k=>{ if(pend.has(k)){ const e=pend.get(k); e.d+=b*q; e.db+=b; if(e.ns) e.ns.push(n); cont.add(k); } });
           [...pend.keys()].forEach(k=>{ if(!cont.has(k)){ ev.push(pend.get(k)); pend.delete(k); } });
           const stac=n.arts.includes('a.')||n.arts.includes('av'), acc=(n.arts.includes('a>')||n.arts.includes('a^'))?1.25:1, ten=n.arts.includes('a-');
           const f = n.arts.includes('av')? .25 : stac? .45 : ten? 1 : .93;
           if(n.trem && !n.tie){ const u=.5/Math.pow(2,n.trem-1); for(let x=0;x<dur-1e-6;x+=u) midis.forEach(k=>ev.push({t:sec0+(start+x)*q, d:u*q*.85, tb:tb0+start+x, db:u*.85, midi:k, prog:part.prog, gain:level*part.vol*accN, p})); close(); t+=b; return; }
           midis.forEach((k,ki)=>{ if(cont.has(k)) return; const dd=Math.max(.03,dur*f), arp=(n.arp&&midis.length>1)? (midis.length-1-[...midis].sort((x,y)=>y-x).indexOf(k))*.05/q : 0;
-            pend.set(k,{t:sec0+(start+arp)*q, d: stac? Math.min(dd*q,.22) : Math.max(.05,(dd-arp)*q), tb:tb0+start+arp, db:Math.max(.03,dd-arp), midi:k, prog:part.prog, gain:level*part.vol*acc*accN, p}); });
+            pend.set(k,{t:sec0+(start+arp)*q, d: stac? Math.min(dd*q,.22) : Math.max(.05,(dd-arp)*q), tb:tb0+start+arp, db:Math.max(.03,dd-arp), midi:k, prog:part.prog, gain:level*part.vol*acc*accN, p, ns:[n]}); });
           if(!n.tie) close();
           t+=b; });
         prevM=m; });
@@ -1962,12 +2060,13 @@ async function play(){
   }
   const TL0=timeline(order), cm=(capAt(order[0])<fullCap(order[0])-1e-9 && order[1]!==undefined)? order[1] : order[0];
   const pre = settings.countIn ? fullCap(cm)*TL0.spb[0] : 0;
-  const t0=AC.currentTime+.15+pre, ev=buildEvents(order);
+  const t0=AC.currentTime+.15+pre, ev0=buildEvents(order), ev=REH? rehMix(ev0, t0) : ev0;
   if(pre) pulsesAt(cm).forEach(p=>{ if(p.l<3 || settings.metroSub) click(t0-pre+p.b*TL0.spb[0], p.l); });
   ev.forEach(e=>sound(pls[e.prog], e.midi, t0+e.t, e.d, e.gain, e.prog));
   if(settings.metro) metroEvents(order).forEach(c=>click(t0+c.t, c.lvl));
   const TL=timeline(order), base=(t0-AC.currentTime)*1000;
   order.forEach((m,i)=>timers.push(setTimeout(()=>drawCursor(m), base+TL.sec[i]*1000)));
+  if(REH) rehFollow(ev0, base);
   timers.push(setTimeout(()=>{ if(loopMode && settings.loop && playing) play(); else stop(); }, base+TL.totalSec*1000+250));
 }
 function stop(){
@@ -1975,12 +2074,19 @@ function stop(){
   Object.values(players).forEach(pr=>pr.then(pl=>{ if(pl) try{ pl.stop(); }catch(e){} }));
   live.forEach(o=>{ try{ o.stop(); }catch(e){} }); live=[];
   playing=false; if(P && pageEls.length) drawCursor(null); refreshTools();
+  document.querySelectorAll('#pages .rh-now').forEach(el=>el.classList.remove('rh-now'));
+  if(REH && REH.sing && REH.sing.t0) rehFinish();
 }
 function togglePlay(){ playing? stop() : play(); }
 /* ---------- exportación ---------- */
 const fname = ext => (P.title||'partitura').replace(/[\\/:*?"<>|]+/g,'_')+ext;
 function exportNoa(){ download(fname('.ptc'), JSON.stringify(P,null,1), 'application/json'); toast('Proyecto guardado (.ptc)'); }
-function exportXML(){
+/* 1.25: MusicXML dos transpositores como os editores (MuseScore, Finale…): notas escritas + <transpose> (escrito → son).
+   Exportase sempre escrito, aínda coa vista en Do: forzase trView e debuxase con withDisp (dispOn cambia as alturas no sitio). */
+function xmlTranspose(p, m){ const t=TRANS[P.parts[p].tr]; if(!t) return ''; const d=trAt(p,m).d, oc=Math.trunc(t[0]/7);
+  return `<transpose><diatonic>${-(d-7*oc)}</diatonic><chromatic>${-(t[1]-12*oc)}</chromatic>${oc?`<octave-change>${-oc}</octave-change>`:''}</transpose>`; }
+function exportXML(){ const tv=settings.trView; settings.trView=true; try{ withDisp(exportXML0); } finally{ settings.trView=tv; } }
+function exportXML0(){
   const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'), DIV=48;
   const jumpWords={fine:'Fine',tocoda:'To Coda',dc:'D.C.',dcfine:'D.C. al Fine',dccoda:'D.C. al Coda',ds:'D.S.',dsfine:'D.S. al Fine',dscoda:'D.S. al Coda'};
   let x=`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="4.0">\n`;
@@ -2003,10 +2109,12 @@ function exportXML(){
       x+=`<measure number="${pick&&m===0?0:numOf(m)}"${pick&&m===0?' implicit="yes"':''}>\n`;
       const pb=(P.meas[m-1]||{}).brk; if(m>0 && pb) x+=`<print ${pb==='page'?'new-page':'new-system'}="yes"/>\n`;
       const at=[]; if(m===0) at.push(`<divisions>${DIV}</divisions>`);
-      if(m===0||mx.key) at.push(`<key><fifths>${FIFTHS[keyAt(m)]||0}</fifths></key>`);
+      if(m===0||mx.key) at.push(`<key><fifths>${FIFTHS[keyP(g[0],m)]||0}</fifths></key>`);
       if(m===0||mx.time){ const t=timeAt(m); at.push(`<time${tsSym(t)==='C'?' symbol="common"':tsSym(t)==='C|'?' symbol="cut"':''}><beats>${t.num}</beats><beat-type>${t.den}</beat-type></time>`); }
       if(m===0 && g.length>1) at.push(`<staves>${g.length}</staves>`);
       g.forEach((pi,si)=>{ const part=P.parts[pi]; if(m===0||part.clefs[m]){ const c=CLEFS[clefAt(pi,m)]; at.push(`<clef${g.length>1?` number="${si+1}"`:''}><sign>${c.sign}</sign><line>${c.line}</line>${part.oct===-1&&clefAt(pi,m)===part.clef?'<clef-octave-change>-1</clef-octave-change>':''}</clef>`); } });
+      const trG=g.every(pi=>P.parts[pi].tr===P.parts[g[0]].tr) && P.parts[g[0]]._ts!==undefined;
+      if(trG && (m===0 || trAt(g[0],m).d!==trAt(g[0],m-1).d)) at.push(xmlTranspose(g[0],m));
       if(at.length) x+=`<attributes>${at.join('')}</attributes>\n`;
       if((mx.rep||'').includes('s') || (mx.volta && pv!==mx.volta)) x+=`<barline location="left">${(mx.rep||'').includes('s')?'<bar-style>heavy-light</bar-style>':''}${mx.volta&&pv!==mx.volta?`<ending number="${mx.volta}" type="start"/>`:''}${(mx.rep||'').includes('s')?'<repeat direction="forward"/>':''}</barline>\n`;
       if(gi===0){
@@ -2030,7 +2138,7 @@ function exportXML(){
             if(n.ott) x+=`<direction placement="${n.ott.endsWith('b')?'below':'above'}"><direction-type><octave-shift type="${n.ott.endsWith('b')?'up':'down'}" size="${n.ott.startsWith('15')?15:8}" number="1"/></direction-type>${staff}</direction>\n`;
             if(n.ped) x+=`<direction placement="below"><direction-type><pedal type="start" sign="yes"/></direction-type>${staff}</direction>\n`;
             if(n.hair) x+=`<direction placement="below"><direction-type><wedge type="${n.hair==='<'?'crescendo':'diminuendo'}" number="1"/></direction-type>${staff}</direction>\n`;
-            if(!n.rest && n.grace) n.grace.forEach(gq=>{ const ga=gq.acc?ACC_ALT[gq.acc]:keyAlter(gq.step,keyAt(m)); x+=`<note><grace${n.graceSlash?' slash="yes"':''}/>${pitchXML(gq,ga,part)}<voice>${vn}</voice><type>eighth</type>${gq.acc?`<accidental>${({'#':'sharp',b:'flat',n:'natural','##':'double-sharp',bb:'flat-flat'})[gq.acc]}</accidental>`:''}${staff}</note>\n`; });
+            if(!n.rest && n.grace) n.grace.forEach(gq=>{ const ga=gq.acc?ACC_ALT[gq.acc]:keyAlter(gq.step,keyP(pi,m)); x+=`<note><grace${n.graceSlash?' slash="yes"':''}/>${pitchXML(gq,ga,part)}<voice>${vn}</voice><type>eighth</type>${gq.acc?`<accidental>${({'#':'sharp',b:'flat',n:'natural','##':'double-sharp',bb:'flat-flat'})[gq.acc]}</accidental>`:''}${staff}</note>\n`; });
             const d=Math.round(beats(n)*DIV); const pits=n.rest?[null]:pitchesOf(n);
             const prevN = i>0? meas[i-1] : (arr[m-1]? arr[m-1][arr[m-1].length-1] : null);
             pits.forEach((q,j)=>{
@@ -2126,7 +2234,7 @@ function importXML(txt){
     const name=(sp&&T(sp,'part-name'))||'', short=(sp&&T(sp,'part-abbreviation'))||'', prog=Math.max(0,(parseInt((sp&&T(sp,'midi-program'))||'1',10)-1));
     const measEls=kids(pel,'measure'); const nst=parseInt(T(measEls[0],'attributes staves')||'1',10);
     const local=[]; for(let s=0;s<nst;s++) local.push({name:s===0?name:'', short:s===0?short:'', inst:'', clef:'treble', prog, oct:0, vol:1, mute:false, solo:false, brace:nst===2&&s===0, clefs:{}, measures:[], measures2:null});
-    let divisions=1, curKey='C';
+    let divisions=1, curKey='C'; const trs=[]; /* 1.25: <transpose> por pentagrama: {D,C} escrito → son */
     measEls.forEach((mel,mi)=>{
       if(pi===0){ meas[mi]=meas[mi]||{}; if(mi===0 && mel.getAttribute('implicit')==='yes') pickup=true; }
       const pr=mel.querySelector(':scope > print'); if(pr && pi===0 && mi>0){ if(pr.getAttribute('new-page')==='yes') meas[mi-1].brk='page'; else if(pr.getAttribute('new-system')==='yes') meas[mi-1].brk='line'; }
@@ -2135,7 +2243,10 @@ function importXML(txt){
       Array.from(mel.children).forEach(el=>{
         const tag=el.tagName;
         if(tag==='attributes'){ const d=T(el,'divisions'); if(d) divisions=+d;
-          const f=T(el,'key fifths'); if(f!==null){ const k=KEY_OF_FIFTHS[+f]||'C'; if(mi===0) keySig=k; else if(pi===0 && k!==curKey) meas[mi].key=k; curKey=k; }
+          kids(el,'transpose').forEach(tp=>{ const oc=+(T(tp,'octave-change')||0), D=+(T(tp,'diatonic')||0)+7*oc, C=+(T(tp,'chromatic')||0)+12*oc, nb=tp.getAttribute('number');
+            local.forEach((l,si)=>{ if(nb && +nb-1!==si) return; trs[si] = (D||C) ? {D,C} : null;
+              if(mi===0 && (D||C)){ const ks=Object.keys(TRANS).filter(k=>TRANS[k][1]===-C && Math.abs(TRANS[k][0]+D)<=1), k=ks.find(k=>TRANS[k][0]===-D)||ks[0]; if(k) l.tr=k; /* ±1 grao: armadura enarmónica (trAt) */ } }); });
+          const f=T(el,'key fifths'); if(f!==null){ let fc=+f; const t0=trs[0]; if(t0){ fc+=7*t0.C-12*t0.D; if(fc>7) fc-=12; else if(fc<-7) fc+=12; } const k=KEY_OF_FIFTHS[fc]||'C'; if(mi===0) keySig=k; else if(pi===0 && k!==curKey) meas[mi].key=k; curKey=k; }
           const b=T(el,'time beats'), bt=T(el,'time beat-type'); if(b&&bt){ const t={num:+b,den:+bt}, tsy=(el.querySelector('time')||{getAttribute:()=>null}).getAttribute('symbol'); if(tsy==='common') t.sym='C'; else if(tsy==='cut') t.sym='C|'; if(t.sym && !tsSym(t)) delete t.sym; if(mi===0) time=t; else if(pi===0) meas[mi].time=t; }
           kids(el,'clef').forEach(c=>{ const n=parseInt(c.getAttribute('number')||'1',10)-1, l=local[n]; if(!l) return; const sign=T(c,'sign'), line=T(c,'line');
             const cl = sign==='F'?'bass' : sign==='C'? ({'1':'soprano','2':'mezzo-soprano','4':'tenor','5':'baritone-c'}[line]||'alto') : sign==='percussion'?'percussion' : sign==='G'&&line==='1'?'french' : 'treble';
@@ -2160,17 +2271,19 @@ function importXML(txt){
         if(tag==='harmony'){ const rs=T(el,'root-step'); if(rs){ const ra=+(T(el,'root-alter')||0), kd=el.querySelector('kind'), bs=T(el,'bass-step'), ba=+(T(el,'bass-alter')||0);
             const nm=(st,al)=>st+({'1':'#','-1':'b','2':'##','-2':'bb','0':''}[String(al)]||'');
             const kt = kd ? (kd.getAttribute('text')!==null ? kd.getAttribute('text') : ({major:'',minor:'m',dominant:'7','minor-seventh':'m7','major-seventh':'maj7',diminished:'dim','diminished-seventh':'dim7',augmented:'aug','half-diminished':'m7b5','suspended-fourth':'sus4','major-sixth':'6','minor-sixth':'m6','dominant-ninth':'9'}[kd.textContent.trim()]??'')) : '';
-            pHarm = nm(rs,ra)+kt+(bs?'/'+nm(bs,ba):''); } return; }
+            pHarm = nm(rs,ra)+kt+(bs?'/'+nm(bs,ba):''); if(trs[0]) pHarm=transposeHarm(pHarm,trs[0].D,trs[0].C); } return; }
         if(tag==='barline'){ const r=el.querySelector('repeat'); if(r && pi===0){ meas[mi].rep=(meas[mi].rep||'')+(r.getAttribute('direction')==='forward'?'s':'e'); }
           const en=el.querySelector('ending'); if(en && pi===0 && en.getAttribute('type')==='start'){ const num=parseInt(en.getAttribute('number'),10); if(num===1||num===2) meas[mi].volta=num; }
           return; }
         if(tag!=='note') return;
         const staff=parseInt(T(el,'staff')||'1',10)-1, l=local[Math.min(staff,local.length-1)];
         const voice=parseInt(T(el,'voice')||'1',10), v=(voice-1)%4;
-        const pt=el.querySelector('pitch'); const alt=+(T(pt,'alter')||0);
+        const pt=el.querySelector('pitch'); let alt=+(T(pt,'alter')||0);
         const pitch = pt ? {step:(T(pt,'step')||'C').toLowerCase(), oct:(+T(pt,'octave')||4)-(l.oct||0), acc:null, _alt:alt} : null;
+        const trn=trs[Math.min(staff,local.length-1)]; if(pitch && trn){ const r=shiftPitch(pitch,alt,trn.D,trn.C); pitch.step=r.step; pitch.oct=r.oct; pitch._alt=alt=r.alt; }
         if(el.querySelector('grace')){ if(pitch){ pitch.acc = alt!==keyAlter(pitch.step,curKey)? ALT_ACC[String(alt)] : null; delete pitch._alt; pGrace.push(pitch); } return; }
         const lk=staff+':'+v;
+        if(el.querySelector('rest[measure="yes"]') && !el.querySelector('chord')){ const va=voiceArr(l,v); while(va.length<=mi) va.push([]); return; } /* 1.25: silencio de compás → compás baleiro (en 3/4 non é unha redonda) */
         if(el.querySelector('chord')){ const ln=last[lk]; if(ln && pitch && !ln.rest){ ln.chord=(ln.chord||[]).concat(pitch); } return; }
         let dur=TYPE_XML[T(el,'type')||'']; const dq=(+T(el,'duration')||0)/divisions;
         if(!dur) dur = dq>=4?'w':dq>=2?'h':dq>=1?'q':dq>=.5?'8':'16';
@@ -2452,7 +2565,7 @@ async function toggleMic(){
     mic.timer=setInterval(micTick, 40); buildMicPanel(); refreshTools();
   }catch(e){ toast('No hay acceso al micrófono'); }
 }
-function stopMic(){ if(!mic) return; clearInterval(mic.timer); mic.stream.getTracks().forEach(t=>t.stop()); mic=null; const p=$('micPanel'); if(p) p.remove(); refreshTools(); status(); toast('Micrófono apagado'); }
+function stopMic(){ if(!mic) return; if(mic.rec) rhythmStop(false); if(mic.recUrl) URL.revokeObjectURL(mic.recUrl); clearInterval(mic.timer); mic.stream.getTracks().forEach(t=>t.stop()); mic=null; const p=$('micPanel'); if(p) p.remove(); refreshTools(); status(); toast('Micrófono apagado'); }
 function buildMicPanel(){
   const p=document.createElement('div'); p.id='micPanel';
   p.innerHTML=`<div class="mp-h"><b>Micrófono</b><button class="iconbtn" data-m="close" aria-label="Cerrar">✕</button></div>
@@ -2460,19 +2573,24 @@ function buildMicPanel(){
     <div class="mp-tuner"><div class="mp-scale"><i></i><i></i><i></i><i></i><i></i></div><div id="mpNeedle"></div></div>
     <div class="mp-cents" id="mpCents">Escuchando…</div>
     <div class="mp-level"><div id="mpLevel"></div></div>
-    <div class="pair mp-modes"><button class="btn" data-m="write">Escribir</button><button class="btn" data-m="tune">Afinador</button></div>
+    <div class="pair mp-modes"><button class="btn" data-m="write">Escribir</button><button class="btn" data-m="tune">Afinador</button><button class="btn" data-m="rhythm" title="Cantar con ritmo">Con ritmo</button></div>
+    <div class="mp-rhy" id="mpRhy"><label class="mp-sens">Figura más corta <select id="mpGrid"><option value="0.5">♪ corchea</option><option value="0.25">𝅘𝅥𝅯 semicorchea</option></select></label>
+      <button class="btn primary" id="mpRec" data-m="rec">● Grabar con metrónomo</button><button class="btn" id="mpHear" data-m="hear" hidden>▶ Escuchar lo cantado</button></div>
     <label class="mp-sens">Sensibilidad <input type="range" min="1.5" max="6" step=".5" value="${mic.sens}" id="mpSens"></label>
     <p class="hint" id="mpHint"></p>`;
   document.body.appendChild(p);
-  const sync=()=>{ p.querySelectorAll('[data-m=write],[data-m=tune]').forEach(b=>b.classList.toggle('primary', b.dataset.m===mic.mode));
-    $('mpHint').textContent = mic.mode==='write' ? tr('Canta o toca: cada nota estable se escribe con la figura elegida. Para repetir la misma nota, haz una pequeña pausa o un nuevo ataque.') : tr('Afinador: muestra la nota y cuántos cents se aparta, sin escribir nada.'); };
-  p.addEventListener('click', e=>{ const b=e.target.closest('[data-m]'); if(!b) return; if(b.dataset.m==='close') return stopMic();
-    mic.mode=b.dataset.m; settings.micMode=mic.mode; saveSettings(); sync(); });
+  const sync=()=>{ p.querySelectorAll('[data-m=write],[data-m=tune],[data-m=rhythm]').forEach(b=>b.classList.toggle('primary', b.dataset.m===mic.mode));
+    $('mpRhy').hidden = mic.mode!=='rhythm';
+    $('mpHint').textContent = mic.mode==='write' ? tr('Canta o toca: cada nota estable se escribe con la figura elegida. Para repetir la misma nota, haz una pequeña pausa o un nuevo ataque.') : mic.mode==='rhythm' ? tr('Canta con la sílaba «da» siguiendo el metrónomo (antes suena un compás de entrada). Al parar, se escriben las notas con su ritmo desde el compás seleccionado o el primero libre.') : tr('Afinador: muestra la nota y cuántos cents se aparta, sin escribir nada.'); };
+  p.addEventListener('click', e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const k=b.dataset.m; if(k==='close') return stopMic();
+    if(k==='rec') return rhythmRec(); if(k==='hear') return rhythmHear();
+    if(mic.rec) rhythmStop(false); mic.mode=k; settings.micMode=mic.mode; saveSettings(); sync(); });
+  mic.grid=settings.micGrid||.5; $('mpGrid').value=String(mic.grid); $('mpGrid').onchange=e=>{ mic.grid=+e.target.value; settings.micGrid=mic.grid; saveSettings(); };
   $('mpSens').oninput=e=>{ mic.sens=+e.target.value; settings.micSens=mic.sens; saveSettings(); };
   sync();
 }
 function micTick(){
-  if(!mic) return; mic.an.getFloatTimeDomainData(mic.buf);
+  if(!mic || mic.rec) return; mic.an.getFloatTimeDomainData(mic.buf);
   const r=yinPitch(mic.buf, AC.sampleRate); mic.ticks++;
   // calibración: nivel de ruido de la sala durante el primer medio segundo
   if(mic.ticks<=12){ mic.floor.push(r.rms); if(mic.ticks===12){ const f=mic.floor.sort((a,b)=>a-b)[Math.floor(mic.floor.length/2)]; mic.noise=f; } $('mpCents').textContent=tr('Calibrando el ruido de la sala…'); return; }
@@ -2494,6 +2612,273 @@ function micTick(){
   if(wasQuiet) mic.fresh=true;
   const stable = mic.hist.length>=4 && mic.hist.slice(-4).every(x=>Math.abs(x-n)<0.42);
   if(stable && (mic.fresh || n!==mic.last)){ mic.fresh=false; mic.last=n; midiNote(n); }
+}
+/* ---------- cantar con ritmo (1.15) ----------
+   Grávase co metrónomo de fondo (un compás de entrada). Cada ~20 ms unha lectura {t (s), midi|null, rms}.
+   rhythmSegs: notas cantadas (inicio tras silencio ou co golpe de volume da «d», cambio de altura estable);
+   rhythmQuant: inicios e finais á grade (negras), as notas legato chegan ata a seguinte;
+   rhythmWrite: escríbeas desde o compás m0 (silencios entre notas, ligaduras ao cruzar a barra, agrupación do compás). */
+function rhythmSegs(fr, o){
+  o=Object.assign({thr:.01, gapN:3, minDur:.07, dip:.45}, o||{});
+  const out=[]; let cur=null, gap=0, gapMin=1, gapT=0, last=[];
+  const close=t=>{ if(cur){ cur.e=t; if(cur.e-cur.s>=o.minDur) out.push(cur); cur=null; } };
+  const open=(t,f)=>{ cur={s:t, e:t, ps:[], peak:0}; };
+  for(const f of fr){
+    const v = f.midi!=null && f.rms>o.thr;
+    if(!v){ if(cur){ if(!gap){ gapT=f.t; gapMin=f.rms; } else gapMin=Math.min(gapMin,f.rms); gap++; if(gap>=o.gapN) close(gapT); } last=[]; continue; }
+    if(cur && gap){ if(gapMin < o.dip*cur.peak) close(gapT); }          /* a «d» de «da»: o volume baixa */
+    gap=0;
+    if(cur){                                                             /* golpe de volume sen silencio */
+      const lo=last.length>=2 ? Math.min(...last.slice(-2).map(x=>x.rms)) : 1;
+      if(cur.ps.length>=5 && lo < .6*cur.peak && f.rms > 1.8*lo){ close(f.t); }
+    }
+    if(cur && cur.ps.length>=4 && last.length>=3){                       /* cambio de altura estable (legato) */
+      const med=median(cur.ps), tail=[...last.slice(-2).map(x=>x.midi), f.midi];
+      if(tail.every(x=>Math.abs(x-med)>=.6) && Math.max(...tail)-Math.min(...tail)<.8){
+        const t0=last[last.length-2].t; cur.ps.splice(-2,2); close(t0); open(t0); tail.slice(0,2).forEach(x=>cur.ps.push(x)); }
+    }
+    if(!cur) open(f.t);
+    cur.ps.push(f.midi); cur.peak=Math.max(cur.peak,f.rms); last.push(f); if(last.length>4) last.shift();
+  }
+  if(cur) close(fr.length? fr[fr.length-1].t : cur.s);
+  return out.map(s=>({s:s.s, e:s.e, midi:Math.round(median(s.ps.length>4? s.ps.slice(2) : s.ps))}));
+}
+function median(a){ const b=[...a].sort((x,y)=>x-y); return b.length? b[b.length>>1] : NaN; }
+function rhythmQuant(segs, o){ /* o: spq (s por negra), g (grade en negras), lat (s) */
+  const g=o.g, raw=[];
+  segs.forEach(sg=>{ const s=(sg.s-(o.lat||0))/o.spq, e=(sg.e-(o.lat||0))/o.spq; if(s<-.75*g) return;
+    const qs=Math.max(0, Math.round(s/g)*g);
+    const pv=raw[raw.length-1];
+    if(pv && qs<=pv.qs+1e-6){ if(e-s > pv.e-pv.s){ pv.midi=sg.midi; } pv.e=Math.max(pv.e,e); return; }
+    raw.push({qs, s:Math.max(s,0), e, midi:sg.midi}); });
+  return raw.map((r,i)=>{ const nx=raw[i+1]; let qe;
+    if(nx && nx.s-r.e < Math.max(.6*g, .2)) qe=nx.qs;
+    else { qe=Math.max(r.qs+g, Math.floor(r.e/g+.75)*g); if(nx) qe=Math.min(qe, nx.qs); }  /* ao soltar adiántase: sobe desde ¼ da grade */
+    return {s:+r.qs.toFixed(6), e:+qe.toFixed(6), midi:r.midi}; });
+}
+function rhythmWrite(ev, p, v, m0){
+  const part=P.parts[p], arr=voiceArr(part,v), E=1e-6, touched=new Set();
+  let m=m0, mStart=0, pos=0;
+  const put=(len, midi)=>{ let left=len;
+    while(left>E){ if(m>=nM()) appendMeasures(1);
+      const room=mStart+capAt(m)-pos, take=Math.min(left, room);
+      if(take>E){ splitDur(take).forEach((d,j,all)=>{ const n={dur:d.dur, dots:d.dots, rest:midi==null, acc:null, tup:false, tie:false, arts:[]};
+          if(midi!=null){ const sp=spell(midi-12*(part.oct||0), keyAt(m)); n.step=sp.step; n.oct=sp.oct; n._alt=sp.alt; n.tie = left-take>E || j<all.length-1; }
+          arr[m].push(n); }); touched.add(m); pos+=take; left-=take; }
+      if(pos>=mStart+capAt(m)-E){ mStart+=capAt(m); m++; } } };
+  ev.forEach(x=>{ if(x.s>pos+E) put(x.s-pos, null); put(x.e-x.s, x.midi); });
+  [...touched].sort((a,b)=>a-b).forEach(k=>{ arr[k]=regroupVoice(arr[k],k);
+    const it=new Map(); arr[k].forEach(n=>{ if(!n.rest) it.set(n,[n._alt]); delete n._alt; });
+    rewriteAccs(arr[k], keyAt(k), carryFor(p,v,k), it); });
+  return touched.size? [Math.min(...touched), Math.max(...touched)] : null;
+}
+/* compás onde empeza a escritura: o da selección se el e os seguintes están baleiros nesta voz; se non, despois do último con notas */
+function rhythmStart(p, v){ const arr=voiceArr(P.parts[p],v); let last=-1; arr.forEach((a,i)=>{ if(a.length) last=i; });
+  const s=sel&&sel.p===p ? sel.m : 0; return s>last ? s : last+1; }
+function rhythmRec(){
+  if(!mic) return; if(mic.rec){ rhythmStop(true); return; }
+  const p=curPart(), v=sel?sel.v:tool.voice, m0=rhythmStart(p,v);
+  const tm=Math.min(m0, nM()-1), spq=60/tempoAt(tm), cx=AC;
+  if(playing) stop();
+  const full=capAt(tm)>=fullCap(tm)-1e-9, capIn=fullCap(tm), ts=timeAt(tm);
+  const t0=cx.currentTime+.25+capIn*spq;
+  /* compás de entrada: un compás enteiro (tamén se se empeza na anacrusa) */
+  (full? pulsesAt(tm) : Array.from({length:ts.num},(_,i)=>({b:i*4/ts.den, l:i?2:0}))).forEach(q=>{ if(q.l<3||settings.metroSub) click(t0+(q.b-capIn)*spq, q.l); });
+  const rec={p,v,m0,t0,spq,fr:[],next:0,mm:m0,mStart:0, lat:(cx.outputLatency||0)+(cx.baseLatency||0)+.02,
+    thr:Math.max(.0035,(mic.noise||.003)*mic.sens), chunks:[]};
+  try{ if(window.MediaRecorder){ rec.mr=new MediaRecorder(mic.stream); rec.mr.ondataavailable=e=>{ if(e.data&&e.data.size) rec.chunks.push(e.data); }; rec.mr.start(); } }catch(e){ rec.mr=null; }
+  mic.rec=rec; mic.recTimer=setInterval(rhythmTick, 20); rhythmUI();
+}
+function rhythmTick(){
+  const r=mic&&mic.rec; if(!r) return; const now=AC.currentTime;
+  /* metrónomo: programa os pulsos ata 0,6 s por diante */
+  while(r.t0+r.mStart*r.spq < now+.6){ const mm=Math.min(r.mm, nM()-1);
+    pulsesAt(mm).forEach(q=>{ if(q.l<3||settings.metroSub) click(r.t0+(r.mStart+q.b)*r.spq, q.l); });
+    r.mStart+= r.mm<nM()? capAt(r.mm) : fullCap(mm); r.mm++; }
+  mic.an.getFloatTimeDomainData(mic.buf); const y=yinPitch(mic.buf, AC.sampleRate);
+  const t=now-mic.buf.length/2/AC.sampleRate-r.t0;
+  r.fr.push({t, midi: y.f && y.clar>.8 ? 69+12*Math.log2(y.f/440) : null, rms:y.rms});
+  const lv=$('mpLevel'); if(lv) lv.style.width=Math.min(100, y.rms/r.thr*35)+'%';
+  const c=$('mpCents'); if(c){ const q=(now-r.t0)/r.spq; let k=r.m0, a=0; while(q>=0 && k<r.m0+500){ const L=capAt(Math.min(k,nM()-1)); if(a+L>q) break; a+=L; k++; }
+    c.textContent = q<0 ? tr('Compás de entrada…') : '● '+tr('Compás '+numOf(k)); }
+  if(now-r.t0 > 120) rhythmStop(true);
+}
+function rhythmStop(write){
+  const r=mic&&mic.rec; if(!r) return; clearInterval(mic.recTimer); mic.rec=null; live.forEach(o=>{ try{ o.stop(); }catch(e){} }); live=[];
+  if(r.mr){ r.mr.onstop=()=>{ if(mic){ if(mic.recUrl) URL.revokeObjectURL(mic.recUrl); mic.recUrl=URL.createObjectURL(new Blob(r.chunks,{type:r.mr.mimeType||'audio/webm'})); rhythmUI(); } }; try{ r.mr.stop(); }catch(e){} }
+  if(write){
+    const ev=rhythmQuant(rhythmSegs(r.fr,{thr:r.thr}), {spq:r.spq, g:mic.grid||.5, lat:r.lat});
+    if(!ev.length){ toast('No se ha oído ninguna nota'); rhythmUI(); return; }
+    snapshot(); const span=rhythmWrite(ev, r.p, r.v, r.m0);
+    const arr=voiceArr(P.parts[r.p],r.v), i=arr[span[0]].findIndex(n=>!n.rest);
+    sel={p:r.p, v:r.v, m:span[0], n:Math.max(0,i)}; range=null; render(); scrollToMeasure(span[0]);
+    toast(`Escritas ${ev.length} notas · c. ${numOf(span[0])}–${numOf(span[1])}`);
+  }
+  rhythmUI();
+}
+function rhythmUI(){
+  const b=$('mpRec'), h=$('mpHear'); if(!b||!mic) return;
+  b.textContent = mic.rec ? tr('■ Parar y escribir') : tr('● Grabar con metrónomo');
+  b.classList.toggle('rec', !!mic.rec); if(h) h.hidden=!mic.recUrl || !!mic.rec;
+  if(!mic.rec){ const c=$('mpCents'); if(c) c.textContent=tr('Escuchando…'); }
+}
+function rhythmHear(){ if(!mic||!mic.recUrl) return; const a=new Audio(mic.recUrl); a.play().catch(()=>toast('No se pudo reproducir la grabación')); }
+/* ---------- 1.16: ensaio de coro ----------
+   REH = {p (a miña parte), mine 'up'|'mute', res: Map(nota → desvío en cents)}. A parte propia destácase (o resto en gris no editor),
+   na reprodución soa forte (ou calada) e o resto baixo. «Cantar e avaliar»: o micrófono le a altura cada 30 ms durante a reprodución
+   e cada nota da parte compárase co cantado (mediana do desvío, sen ter en conta a oitava; o ataque e o final non contan). */
+let REH=null;
+const REH_OK=25, REH_MEH=50;
+function rehCls(c){ const a=Math.abs(c); return a<=REH_OK? 'rh-ok' : a<=REH_MEH? 'rh-meh' : 'rh-bad'; }
+/* evs: [{t,d,midi,ns:[notas]}] da parte (s desde o inicio); fr: [{t,midi}] lecturas co son xa atrasado pola latencia; → Map(nota → cents) */
+function rehEval(evs, fr){
+  const acc=new Map(); const E=[...evs].sort((a,b)=>a.t-b.t);
+  fr.forEach(f=>{ if(f.midi==null) return;
+    E.forEach(e=>{ const a=e.t+Math.min(.12, e.d*.3), b=e.t+e.d-Math.min(.05, e.d*.15); if(f.t<a || f.t>=b) return;
+      const dv=((f.midi-e.midi)%12+18)%12-6;                                  /* desvío en semitóns, −6…6 (oitava indiferente) */
+      const n=noteAtTime(e, f.t); if(!n) return;
+      let L=acc.get(n); if(!L){ L=new Map(); acc.set(n,L); }
+      const k=L.get(f); if(k===undefined || Math.abs(dv)<Math.abs(k)) L.set(f,dv); });   /* acorde: a nota do acorde máis próxima */
+  });
+  const out=new Map();
+  acc.forEach((L,n)=>{ const v=[...L.values()]; if(v.length<3) return; out.set(n, Math.round(median(v)*100)); });
+  return out;
+}
+/* nota (das ligadas) que soa no instante t dun evento */
+function noteAtTime(e, t){ if(!e.ns || !e.ns.length) return null; if(e.ns.length===1) return e.ns[0];
+  let x=e.t; const spb=e.d/e.ns.reduce((u,n)=>u+beats(n),0)||0;
+  for(const n of e.ns){ x+=beats(n)*spb; if(t<x) return n; } return e.ns[e.ns.length-1]; }
+/* 1.17: cada nota da parte co seu inicio e fin en s ([{n,t,e}], orde de tempo; os acordes e as ligadas, unha vez por nota) */
+function rehNoteTimes(evs){ const seen=new Set(), out=[];
+  [...evs].sort((a,b)=>a.t-b.t).forEach(e=>{ if(!e.ns || !e.ns.length) return;
+    const spb=e.d/(e.ns.reduce((u,n)=>u+beats(n),0)||1); let x=e.t;
+    e.ns.forEach(n=>{ const d=beats(n)*spb; if(!seen.has(n)){ seen.add(n); out.push({n, t:x, e:x+d}); } x+=d; }); });
+  return out; }
+/* avaliación en directo: as notas xa rematadas no instante t que aínda non están en done → Map(nota → cents) (o mesmo que daría rehEval ao final) */
+function rehLiveStep(evs, nt, fr, t, done){ const out=new Map(), fin=nt.filter(x=>!done.has(x.n) && x.e<=t); if(!fin.length) return out;
+  const set=new Set(fin.map(x=>x.n)); fin.forEach(x=>done.add(x.n));
+  const t0=Math.min(...fin.map(x=>x.t)), t1=Math.max(...fin.map(x=>x.e));
+  const es=evs.filter(e=>e.ns && e.ns.some(n=>set.has(n)));
+  rehEval(es, fr.filter(f=>f.t>=t0-.001 && f.t<t1)).forEach((c,n)=>{ if(set.has(n)) out.set(n,c); });
+  return out; }
+/* 1.18: entradas (ritmo). Grupos de ataque da parte: [{n (1.ª nota do evento), t, d, m:[midis do acorde], pm (midis do anterior), pe (fin do anterior)}] */
+function rehGroups(evs){ const G=[], by=new Map();
+  [...evs].sort((a,b)=>a.t-b.t).forEach(e=>{ if(!e.ns || !e.ns.length) return; const n=e.ns[0], k=by.get(n);
+    if(k && Math.abs(k.t-e.t)<.001){ k.m.push(e.midi); k.d=Math.max(k.d, beats(n)*e.d/(e.ns.reduce((u,x)=>u+beats(x),0)||1)); return; }
+    if(k) return;
+    const g={n, t:e.t, d:beats(n)*e.d/(e.ns.reduce((u,x)=>u+beats(x),0)||1), m:[e.midi]}; by.set(n,g); G.push(g); });
+  G.forEach((g,i)=>{ const q=G[i-1]; g.pm=q? q.m : []; g.pe=q? q.t+q.d : -1e9; g.pt=q? q.t : -1e9;
+    g.lo=g.t-Math.min(.3, q? (g.t-q.t)/2 : .3); g.hi=g.t+Math.min(.4, Math.max(.08, g.d*.6)); });
+  return G; }
+const REH_SEMI=1;                                                          /* lectura «na nota»: ±1 semitón (oitava indiferente) */
+const rehDv=(a,b)=>Math.abs(((a-b)%12+18)%12-6);
+/* na nota M e máis preto dela ca da nota anterior Pm (paso de semitón: seguir no mi non é entrar no fa) */
+function rehNear(midi, M, Pm){ if(midi==null) return false; const d=Math.min(...M.map(m=>rehDv(midi,m))); if(d>REH_SEMI) return false;
+  const Q=(Pm||[]).filter(q=>!M.some(m=>rehDv(q,m)<.5)); return !Q.length || d<Math.min(...Q.map(q=>rehDv(midi,q))); }
+/* grupos cuxa xanela de ataque xa pasou (hi ≤ t) e non están en done → Map(nota → {ms: desvío (− adiantada, + atrasada), c: clase ''|'rh-early'|'rh-late'}) */
+function rehLiveTiming(G, fr, t, done){ const out=new Map();
+  G.forEach(g=>{ if(done.has(g.n) || g.hi>t) return; done.add(g.n);
+    let i=0, j=fr.length; while(i<j){ const h=(i+j)>>1; if(fr[h].t<g.lo) i=h+1; else j=h; }     /* primeira lectura ≥ lo */
+    const W=[]; for(let k=i;k<fr.length && fr[k].t<=g.hi;k++) W.push(fr[k]); if(W.length<3) return;
+    const before=i>0? fr[i-1] : null;
+    const same=g.pm.length && g.pm.some(m=>g.m.some(x=>rehDv(m,x)<.5)) && g.pe>g.t-.15;         /* nota repetida ligada á anterior: ataque = volver a ela tras un corte */
+    const nr=f=>rehNear(f.midi, g.m, g.pm);
+    for(let k=0;k+1<W.length;k++){ if(!nr(W[k]) || !nr(W[k+1])) continue;
+      const prevIn = k>0? nr(W[k-1]) : (before? nr(before) : false);
+      if(prevIn && (same || k>0)) continue;
+      const ms=Math.round((W[k].t-g.t)*1000); out.set(g.n, {ms, c:rehTimCls(ms, g.d)}); return; } });
+  return out; }
+function rehTiming(evs, fr){ return rehLiveTiming(rehGroups(evs), fr, Infinity, new Set()); }
+/* clase segundo o desvío (ms) e a duración: tolerancia máis estreita nas notas curtas */
+function rehTimCls(ms, d){ const D=d||1, early=-Math.min(100, Math.max(50, D*300)), late=Math.min(140, Math.max(60, D*400));
+  return ms<early? 'rh-early' : ms>late? 'rh-late' : ''; }
+function rehMix(ev, t0){
+  const own=ev.filter(e=>e.p===REH.p);
+  if(REH.sing){ REH.sing.ev=own; REH.sing.t0=t0; }
+  return ev.map(e=>({...e, gain: e.gain*(e.p===REH.p ? (REH.mine==='mute'? 0 : 1.3) : .4)})).filter(e=>e.gain>0);
+}
+/* elemento SVG dunha nota da parte propia (se o sistema xa está debuxado) */
+function rehEl(n){ if(!LZ||!REH) return null; const S=LZ.state.seq, pre=REH.p+':';
+  for(const k in S){ if(!k.startsWith(pre)) continue; const e=S[k].find(z=>z.n===n); if(e && e.sn && e.sn.getSVGElement) return e.sn.getSVGElement(); }
+  return null; }
+function rehMark(n, on){ const el=rehEl(n); if(el) el.classList.toggle('rh-now', on); }
+function rehPaint(n){ const el=rehEl(n); if(!el) return; el.classList.remove('rh-ok','rh-meh','rh-bad','rh-early','rh-late'); const c=REH.res.get(n); if(c!=null) el.classList.add(rehCls(c)); const x=REH.tim.get(n); if(x && x.c) el.classList.add(x.c); }
+/* seguir a reprodución nota a nota na parte propia */
+function rehFollow(ev0, base){ rehNoteTimes(ev0.filter(e=>e.p===REH.p)).forEach(x=>{
+  timers.push(setTimeout(()=>rehMark(x.n,true), base+x.t*1000));
+  timers.push(setTimeout(()=>rehMark(x.n,false), base+x.e*1000)); }); }
+function openRehearse(){
+  if(!P) return; if(REH){ closeRehearse(); return; }
+  const vp=P.parts.findIndex(x=>/^(sop|alt|ten|bar|bajo|voz)$/.test(x.inst||''));
+  REH={p: sel? sel.p : vp>=0? vp : curPart(), mine:'up', res:new Map(), tim:new Map(), sing:null};
+  const p=document.createElement('div'); p.id='rhPanel';
+  p.innerHTML=`<div class="mp-h"><b>Ensayo de coro</b><button class="iconbtn" data-r="close" aria-label="Cerrar">✕</button></div>
+    <label class="mp-sens">Mi voz <select id="rhPart">${P.parts.map((x,i)=>`<option value="${i}"${i===REH.p?' selected':''}>${escH(x.name||tr('Pentagrama')+' '+(i+1))}</option>`).join('')}</select></label>
+    <div class="pair mp-modes"><button class="btn" data-r="up" title="Mi voz más fuerte y el resto suave">Destacada</button><button class="btn" data-r="mute" title="Mi voz no suena: la canto yo">Callada</button></div>
+    <div class="pair mp-modes"><button class="btn" data-r="play">▶ Escuchar</button><button class="btn primary" id="rhSing" data-r="sing">🎤 Cantar y evaluar</button></div>
+    <div id="rhNow"></div><div class="rh-res" id="rhRes"></div>
+    <p class="hint">Mejor con auriculares: el micrófono solo debe oír tu voz. Empieza en el compás seleccionado.</p>`;
+  document.body.appendChild(p);
+  p.addEventListener('click', e=>{ const b=e.target.closest('[data-r]'); if(!b) return; const k=b.dataset.r;
+    if(k==='close') return closeRehearse();
+    if(k==='up'||k==='mute'){ REH.mine=k; rehUI(); return; }
+    if(k==='play'){ if(REH.sing) rehStopSing(); togglePlay(); return; }
+    if(k==='sing') return REH.sing? stop() : rehSing();
+    if(k==='clear'){ REH.res=new Map(); REH.tim=new Map(); rehUI(); render(); } });
+  $('rhPart').onchange=e=>{ REH.p=+e.target.value; REH.res=new Map(); REH.tim=new Map(); rehUI(); render(); };
+  rehUI(); render(); refreshTools();
+}
+function closeRehearse(){ if(!REH) return; if(REH.sing){ rehStopSing(); stop(); } REH=null; const p=$('rhPanel'); if(p) p.remove(); render(); refreshTools(); status(); }
+function rehUI(){ const p=$('rhPanel'); if(!p||!REH) return;
+  p.querySelectorAll('[data-r=up],[data-r=mute]').forEach(b=>b.classList.toggle('primary', b.dataset.r===REH.mine));
+  const s=$('rhSing'); s.textContent = REH.sing? tr('■ Parar') : tr('🎤 Cantar y evaluar'); s.classList.toggle('rec', !!REH.sing);
+  const r=$('rhRes'); if(!REH.res.size){ r.innerHTML=''; return; }
+  let ok=0, meh=0, bad=0; REH.res.forEach(c=>{ const k=rehCls(c); if(k==='rh-ok') ok++; else if(k==='rh-meh') meh++; else bad++; });
+  const tot=ok+meh+bad;
+  let on=0, ea=0, la=0; REH.tim.forEach(x=>{ if(x.c==='rh-early') ea++; else if(x.c==='rh-late') la++; else on++; });
+  const tim = REH.tim.size? `<span class="rh-tim"><span>⏱ <b>${on}</b> ${tr('a tiempo')}</span><span>◀ <b>${ea}</b> ${tr('adelantadas')}</span><span>▶ <b>${la}</b> ${tr('atrasadas')}</span>${ea+la?`<small>${escH(tr('Sombra violeta a la izquierda: entraste antes; a la derecha: tarde'))}</small>`:''}</span>` : '';
+  r.innerHTML=`<span style="color:#2e9e68">● <b>${ok}</b> ${tr('afinadas')}</span><span style="color:#C98A10">● <b>${meh}</b> ${tr('casi')}</span><span style="color:#D9534F">● <b>${bad}</b> ${tr('desafinadas')}</span>${tot?`<span><b>${Math.round(ok/tot*100)} %</b></span>`:''}${tim}${REH.sing?'':`<button class="btn" data-r="clear">${tr('Borrar colores')}</button>`}`;
+}
+async function rehSing(){
+  if(!REH) return; if(playing) stop(); if(mic) stopMic();
+  const cx=ac(); let stream;
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}); }
+  catch(e){ toast('No hay acceso al micrófono'); return; }
+  const src=cx.createMediaStreamSource(stream), hp=cx.createBiquadFilter(), an=cx.createAnalyser();
+  hp.type='highpass'; hp.frequency.value=50; an.fftSize=2048; src.connect(hp); hp.connect(an);
+  const S={stream, an, buf:new Float32Array(2048), fr:[], noise:[], lat:(cx.outputLatency||0)+(cx.baseLatency||0)+.02, ev:[], t0:0};
+  REH.sing=S; rehUI(); $('rhNow').textContent=tr('Calibrando el ruido de la sala…');
+  /* ruído da sala: 0,4 s antes de empezar */
+  await new Promise(r=>{ let k=0; const t=setInterval(()=>{ an.getFloatTimeDomainData(S.buf); S.noise.push(yinPitch(S.buf,cx.sampleRate).rms); if(++k>=10){ clearInterval(t); r(); } },40); });
+  if(REH && REH.sing===S){ S.thr=Math.max(.006, Math.min(.02, median(S.noise)*3));   /* tope: se xa se canta ao calibrar */ S.timer=setInterval(rehTick,30); REH.res=new Map(); REH.tim=new Map(); render(); await play(); }
+  else { stream.getTracks().forEach(t=>t.stop()); }
+}
+function rehTick(){
+  const S=REH&&REH.sing; if(!S||!S.t0) return;
+  S.an.getFloatTimeDomainData(S.buf); const y=yinPitch(S.buf, AC.sampleRate);
+  const t=AC.currentTime-S.buf.length/2/AC.sampleRate-S.t0-S.lat, v=y.f && y.clar>.85 && y.rms>S.thr;
+  const midi= v? 69+12*Math.log2(y.f/440) : null; S.fr.push({t, midi});
+  if(!S.nt){ S.nt=rehNoteTimes(S.ev); S.done=new Set(); }
+  const R=rehLiveStep(S.ev, S.nt, S.fr, t, S.done);                     /* 1.17: cor de cada nota ao rematala */
+  if(!S.G){ S.G=rehGroups(S.ev); S.doneT=new Set(); }
+  const T=rehLiveTiming(S.G, S.fr, t, S.doneT);                            /* 1.18: entradas adiantadas/atrasadas */
+  T.forEach((x,n)=>REH.tim.set(n,x));
+  if(R.size || T.size){ R.forEach((c,n)=>REH.res.set(n,c)); new Set([...R.keys(), ...T.keys()]).forEach(rehPaint); rehUI(); }
+  const now=$('rhNow'); if(!now) return;
+  if(t<0){ now.textContent=tr('Compás de entrada…'); now.className=''; return; }
+  const e=S.ev.find(e=>t>=e.t && t<e.t+e.d);
+  if(midi==null){ now.innerHTML=e? `<small>${escH(tr('Canta'))} ${escH(midiName(e.midi))}</small>` : ''; now.className=''; return; }
+  if(!e){ now.innerHTML=`${escH(midiName(Math.round(midi)))}`; now.className=''; return; }
+  const c=Math.round((((midi-e.midi)%12+18)%12-6)*100);
+  now.innerHTML=`${escH(midiName(Math.round(midi)))} <small>${c>0?'+':''}${c} cents</small>`; now.className=rehCls(c).slice(3);
+}
+function midiName(k){ const sp=spell(k, keyAt(sel?sel.m:0)); return pname({step:sp.step,oct:''},sp.alt).replace(/undefined|null/,'')+sp.oct; }
+function rehStopSing(){ const S=REH&&REH.sing; if(!S) return null; clearInterval(S.timer); S.stream.getTracks().forEach(t=>t.stop()); REH.sing=null; return S; }
+function rehFinish(){
+  const S=rehStopSing(); if(!S) return;
+  REH.res=rehEval(S.ev, S.fr); REH.tim=rehTiming(S.ev, S.fr); const now=$('rhNow'); if(now){ now.textContent=''; now.className=''; }
+  rehUI(); render();
+  if(!REH.res.size) toast('No se ha oído ninguna nota');
 }
 /* ---------- octavas, versiones, ir a compás, maquetación, nombres y colores ---------- */
 function toggleOtt(kind){
@@ -2653,8 +3038,9 @@ function initCloud(){
   SB.auth.getSession().then(({data})=>{ ME = data.session? data.session.user : null; cloudBadge(); if(cagVolta) cagLib().then(C=>C.volta('particol', async r=>{ let e=1; if(r&&r.access_token) e=(await SB.auth.setSession({access_token:r.access_token, refresh_token:r.refresh_token})).error; if(e) toast('No hemos podido entrar con Cagando. Prueba otra vez'); else toast('Has entrado como '+r.usuario); })).catch(()=>toast('Sin conexión con Cagando. Prueba más tarde')); else afterLogin(); });
 }
 async function afterLogin(){
-  const q=new URLSearchParams(location.search), join=q.get('join'), sid=q.get('s');
-  if(!ME){ if(join||sid) setTimeout(()=>{ const w=$('newModal'); if(w) w.hidden=true; openCloudDlg(true); },600); return; }
+  const q=new URLSearchParams(location.search), join=q.get('join'), sid=q.get('s'), task=q.get('task');
+  if(!ME){ if(join||sid||task) setTimeout(()=>{ const w=$('newModal'); if(w) w.hidden=true; openCloudDlg(true); },600); return; }
+  if(task) return joinTask(task);
   if(join){ const {data,error}=await SB.rpc('pc_join',{tok:join}); if(error){ toast('Enlace: '+error.message); return; } return openCloud(data); }
   if(sid && CLOUD.id!==sid) return openCloud(sid);
 }
@@ -2676,21 +3062,23 @@ async function openCloud(id){
   if(pd && pd.id===id && pd.data && pd.base && role!=='viewer'){ const theirs=deep(CLOUD.syn), rev=CLOUD.rev; CLOUD.applying=true;
     try{ P=normalize(pd.data); CLOUD.syn=pd.base; CLOUD.dirty=true; adopt(theirs, rev); } finally{ CLOUD.applying=false; }
     if(CLOUD.dirty){ CLOUD.dn=(CLOUD.dn||0)+1; toast('Recuperados los cambios que no se habían subido'); persist().then(ok=>{ if(ok) cast({reload:true}); }); } render(); }
-  CLOUD.base=hashes(); joinChannel(); setUrl(id); cloudBadge(CLOUD.dirty?'dirty':'ok'); closeDlg();
+  CLOUD.base=hashes(); joinChannel(); setUrl(id); cloudBadge(CLOUD.dirty?'dirty':'ok'); closeDlg(); loadComments(); await loadTask();
 }
 async function uploadCurrent(){
   if(!P) return; const body=JSON.stringify(P); if(body.length>MAX_BYTES){ toast('La partitura es demasiado grande para la nube'); return; }
-  const {data,error}=await SB.from('pc_scores').insert({title:P.title||'Sin título', data:P}).select('id').single();
-  if(error){ toast('No se pudo subir: '+error.message); return; } toast('Partitura en la nube'); openCloud(data.id);
+  /* 1.20: o id xérase aquí e insértase sen «returning»: a política de lectura (pc_role) non ve a fila nova no mesmo comando e o insert…select fallaba por RLS */
+  const id=(crypto.randomUUID? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+  const {error}=await SB.from('pc_scores').insert({id, title:P.title||'Sin título', data:P});
+  if(error){ toast('No se pudo subir: '+error.message); return; } toast('Partitura en la nube'); openCloud(id);
 }
 function leaveCloud(){ if(!CLOUD.id) return; if(CLOUD.base && !cloudReadOnly()){ clearTimeout(CLOUD.t1); pushChanges(); if(CLOUD.dirty) persist(); }   /* lo último que se escribió también sube */
-  leaveChannel(); CLOUD.id=null; CLOUD.role=null; CLOUD.base=null; CLOUD.syn=null; CLOUD.rev=null; CLOUD.dirty=false; clearTimeout(CLOUD.t1); clearTimeout(CLOUD.t2); setUrl(null); cloudBadge(); drawPeers(); }
+  leaveChannel(); CLOUD.id=null; CLOUD.role=null; CLOUD.base=null; CLOUD.syn=null; CLOUD.rev=null; CLOUD.dirty=false; clearTimeout(CLOUD.t1); clearTimeout(CLOUD.t2); setUrl(null); cloudBadge(); drawPeers(); CM.list=[]; cmUI(); TASK.sub=null; TASK.teach=null; taskUI(); refreshTools(); }
 function leaveChannel(){ if(CLOUD.chan && SB){ try{ SB.removeChannel(CLOUD.chan); }catch(e){} } CLOUD.chan=null; CLOUD.peers={}; }
-const cloudReadOnly = () => !!(CLOUD.id && CLOUD.role==='viewer');
+const cloudReadOnly = () => !!(CLOUD.id && (CLOUD.role==='viewer' || (typeof taskLocked==='function' && taskLocked())));
 
 function hashes(){
   const h={meta:JSON.stringify([P.title,P.subtitle,P.composer,P.lyricist,P.arranger,P.tempo,P.tempoBeat,P.timeSig,P.keySig,P.style,P.layout]),
-    struct:JSON.stringify([nM(), P.parts.map(p=>[p.name,p.short,p.inst,p.clef,p.prog,p.oct,p.brace,p.link,p.staff,p.clefs,p.mrep,p.vol,p.mute,p.solo])]), m:[]};
+    struct:JSON.stringify([nM(), P.parts.map(p=>Object.keys(p).filter(k=>!VK.includes(k)&&k!=='_ts').sort().map(k=>[k,p[k]]))]), m:[]};
   for(let m=0;m<nM();m++) h.m.push(JSON.stringify([P.meas[m]||{}, P.parts.map(p=>VK.map(k=>p[k]?p[k][m]:null))]));
   return h;
 }
@@ -2824,6 +3212,8 @@ function onRemote(p){
 function joinChannel(){
   const ch=SB.channel('pc:'+CLOUD.id, {config:{broadcast:{self:false}, presence:{key:CLOUD.me}}});
   ch.on('broadcast', {event:'ed'}, ({payload})=>onRemote(payload));
+  ch.on('broadcast', {event:'cm'}, ()=>loadComments());
+  ch.on('broadcast', {event:'tk'}, ({payload})=>{ if(payload && payload.sent && TASK.teach) toast('Nueva entrega: '+payload.sent); loadTask(); });
   ch.on('presence', {event:'sync'}, ()=>{ CLOUD.peers=ch.presenceState(); drawPeers(); cloudBadge(); });
   ch.subscribe(st=>{ if(st==='SUBSCRIBED'){ trackMe(); resync(); } });
   CLOUD.chan=ch;
@@ -2833,7 +3223,7 @@ function trackMe(){ if(!CLOUD.chan) return; const s = sel? {p:sel.p,m:sel.m} : r
 function peerList(){ return Object.entries(CLOUD.peers||{}).filter(([k])=>k!==CLOUD.me).map(([k,a])=>a[a.length-1]).filter(Boolean).map(u=>({...u, name:String(u.name||'?').slice(0,24), color:/^#[0-9a-f]{3,8}$/i.test(u.color||'')?u.color:'#888888'})); }
 function drawPeers(){
   pageEls.forEach(pe=>{ if(pe.rg) pe.rg.querySelectorAll('.peer').forEach(e=>e.remove()); });
-  if(!CLOUD.id) return;
+  if(typeof drawComments==='function') drawComments(); if(!CLOUD.id) return;
   peerList().forEach(u=>{ if(!u.sel) return; const m0=u.sel.m, m1=u.sel.m1??u.sel.m;
     boxes.filter(b=>b.p===u.sel.p && b.m1>=m0 && b.m<=m1).forEach((b,i)=>{ const pe=pageEls[b.page]; if(!pe||!pe.rg) return;
       pe.rg.insertAdjacentHTML('beforeend',`<g class="peer"><rect x="${b.x}" y="${b.top-14}" width="${b.w}" height="${b.bottom-b.top+28}" rx="4" fill="${u.color}" fill-opacity=".07" stroke="${u.color}" stroke-width="2"/>${i===0?`<rect x="${b.x}" y="${b.top-30}" width="${Math.max(40,(u.name||'').length*7+12)}" height="16" rx="3" fill="${u.color}"/><text x="${b.x+6}" y="${b.top-18}" fill="#fff" style="font:600 11px var(--sans)">${escH(u.name)}</text>`:''}</g>`); }); });
@@ -2860,8 +3250,8 @@ async function openCloudDlg(shared){
         msg.textContent = error? (/rate|limit|429/i.test(error.message+error.status)? tr('Se han enviado demasiados correos en poco tiempo. Prueba dentro de una hora o entra con el carné de Cagando.') : 'Error: '+error.message) : tr('Mira tu correo (también en no deseado) y abre el enlace en este mismo navegador.'); }); };
     bx.querySelector('#cSend').onclick=send; bx.querySelector('#cMail').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); send(); } }); return; }
   const {data:list, error}=await SB.from('pc_scores').select('id,title,updated_at,owner').order('updated_at',{ascending:false}).limit(300);
-  const cur = CLOUD.id ? `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">${cloudReadOnly()?'Solo lectura':CLOUD.role==='owner'?'Es tuya':'Puedes editarla'}</span>${peerList().length?`<div class="peers"><span class="hint">Ahora mismo aquí:</span>${peerList().map(u=>`<button class="peerchip" style="--pc:${/^#[0-9a-f]{3,8}$/i.test(u.color||'')?u.color:'#888'}" data-peer="${u.sel?+u.sel.m||0:0}" title="Ir a donde está"><i></i>${escH(u.name)}${u.sel?` · c. ${(+u.sel.m||0)+1}`:''}</button>`).join('')}</div>`:''}
-      <div class="pair">${CLOUD.role==='owner'?'<button class="btn primary" data-c="share">Compartir…</button>':''}${cloudReadOnly()?'':'<button class="btn" data-c="ver">Guardar versión en la nube</button>'}<button class="btn" data-c="vers">Versiones…</button><button class="btn" data-c="leave">Trabajar sin nube</button></div></div>`
+  const cur = CLOUD.id ? `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">${taskLocked()?'Entregada':cloudReadOnly()?'Solo lectura':CLOUD.role==='owner'?'Es tuya':'Puedes editarla'}</span>${peerList().length?`<div class="peers"><span class="hint">Ahora mismo aquí:</span>${peerList().map(u=>`<button class="peerchip" style="--pc:${/^#[0-9a-f]{3,8}$/i.test(u.color||'')?u.color:'#888'}" data-peer="${u.sel?+u.sel.m||0:0}" title="Ir a donde está"><i></i>${escH(u.name)}${u.sel?` · c. ${(+u.sel.m||0)+1}`:''}</button>`).join('')}</div>`:''}
+      <div class="pair">${CLOUD.role==='owner'?'<button class="btn primary" data-c="share">Compartir…</button>':''}${cloudReadOnly()?'':'<button class="btn" data-c="ver">Guardar versión en la nube</button>'}<button class="btn" data-c="vers">Versiones…</button><button class="btn" data-c="cmts">Comentarios…</button>${CLOUD.role==='owner'&&!TASK.sub||TASK.sub&&!(ME&&TASK.sub.student===ME.id)?'<button class="btn" data-c="task">Tarea para la clase…</button>':''}<button class="btn" data-c="leave">Trabajar sin nube</button></div></div>`
     : `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">Ahora mismo solo está en este equipo.</span><div class="pair"><button class="btn primary" data-c="up">Subir a la nube</button></div></div>`;
   const rows=(list||[]).map(s=>`<div class="verrow" data-id="${s.id}"><div class="vinfo"><b>${escH(s.title)}</b><span class="hint">${tr(s.owner===ME.id?'tuya':'compartida contigo')} · ${new Date(s.updated_at).toLocaleString()}</span></div>
       <button class="btn" data-c="open">Abrir</button>${s.owner===ME.id?'<button class="iconbtn" data-c="del" title="Borrar de la nube"><svg class="ic"><use href="#i-trash"/></svg></button>':''}</div>`).join('');
@@ -2874,7 +3264,7 @@ async function openCloudDlg(shared){
     if(c==='open') openCloud(id);
     if(c==='up'){ closeDlg(); uploadCurrent(); }
     if(c==='del'){ if(!confirm('¿Borrar esta partitura de la nube para todas las personas?')) return; const {error}=await SB.from('pc_scores').delete().eq('id',id); if(error) toast(error.message); else { if(CLOUD.id===id) leaveCloud(); openCloudDlg(); } }
-    if(c==='share') shareDlg(); if(c==='ver') cloudVersion(); if(c==='vers') cloudVersions();
+    if(c==='cmts'){ closeDlg(); if(!$('cmPanel')) openComments(); } if(c==='share') shareDlg(); if(c==='task') taskDlg(); if(c==='ver') cloudVersion(); if(c==='vers') cloudVersions();
     if(c==='leave'){ leaveCloud(); closeDlg(); toast('Sigues con la partitura en este equipo, sin nube'); }
     if(c==='out'){ if(CLOUD.dirty) await persist(); leaveCloud(); await SB.auth.signOut(); ME=null; closeDlg(); cloudBadge(); toast('Sesión cerrada'); } });
 }
@@ -2900,6 +3290,293 @@ async function cloudVersions(){
     const {data:v,error}=await SB.from('pc_versions').select('data').eq('id',b.closest('[data-id]').dataset.id).single(); if(error){ toast(error.message); return; }
     snapshot(); P=normalize(v.data); sel=null; range=null; render(); refreshViewSel(); closeDlg(); toast('Versión restaurada'); });
 }
+/* ---------- 1.19: comentarios anclados a compases (táboa pc_comments; só na nube) ----------
+   Cada comentario garda o índice do compás (m) e, se se pode, un id estable do compás (P.meas[m].cid)
+   para seguir ao compás aínda que se inserten ou borren outros. Quen só le a partitura tamén pode comentar. */
+const CM={list:[], err:null, done:false, busy:false};
+function cmMeas(c){ if(c.mid){ const i=P.meas.findIndex(x=>x&&x.cid===c.mid); if(i>=0) return i; } return Math.max(0, Math.min(nM()-1, c.m)); }
+function cmOpen(){ return CM.list.filter(c=>!c.resolved); }
+function cmCanEdit(c){ return !!ME && (c.author===ME.id || CLOUD.role==='owner' || CLOUD.role==='editor'); }
+function cmCanDel(c){ return !!ME && (c.author===ME.id || CLOUD.role==='owner'); }
+async function loadComments(){
+  if(!CLOUD.id || !SB){ CM.list=[]; CM.err=null; drawComments(); cmUI(); return; }
+  const {data,error}=await SB.from('pc_comments').select('id,m,mid,p,body,author,author_name,resolved,created_at').eq('score_id',CLOUD.id).order('created_at');
+  CM.err = error? error.message : null; CM.list = error? [] : (data||[]); drawComments(); cmUI(); refreshTools();
+}
+function cmNotify(){ if(CLOUD.chan) CLOUD.chan.send({type:'broadcast', event:'cm', payload:{from:CLOUD.me}}); }
+function cmTarget(){ return sel? {m:sel.m, p:sel.p} : range? {m:range.m0, p:range.p0} : null; }
+async function addComment(body){
+  const t=cmTarget(); body=(body||'').trim().slice(0,1000); if(!t||!body||!CLOUD.id||CM.busy) return false;
+  let mid=P.meas[t.m]&&P.meas[t.m].cid;
+  if(!mid && !cloudReadOnly()){ mid=Math.random().toString(36).slice(2,10); P.meas[t.m]=P.meas[t.m]||{}; P.meas[t.m].cid=mid; cloudChanged(); }
+  CM.busy=true;
+  const {error}=await SB.from('pc_comments').insert({score_id:CLOUD.id, m:t.m, mid:mid||null, p:t.p, body, author_name:cagNome(ME&&ME.email||'?').split('@')[0].slice(0,80)});
+  CM.busy=false; if(error){ toast(error.message); return false; }
+  await loadComments(); cmNotify(); return true;
+}
+async function cmSet(id, patch){ const {error}=await SB.from('pc_comments').update(patch).eq('id',id); if(error){ toast(error.message); return; } await loadComments(); cmNotify(); }
+async function cmDel(id){ if(!confirm('¿Borrar este comentario?')) return; const {error}=await SB.from('pc_comments').delete().eq('id',id); if(error){ toast(error.message); return; } await loadComments(); cmNotify(); }
+function cmGo(c){ const m=cmMeas(c), p=(c.p!=null && c.p<P.parts.length)? c.p : curPart();
+  ensureMeasure(m); if(P.parts[p].measures[m] && P.parts[p].measures[m].length){ sel={p,v:0,m,n:0}; range=null; } else { sel=null; range={p0:p,p1:p,m0:m,m1:m,_ap:p,_am:m}; }
+  render(); scrollToMeasure(m); }
+/* marcas 💬 sobre os compases con comentarios abertos (no editor, capa .rg) */
+function drawComments(){
+  pageEls.forEach(pe=>{ if(pe.rg) pe.rg.querySelectorAll('.cm-mark').forEach(e=>e.remove()); });
+  if(!CLOUD.id || !P) return; const by=new Map();
+  cmOpen().forEach(c=>{ const m=cmMeas(c); if(!by.has(m)) by.set(m,[]); by.get(m).push(c); });
+  by.forEach((cs,m)=>{ const bs=boxes.filter(b=>m>=b.m && m<=b.m1); if(!bs.length) return;
+    const b=bs.find(x=>x.p===cs[0].p) || bs.reduce((a,x)=>x.top<a.top?x:a); const pe=pageEls[b.page]; if(!pe||!pe.rg) return;
+    const n=cs.length, x=b.x+b.w-24, y=b.top-36;
+    pe.rg.insertAdjacentHTML('beforeend',`<g class="cm-mark" data-cm="${m}" role="button" aria-label="${escH(tr('Comentarios'))}: ${n}"><title>${escH(cs.map(c=>(c.author_name||'')+': '+c.body).join('\n').slice(0,400))}</title><rect x="${x-8}" y="${y-8}" width="38" height="34" fill="transparent"/><rect x="${x}" y="${y}" width="22" height="15" rx="4" fill="#E0A100"/><path d="M${x+5} ${y+15} l0 5 l6 -5z" fill="#E0A100"/><text x="${x+11}" y="${y+11}" text-anchor="middle" fill="#fff" style="font:700 10px var(--sans)">${n>9?'9+':n}</text></g>`); });
+}
+document.addEventListener('click', e=>{ const g=e.target.closest && e.target.closest('.cm-mark'); if(!g) return; e.stopPropagation(); e.preventDefault();
+  const m=+g.dataset.cm, c=cmOpen().find(x=>cmMeas(x)===m); if(c) cmGo(c); if(!$('cmPanel')) openComments(); else cmUI(); }, true);
+function openComments(){
+  if(!P) return; const old=$('cmPanel'); if(old){ old.remove(); refreshTools(); return; }
+  const p=document.createElement('div'); p.id='cmPanel';
+  p.innerHTML=`<div class="mp-h"><b>Comentarios</b><button class="iconbtn" data-k="close" aria-label="Cerrar">✕</button></div><div id="cmBody"></div>`;
+  document.body.appendChild(p);
+  p.addEventListener('click', e=>{ const b=e.target.closest('[data-k]'); if(!b) return; const k=b.dataset.k, id=+(b.closest('[data-id]')||{dataset:{}}).dataset.id, c=CM.list.find(x=>x.id===id);
+    if(k==='close'){ p.remove(); refreshTools(); return; }
+    if(k==='go' && c) return cmGo(c);
+    if(k==='res' && c) return cmSet(id,{resolved:!c.resolved});
+    if(k==='del' && c) return cmDel(id);
+    if(k==='done'){ CM.done=!CM.done; cmUI(); return; }
+    if(k==='cloud') return openCloudDlg();
+    if(k==='send'){ const ta=$('cmText'); addComment(ta.value).then(ok=>{ if(ok){ const t=$('cmText'); if(t) t.value=''; toast('Comentario enviado'); } }); } });
+  p.addEventListener('keydown', e=>{ e.stopPropagation(); if(e.key==='Enter' && (e.ctrlKey||e.metaKey) && e.target.id==='cmText'){ e.preventDefault(); p.querySelector('[data-k=send]').click(); } if(e.key==='Escape'){ p.remove(); refreshTools(); } });
+  cmUI(); refreshTools(); if(CLOUD.id) loadComments();
+}
+function cmUI(){ const box=$('cmBody'); if(!box || !P) return;
+  if(!CLOUD.id){ box.innerHTML=`<p class="hint">Los comentarios se guardan en la nube: sube la partitura (o ábrela desde la nube) para comentar compases con el coro o la clase.</p><button class="btn primary" data-k="cloud">Nube…</button>`; return; }
+  if(CM.err){ box.innerHTML=`<p class="hint">No se pudieron leer los comentarios: ${escH(CM.err)}</p>`; return; }
+  const t=cmTarget(), keep=$('cmText')? $('cmText').value : '';
+  const L=CM.list.filter(c=>CM.done||!c.resolved).map(c=>({c, m:cmMeas(c)})).sort((a,b)=>a.m-b.m||a.c.id-b.c.id), nd=CM.list.filter(c=>c.resolved).length;
+  const pick=P.meas[0]&&P.meas[0].len&&P.meas[0].len<fullCap(0), num=m=>m+1-(pick?1:0);
+  const cur=t? t.m : -1;
+  box.innerHTML=`<div class="cm-list">${L.length? L.map(({c,m})=>`<div class="cm-row${c.resolved?' done':''}${m===cur?' cur':''}" data-id="${c.id}">
+      <button class="cm-go" data-k="go" title="Ir al compás"><b>c. ${num(m)}</b>${c.p!=null&&P.parts[c.p]?` · <span class="cm-part">${escH(P.parts[c.p].name||'')}</span>`:''}</button>
+      <div class="cm-meta"><span class="cm-who">${escH(c.author_name||'?')}</span> · ${new Date(c.created_at).toLocaleDateString()}</div>
+      <div class="cm-body">${escH(c.body)}</div>
+      <div class="cm-act">${cmCanEdit(c)?`<button class="iconbtn" data-k="res" title="${c.resolved?'Reabrir':'Marcar como resuelto'}">${c.resolved?'↺':'✓'}</button>`:''}${cmCanDel(c)?`<button class="iconbtn" data-k="del" title="Borrar comentario"><svg class="ic"><use href="#i-trash"/></svg></button>`:''}</div></div>`).join('')
+      : `<p class="hint">Aún no hay comentarios.</p>`}</div>
+    ${nd?`<button class="btn cm-done" data-k="done">${CM.done?'Ocultar resueltos':'Ver resueltos'} (${nd})</button>`:''}
+    <div class="cm-new">${t?`<label class="hint" for="cmText"><span>Comentario en el compás</span> <b>${num(t.m)}</b></label><textarea id="cmText" rows="2" maxlength="1000" placeholder="Escribe un comentario…"></textarea><button class="btn primary" data-k="send">Enviar</button>`
+      : `<p class="hint">Toca un compás de la partitura para comentarlo.</p>`}</div>`;
+  const ta=$('cmText'); if(ta && keep) ta.value=keep;
+}
+/* ---------- 1.20: modo aula (táboas pc_tasks e pc_subs; só na nube) ----------
+   A profesora converte unha partitura súa en tarefa (ligazón ?task=token). Cada alumno que a abre
+   recibe a súa copia (dono el, profesora como editora) e unha fila co estado: doing → sent → back.
+   Ao entregar, a copia queda só para ler ata que a retire ou lla devolvan. Corrección: comentarios
+   nos compases (1.19) + comentario xeral e nota na fila. */
+var TASK={sub:null, teach:null, cmp:null};
+function taskLocked(){ return !!(TASK && TASK.sub && ME && TASK.sub.student===ME.id && TASK.sub.status==='sent'); }
+const TK_ST={doing:['✏️','Haciéndola'], sent:['📥','Entregada'], back:['✅','Devuelta']};
+async function loadTask(){
+  TASK.sub=null; TASK.teach=null; if(TASK.cmp && TASK.cmp.id!==CLOUD.id) TASK.cmp=null;
+  if(CLOUD.id && SB && ME){
+    const id=CLOUD.id;
+    const qs=c=>SB.from('pc_subs').select('id,task_id,copy_id,student,student_name,status,sent_at,feedback,grade,pc_tasks(title,note,teacher,score_id'+c+')').eq('copy_id',id).maybeSingle();
+    const r=await tkQ(qs); /* sen aula-due.sql / aula-sol.sql: volve sen esas columnas */
+    if(CLOUD.id!==id) return; if(!r.error && r.data) TASK.sub=r.data;
+    if(!TASK.sub && CLOUD.role==='owner'){ const qt=c=>SB.from('pc_tasks').select('id,token,title,note,open'+c).eq('score_id',id).maybeSingle();
+      const t=await tkQ(qt); if(CLOUD.id!==id) return;
+      if(!t.error && t.data){ TASK.teach=t.data; /* 1.22: entregas sen ver desde a última vez que se abriu a lista */
+        const L=await SB.from('pc_subs').select('status,sent_at').eq('task_id',t.data.id); if(CLOUD.id!==id) return;
+        TASK.teach.fresh = L.error? 0 : tkFresh(L.data||[], tkSeen(t.data.id)); } }
+  }
+  taskUI(); cloudBadge();
+}
+/* 1.23: consulta con due e sol_id; se falta algunha columna, repítese sen ela */
+async function tkQ(q){ let r=await q(',due,sol_id'); if(r.error && /sol_id/.test(r.error.message||'')) r=await q(',due');
+  if(r.error && /due/.test(r.error.message||'')) r=await q(''); return r; }
+function taskNotify(){ if(CLOUD.chan) CLOUD.chan.send({type:'broadcast', event:'tk', payload:{from:CLOUD.me}}); }
+/* 1.22: data límite (pc_tasks.due, opcional; supabase/aula-due.sql) e avisos de entregas novas.
+   A data gárdase como o final dese día na hora local. Entregar fóra de prazo vale, só se marca. */
+function tkDueISO(v){ const a=(v||'').split('-').map(Number); if(!a[0]||!a[1]||!a[2]) return null; return new Date(a[0],a[1]-1,a[2],23,59,59).toISOString(); }
+function tkDueVal(iso){ if(!iso) return ''; const d=new Date(iso); if(isNaN(d)) return ''; return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function tkLate(due, sent, now){ if(!due) return false; const t=sent? new Date(sent) : (now||new Date()); return t.getTime() > new Date(due).getTime(); }
+function tkDueTxt(iso, long){ const d=new Date(iso); return d.getDate()+'/'+(d.getMonth()+1)+(long?'/'+d.getFullYear():''); }
+function tkSeen(id, set){ let o={}; try{ o=JSON.parse(localStorage.getItem('particol.tkseen')||'{}')||{}; }catch(e){}
+  if(set){ o[id]=new Date().toISOString(); try{ localStorage.setItem('particol.tkseen', JSON.stringify(o)); }catch(e){} } return o[id]||''; }
+function tkIsFresh(x, seen){ return x.status==='sent' && !!x.sent_at && (!seen || new Date(x.sent_at).getTime() > new Date(seen).getTime()); }
+function tkFresh(L, seen){ return L.filter(x=>tkIsFresh(x, seen)).length; }
+/* o alumno avisa tamén na canle do orixinal (alí está a profesora se o ten aberto) */
+function taskNotifyOrig(sid, name){ if(!SB || !sid || !SB.channel) return; let done=false; const ch=SB.channel('pc:'+sid, {config:{broadcast:{self:false}}});
+  const end=()=>{ if(done) return; done=true; try{ SB.removeChannel(ch); }catch(e){} };
+  ch.subscribe(st=>{ if(st==='SUBSCRIBED') Promise.resolve(ch.send({type:'broadcast', event:'tk', payload:{from:CLOUD.me, sent:name||'?'}})).finally(()=>setTimeout(end,500)); });
+  setTimeout(end, 8000); }
+function tkDueChip(due, sent, done){ if(!due) return ''; const late=!done && tkLate(due, sent);
+  return ` <span class="tk-due${late?' late':''}" title="Fecha límite"><span aria-hidden="true">⏰</span> <span class="tk-txt">${escH(tkDueTxt(due))}</span></span>`; }
+/* pílula enriba da partitura: tarefa, estado e a acción principal */
+function taskUI(){
+  let bar=$('taskBar'); const s=TASK.sub, t=TASK.teach;
+  if(!CLOUD.id || (!s && !t)){ if(bar) bar.remove(); return; }
+  if(!bar){ bar=document.createElement('div'); bar.id='taskBar'; document.body.appendChild(bar);
+    bar.addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b) return; const k=b.dataset.tk;
+      if(k==='send') taskSend(true); if(k==='unsend') taskSend(false); if(k==='info') taskInfo(); if(k==='fix') taskFixDlg(); if(k==='list') taskDlg(); if(k==='cmp') taskCmp(!TASK.cmp); if(k==='nxt') taskNextDiff(); }); }
+  const mine = s && ME && s.student===ME.id, st=s? TK_ST[s.status]||TK_ST.doing : null;
+  const name = s? (s.pc_tasks&&s.pc_tasks.title)||'' : t.title, due = s? s.pc_tasks&&s.pc_tasks.due : t.due;
+  bar.className = s? 'st-'+s.status : '';
+  bar.innerHTML = s
+    ? `<button class="tk-main" data-tk="${mine?'info':'fix'}" title="Tarea"><span aria-hidden="true">📝</span> <span class="tk-name">${escH(mine?name:s.student_name||'?')}</span> <span class="tk-st" aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.grade?` <b class="tk-name">${escH(s.grade)}</b>`:''}${mine? (s.status==='doing'? tkDueChip(due, null) : '') : (s.sent_at && tkLate(due, s.sent_at) ? ` <span class="tk-late" title="Con retraso"><span aria-hidden="true">⏰</span></span>` : '')}</button>`
+      + (mine ? (s.status==='sent' ? `<button class="btn" data-tk="unsend">Retirar entrega</button>` : `<button class="btn primary" data-tk="send">Entregar</button>`)
+              : (s.pc_tasks&&s.pc_tasks.score_id ? taskCmpBtns() : '') + `<button class="btn primary" data-tk="fix">Corregir</button>`)
+    : `<button class="tk-main" data-tk="list" title="Tarea para la clase"><span aria-hidden="true">📝</span> <span class="tk-name">${escH(name)}</span>${tkDueChip(due, null, true)}</button><button class="btn" data-tk="list"${t.fresh?` aria-label="Entregas nuevas: ${t.fresh}"`:''}><span>Entregas</span>${t.fresh?` <b class="tk-new">${t.fresh}</b>`:''}</button>`;
+}
+async function taskSend(on){
+  const s=TASK.sub; if(!s) return;
+  if(on){ if(!confirm('¿Entregar la tarea? Mientras esté entregada no podrás cambiarla.')) return; clearTimeout(CLOUD.t2); await persist(); }
+  const {error}=await SB.rpc('pc_task_send',{cid:CLOUD.id, send:on}); if(error){ toast(error.message); return; }
+  const sid=s.pc_tasks&&s.pc_tasks.score_id, nm=s.student_name;
+  await loadTask(); taskNotify(); if(on) taskNotifyOrig(sid, nm); toast(on?'Tarea entregada':'Entrega retirada: ya puedes cambiarla');
+}
+/* alumno: enunciado, estado, comentario e nota */
+function taskInfo(){ const s=TASK.sub; if(!s) return; const t=s.pc_tasks||{}, st=TK_ST[s.status]||TK_ST.doing;
+  dlg('Tarea', `<p class="vinfo"><b>${escH(t.title||'')}</b></p>${t.note?`<p class="hint tk-txt">${escH(t.note)}</p>`:''}
+    <div class="ins-sec"><b>Estado</b><span class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.sent_at && s.status!=='doing' && tkLate(t.due, s.sent_at)?' · <span class="tk-late">Con retraso</span>':''}</span></div>
+    ${t.due?`<div class="ins-sec"><b>Fecha límite</b><span class="hint"><span aria-hidden="true">⏰</span> <span class="tk-txt">${escH(tkDueTxt(t.due,true))}</span>${s.status==='doing' && tkLate(t.due)?' · <span class="tk-late">Fuera de plazo</span>':''}</span></div>`:''}
+    ${s.status==='back'||s.feedback||s.grade?`<div class="ins-sec"><b>Corrección</b>${s.grade?`<div class="frow"><label>Nota</label><b class="tk-txt">${escH(s.grade)}</b></div>`:''}${s.feedback?`<p class="tk-txt">${escH(s.feedback)}</p>`:''}<span class="hint">Mira también los comentarios en los compases (bocadillos naranjas).</span></div>`:''}
+    <p class="hint">${s.status==='sent'?'Entregada: mientras esté entregada no podrás cambiarla.':'Cuando termines, pulsa «Entregar».'}</p>`, null);
+}
+/* profesora: comentario xeral, nota e devolver */
+function taskFixDlg(){ const s=TASK.sub; if(!s) return; const st=TK_ST[s.status]||TK_ST.doing;
+  const box=dlg('Corregir', `<p class="vinfo"><b>${escH(s.student_name||'?')}</b></p><p class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${s.sent_at?' · <span class="tk-txt">'+new Date(s.sent_at).toLocaleString()+'</span>':''}${s.sent_at && tkLate(s.pc_tasks&&s.pc_tasks.due, s.sent_at)?' · <span class="tk-late">Con retraso</span>':''}</p>
+    <p class="hint">Puedes corregir sobre la partitura (es una copia del alumno) y dejar comentarios en los compases.</p>
+    <div class="frow"><label>Nota</label><input type="text" id="tkG" maxlength="20" style="width:90px" value="${escH(s.grade||'')}"></div>
+    <div class="frow"><label>Comentario</label><textarea id="tkF" rows="4" maxlength="2000" style="width:100%">${escH(s.feedback||'')}</textarea></div>
+    <div class="pair"><button class="btn" data-a="save">Guardar sin devolver</button><button class="btn" data-a="list">Entregas</button></div>
+    <div class="pair"><button class="btn" data-a="prev" title="Entrega anterior">◀ <span>Anterior</span></button><button class="btn" data-a="next" title="Entrega siguiente"><span>Siguiente</span> ▶</button></div>`,
+    b=>{ taskFix(b,'back'); return false; }, 'Devolver corregida');
+  box.addEventListener('click', e=>{ const a=e.target.closest('[data-a]'); if(!a) return; if(a.dataset.a==='save') taskFix(box,null); if(a.dataset.a==='list') taskDlg(); if(a.dataset.a==='prev') taskStep(-1); if(a.dataset.a==='next') taskStep(1); });
+}
+async function taskFix(box, status){ const s=TASK.sub; if(!s) return;
+  const patch={grade:box.querySelector('#tkG').value.trim().slice(0,20)||null, feedback:box.querySelector('#tkF').value.trim().slice(0,2000)||null, updated_at:new Date().toISOString()};
+  if(status) patch.status=status;
+  clearTimeout(CLOUD.t2); await persist();
+  const {error}=await SB.from('pc_subs').update(patch).eq('id',s.id); if(error){ toast(error.message); return; }
+  closeDlg(); await loadTask(); taskNotify(); toast(status?'Tarea devuelta al alumno':'Corrección guardada');
+}
+/* profesora: crear a tarefa desde a partitura orixinal ou ver as entregas */
+async function taskDlg(){
+  if(!CLOUD.id || !SB) return;
+  if(TASK.sub && TASK.sub.task_id){ // desde unha copia: lista da súa tarefa
+    const t=await tkQ(c=>SB.from('pc_tasks').select('id,token,title,note,open,score_id'+c).eq('id',TASK.sub.task_id).maybeSingle()); if(t.data) return taskListDlg(t.data); }
+  if(!TASK.teach){
+    if(CLOUD.role!=='owner'){ toast('Solo la dueña de la partitura puede crear una tarea'); return; }
+    dlg('Tarea para la clase', `<p class="hint">Cada alumno que abra el enlace (después de entrar) recibe su propia copia de esta partitura para hacer la tarea y entregarla. Tú ves las entregas, las corriges y se las devuelves.</p>
+      <div class="frow"><label>Título</label><input type="text" id="tkT" maxlength="200" value="${escH(P.title||'')}"></div>
+      <div class="frow"><label>Instrucciones</label><textarea id="tkN" rows="3" maxlength="1000" style="width:100%" placeholder="Completa los compases 5–8…"></textarea></div>
+      <div class="frow"><label>Fecha límite</label><input type="date" id="tkD"> <span class="hint">(opcional)</span></div>`,
+      b=>{ const title=b.querySelector('#tkT').value.trim().slice(0,200)||P.title||'Tarea', note=b.querySelector('#tkN').value.trim().slice(0,1000)||null, due=tkDueISO(b.querySelector('#tkD').value);
+        SB.from('pc_tasks').insert(Object.assign({score_id:CLOUD.id, title, note}, due?{due}:{})).select('id,token,title,note,open'+(due?',due':'')).single().then(async ({data,error})=>{
+          if(error){ toast(error.message); return; } TASK.teach=data; taskUI(); await taskCopyLink(data); taskListDlg(data); }); }, 'Crear tarea');
+    return;
+  }
+  taskListDlg(TASK.teach);
+}
+async function taskCopyLink(t){ const url=location.origin+location.pathname+'?task='+t.token;
+  try{ await navigator.clipboard.writeText(url); toast('Enlace de la tarea copiado: envíalo a la clase'); }catch(e){ prompt('Copia este enlace:', url); } }
+async function taskListDlg(t){
+  const {data,error}=await SB.from('pc_subs').select('id,copy_id,student_name,status,sent_at,grade,updated_at').eq('task_id',t.id).order('student_name');
+  const L=data||[], cnt=k=>L.filter(x=>x.status===k).length, seen=tkSeen(t.id);
+  const rows=L.map(x=>{ const st=TK_ST[x.status]||TK_ST.doing, fr=tkIsFresh(x, seen); return `<div class="verrow tk-row st-${x.status}${fr?' fresh':''}" data-id="${x.copy_id}"><div class="vinfo"><b>${fr?'<span class="tk-dot" title="Nueva">●</span>':''}${escH(x.student_name||'?')}</b><span class="hint"><span aria-hidden="true">${st[0]}</span> <span>${st[1]}</span>${x.sent_at?' · <span class="tk-txt">'+new Date(x.sent_at).toLocaleDateString()+'</span>':''}${x.sent_at && x.status!=='doing' && tkLate(t.due, x.sent_at)?' · <span class="tk-late">Con retraso</span>':''}${x.grade?' · <b class="tk-txt">'+escH(x.grade)+'</b>':''}</span></div><button class="btn" data-a="open">Abrir</button></div>`; }).join('');
+  if(!error){ tkSeen(t.id, true); if(TASK.teach && TASK.teach.id===t.id && TASK.teach.fresh){ TASK.teach.fresh=0; taskUI(); } }
+  const own = TASK.teach && TASK.teach.id===t.id;
+  const box=dlg('Tarea para la clase', `<p class="vinfo"><b>${escH(t.title)}</b></p>${t.note?`<p class="hint tk-txt">${escH(t.note)}</p>`:''}
+    <div class="pair"><button class="btn primary" data-a="link">Copiar enlace de la tarea</button>${own?'':'<button class="btn" data-a="orig">Abrir el original</button>'}</div>
+    <label class="chk" style="margin:10px 0"><input type="checkbox" id="tkO" ${t.open?'checked':''}> <span>Abierta: pueden unirse alumnos nuevos</span></label>
+    <div class="frow"><label>Fecha límite</label><input type="date" id="tkDu" value="${tkDueVal(t.due)}">${t.due && tkLate(t.due)?' <span class="tk-late">Fuera de plazo</span>':''}</div>
+    ${'sol_id' in t ? `<div class="frow"><label>Solución</label><span class="tk-sol"><select id="tkS"><option value="">El original</option></select><button class="btn" data-a="sol" title="Nueva solución: copia del original" aria-label="Nueva solución: copia del original">＋</button><button class="btn" data-a="osol" title="Abrir la solución" aria-label="Abrir la solución"${t.sol_id?'':' hidden'}><span aria-hidden="true">🎯</span></button></span></div><span class="hint">Las entregas se comparan (≠) con la solución.</span>` : ''}
+    <div class="ins-sec"><b>Entregas</b><span class="hint tk-sum"><span aria-hidden="true">✏️</span> ${cnt('doing')} · <span aria-hidden="true">📥</span> ${cnt('sent')} · <span aria-hidden="true">✅</span> ${cnt('back')}</span>
+      ${error?`<span class="hint">${escH(error.message)}</span>`:rows||'<span class="hint">Aún no ha entrado nadie con el enlace.</span>'}</div>`, null);
+  box.addEventListener('click', async e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const k=a.dataset.a;
+    if(k==='link') taskCopyLink(t);
+    if(k==='open') openCloud(a.closest('[data-id]').dataset.id);
+    if(k==='orig') openCloud(t.score_id);
+    if(k==='osol' && t.sol_id) openCloud(t.sol_id);
+    if(k==='sol') taskNewSol(t); });
+  if(box.querySelector('#tkS')) tkSolFill(box.querySelector('#tkS'), t);
+  box.querySelector('#tkDu').onchange=async e=>{ const due=tkDueISO(e.target.value); const {error}=await SB.from('pc_tasks').update({due}).eq('id',t.id);
+    if(error){ toast(error.message); e.target.value=tkDueVal(t.due); return; } t.due=due; if(own){ TASK.teach.due=due; taskUI(); } taskNotify(); toast(due?'Fecha límite guardada':'Sin fecha límite'); };
+  box.querySelector('#tkO').onchange=async e=>{ const open=e.target.checked; const {error}=await SB.from('pc_tasks').update({open}).eq('id',t.id); if(error){ toast(error.message); e.target.checked=!open; return; } t.open=open; if(own) TASK.teach.open=open; };
+}
+/* 1.23: solución para comparar (pc_tasks.sol_id, supabase/aula-sol.sql): outra partitura da profesora na nube.
+   Lista: as súas partituras menos o orixinal; «＋» crea unha copia do orixinal como solución e ábrea. */
+async function tkSolFill(sel, t){
+  const {data}=await SB.from('pc_scores').select('id,title').eq('owner',ME.id).neq('id',t.score_id).order('updated_at',{ascending:false}).limit(200);
+  const L=data||[]; if(t.sol_id && !L.some(x=>x.id===t.sol_id)) L.unshift({id:t.sol_id, title:'?'});
+  L.forEach(x=>{ const o=document.createElement('option'); o.value=x.id; o.className='tk-txt'; o.textContent=x.title||'Sin título'; sel.appendChild(o); });
+  sel.value=t.sol_id||'';
+  sel.onchange=()=>taskSetSol(t, sel.value||null, sel); }
+async function taskSetSol(t, sid, sel){
+  const {error}=await SB.from('pc_tasks').update({sol_id:sid}).eq('id',t.id);
+  if(error){ toast(error.message); if(sel) sel.value=t.sol_id||''; return false; }
+  t.sol_id=sid; if(TASK.teach && TASK.teach.id===t.id) TASK.teach.sol_id=sid;
+  if(TASK.sub && TASK.sub.task_id===t.id && TASK.sub.pc_tasks){ TASK.sub.pc_tasks.sol_id=sid; if(TASK.cmp){ TASK.cmp=null; await taskCmp(true); } }
+  const b=sel && sel.closest('.frow') && sel.closest('.frow').querySelector('[data-a="osol"]'); if(b) b.hidden=!sid;
+  toast(sid?'Solución guardada: las entregas se comparan con ella':'Las entregas se comparan con el original'); return true; }
+async function taskNewSol(t){
+  const {data:o,error:e1}=await SB.from('pc_scores').select('data,title').eq('id',t.score_id).maybeSingle();
+  if(e1 || !o){ toast(e1? e1.message : 'No se pudo leer el original'); return; }
+  const d=JSON.parse(JSON.stringify(o.data||{})), title=(tr('Solución')+' · '+(t.title||o.title||'')).slice(0,200); d.title=title;
+  const id=(crypto.randomUUID? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+  const {error}=await SB.from('pc_scores').insert({id, title, data:d}); /* sen «returning» (ver uploadCurrent) */
+  if(error){ toast(error.message); return; }
+  if(!await taskSetSol(t, id)) return;
+  closeDlg(); await openCloud(id); toast('Escribe aquí la solución: las entregas se compararán con ella'); }
+async function joinTask(tok){
+  const def=cagNome(ME&&ME.email||'').split('@')[0];
+  const nm=prompt('Tu nombre (lo verá tu profesor/a):', localStorage.getItem('particol.alumno')||def); if(nm===null) return;
+  try{ localStorage.setItem('particol.alumno', nm.trim()); }catch(e){}
+  const {data,error}=await SB.rpc('pc_task_join',{tok, nm:nm.trim().slice(0,80)}); if(error){ toast(error.message); return; }
+  await openCloud(data); if(TASK.sub && TASK.sub.status==='doing') taskInfo();
+}
+/* 1.21: comparar a entrega co orixinal da tarefa (só a profesora: o alumno non le o orixinal).
+   taskDiff (pura): notas da copia que non están no orixinal no mesmo pentagrama, voz, compás e
+   tempo de inicio (mesmas alturas, figura, puntillo, grupo e ligadura) e compases onde falta ou
+   sobra algo. Os compases comparanse polo índice. */
+function tkSig(n){ const d=n.dur+'.'+(n.dots||0)+(n.tup?'t'+n.tup:'');
+  if(n.rest) return 'r'+d; return [n].concat(n.chord||[]).map(x=>x.step+x.oct+(x.acc||'')).sort().join(',')+'|'+d+(n.tie?'~':''); }
+function taskDiff(O, C, bf){ bf=bf||beats; const notes=new Set(), ms=new Set();
+  const VKs=['measures','measures2','measures3','measures4'];
+  (C.parts||[]).forEach((cp,p)=>{ const op=(O.parts||[])[p];
+    VKs.forEach(k=>{ const ca=cp[k]||[], oa=(op&&op[k])||[];
+      for(let m=0;m<Math.max(ca.length,oa.length);m++){ const cm=ca[m]||[], om=oa[m]||[]; if(!cm.length && !om.length) continue;
+        const map=new Map(); let t=0; om.forEach(n=>{ map.set(Math.round(t*1e4), tkSig(n)); t+=bf(n); });
+        const seen=new Set(); t=0;
+        cm.forEach(n=>{ const key=Math.round(t*1e4); if(map.get(key)===tkSig(n)) seen.add(key); else { notes.add(n); ms.add(m); } t+=bf(n); });
+        if(seen.size<map.size) ms.add(m); } }); });
+  return {notes, meas:[...ms].sort((a,b)=>a-b)}; }
+var TKD=null;
+function taskCmpBtns(){ const c=TASK.cmp && TASK.cmp.id===CLOUD.id && TASK.cmp.d;
+  const sol=TASK.sub && TASK.sub.pc_tasks && TASK.sub.pc_tasks.sol_id;
+  return `<button class="btn${c?' on':''}" data-tk="cmp" title="${sol?'Comparar con la solución':'Comparar con el original'}" aria-pressed="${c?'true':'false'}"><span aria-hidden="true">≠</span>${c?` <b>${c.meas.length}</b>`:''}</button>`
+    + (c && c.meas.length ? `<button class="btn" data-tk="nxt" title="Siguiente cambio" aria-label="Siguiente cambio">▸</button>` : ''); }
+async function taskCmp(on){
+  if(!on){ TASK.cmp=null; render(); taskUI(); return; }
+  const tk=TASK.sub && TASK.sub.pc_tasks, sid=tk && (tk.sol_id || tk.score_id), isSol=!!(tk && tk.sol_id); if(!sid || !SB) return;
+  let orig = TASK.cmpOrig && TASK.cmpOrig.sid===sid ? TASK.cmpOrig.data : null;
+  if(!orig){ const {data,error}=await SB.from('pc_scores').select('data').eq('id',sid).maybeSingle();
+    if(error || !data){ toast(error? error.message : isSol?'No se pudo leer la solución':'No se pudo leer el original'); return; } orig=data.data; TASK.cmpOrig={sid, data:orig}; }
+  TASK.cmp={id:CLOUD.id, orig, d:null}; render(); taskUI();
+  if(TASK.cmp && TASK.cmp.d && !TASK.cmp.d.meas.length) toast(isSol?'Igual que la solución':'Sin cambios respecto al original'); else toast(isSol?'Notas distintas de la solución en violeta':'Notas distintas del original en violeta');
+}
+function taskNextDiff(){ const c=TASK.cmp && TASK.cmp.d; if(!c || !c.meas.length) return;
+  const cur = sel? sel.m : range? range.m0 : -1; const m = c.meas.find(x=>x>cur) ?? c.meas[0];
+  ensureMeasure(m); let hit=null;
+  P.parts.forEach((part,p)=>{ if(hit) return; VK.forEach((k,v)=>{ if(hit || !part[k] || !part[k][m]) return; const n=part[k][m].findIndex(x=>c.notes.has(x)); if(n>=0) hit={p,v,m,n}; }); });
+  if(hit){ sel=hit; range=null; } else { const p=curPart(); sel=null; range={p0:p,p1:p,m0:m,m1:m,_ap:p,_am:m}; }
+  render(); scrollToMeasure(m); }
+/* ◀ ▶ dunha entrega á seguinte (orde da lista: nome do alumno) */
+async function taskStep(dir){ const s=TASK.sub; if(!s || !SB) return;
+  const {data,error}=await SB.from('pc_subs').select('copy_id,student_name').eq('task_id',s.task_id).order('student_name'); if(error){ toast(error.message); return; }
+  const L=data||[], i=L.findIndex(x=>x.copy_id===CLOUD.id), j=i+dir;
+  if(i<0 || j<0 || j>=L.length){ toast(dir>0?'Es la última entrega':'Es la primera entrega'); return; }
+  const wasCmp=!!TASK.cmp; clearTimeout(CLOUD.t2); await persist(); closeDlg(); await openCloud(L[j].copy_id);
+  if(wasCmp && TASK.sub && !(ME && TASK.sub.student===ME.id)) await taskCmp(true);
+  if(TASK.sub) taskFixDlg(); }
 /* ---------- idiomas: galego (por defecto), castellano, català, euskara ----------
    Los textos del código están en castellano; aquí se traducen. El contenido de las partituras
    (títulos, letra, nombres escritos por la persona) nunca se traduce. */
@@ -2938,6 +3615,97 @@ Recuperados los cambios que no se habían subido|Recuperados os cambios que non 
 Esta partitura ya no está en la nube o te han quitado el acceso. Sigue en este equipo|Esta partitura xa non está na nube ou quitáronche o acceso. Segue neste equipo|Aquesta partitura ja no és al núvol o t'han tret l'accés. Continua en aquest equip|Partitura hau ez dago jada hodeian edo sarbidea kendu dizute. Gailu honetan jarraitzen du
 Dos personas cambiaron a la vez los compases o instrumentos. Tu copia está en Versiones guardadas|Dúas persoas cambiaron á vez os compases ou instrumentos. A túa copia está en Versións gardadas|Dues persones han canviat alhora els compassos o instruments. La teva còpia és a Versions desades|Bi lagunek batera aldatu dituzte konpasak edo instrumentuak. Zure kopia Gordetako bertsioetan dago
 copia de este equipo|copia deste equipo|còpia d'aquest equip|gailu honetako kopia
+Tarea|Tarefa|Tasca|Zeregina
+Fecha límite|Data límite|Data límit|Epemuga
+(opcional)|(opcional)|(opcional)|(aukerakoa)
+Con retraso|Con atraso|Amb retard|Berandu
+Fuera de plazo|Fóra de prazo|Fora de termini|Epez kanpo
+Nueva|Nova|Nova|Berria
+Fecha límite guardada|Data límite gardada|Data límit desada|Epemuga gordeta
+Sin fecha límite|Sen data límite|Sense data límit|Epemugarik gabe
+Haciéndola|Facéndoa|Fent-la|Egiten
+Entregada|Entregada|Lliurada|Entregatua
+Devuelta|Devolta|Retornada|Itzulia
+Entregar|Entregar|Lliurar|Entregatu
+Retirar entrega|Retirar a entrega|Retirar el lliurament|Kendu entrega
+Corregir|Corrixir|Corregir|Zuzendu
+Comparar con el original|Comparar co orixinal|Comparar amb l'original|Jatorrizkoarekin alderatu
+Siguiente cambio|Seguinte cambio|Canvi següent|Hurrengo aldaketa
+Sin cambios respecto al original|Sen cambios respecto ao orixinal|Sense canvis respecte a l'original|Aldaketarik ez jatorrizkoarekiko
+Notas distintas del original en violeta|Notas distintas do orixinal en violeta|Notes diferents de l'original en violeta|Jatorrizkoaz bestelako notak morez
+No se pudo leer el original|Non se puido ler o orixinal|No s'ha pogut llegir l'original|Ezin izan da jatorrizkoa irakurri
+Entrega anterior|Entrega anterior|Lliurament anterior|Aurreko entrega
+Entrega siguiente|Entrega seguinte|Lliurament següent|Hurrengo entrega
+Anterior|Anterior|Anterior|Aurrekoa
+Siguiente|Seguinte|Següent|Hurrengoa
+Es la última entrega|É a última entrega|És l'últim lliurament|Azken entrega da
+Es la primera entrega|É a primeira entrega|És el primer lliurament|Lehen entrega da
+Tarea para la clase|Tarefa para a clase|Tasca per a la classe|Ikasgelarako zeregina
+Tarea para la clase…|Tarefa para a clase…|Tasca per a la classe…|Ikasgelarako zeregina…
+Entregas|Entregas|Lliuraments|Entregak
+¿Entregar la tarea? Mientras esté entregada no podrás cambiarla.|Entregar a tarefa? Mentres estea entregada non poderás cambiala.|Vols lliurar la tasca? Mentre estigui lliurada no la podràs canviar.|Zeregina entregatu? Entregatuta dagoen bitartean ezin izango duzu aldatu.
+Tarea entregada|Tarefa entregada|Tasca lliurada|Zeregina entregatuta
+Entrega retirada: ya puedes cambiarla|Entrega retirada: xa podes cambiala|Lliurament retirat: ja la pots canviar|Entrega kenduta: orain alda dezakezu
+Estado|Estado|Estat|Egoera
+Corrección|Corrección|Correcció|Zuzenketa
+Mira también los comentarios en los compases (bocadillos naranjas).|Mira tamén os comentarios nos compases (bocadillos laranxas).|Mira també els comentaris als compassos (bafarades taronges).|Begiratu konpasetako iruzkinak ere (bunbuilo laranjak).
+Entregada: mientras esté entregada no podrás cambiarla.|Entregada: mentres estea entregada non poderás cambiala.|Lliurada: mentre estigui lliurada no la podràs canviar.|Entregatuta: entregatuta dagoen bitartean ezin duzu aldatu.
+Cuando termines, pulsa «Entregar».|Cando remates, preme «Entregar».|Quan acabis, prem «Lliurar».|Amaitzen duzunean, sakatu «Entregatu».
+Puedes corregir sobre la partitura (es una copia del alumno) y dejar comentarios en los compases.|Podes corrixir sobre a partitura (é unha copia do alumno) e deixar comentarios nos compases.|Pots corregir sobre la partitura (és una còpia de l'alumne) i deixar comentaris als compassos.|Partituran bertan zuzen dezakezu (ikaslearen kopia da) eta konpasetan iruzkinak utzi.
+Comentario|Comentario|Comentari|Iruzkina
+Guardar sin devolver|Gardar sen devolver|Desar sense retornar|Gorde itzuli gabe
+Devolver corregida|Devolver corrixida|Retornar corregida|Zuzenduta itzuli
+Tarea devuelta al alumno|Tarefa devolta ao alumno|Tasca retornada a l'alumne|Zeregina ikasleari itzulita
+Corrección guardada|Corrección gardada|Correcció desada|Zuzenketa gordeta
+Solo la dueña de la partitura puede crear una tarea|Só a dona da partitura pode crear unha tarefa|Només la propietària de la partitura pot crear una tasca|Partituraren jabeak bakarrik sor dezake zeregin bat
+Cada alumno que abra el enlace (después de entrar) recibe su propia copia de esta partitura para hacer la tarea y entregarla. Tú ves las entregas, las corriges y se las devuelves.|Cada alumno que abra a ligazón (despois de entrar) recibe a súa propia copia desta partitura para facer a tarefa e entregala. Ti ves as entregas, corríxelas e devólvesllas.|Cada alumne que obri l'enllaç (després d'entrar) rep la seva pròpia còpia d'aquesta partitura per fer la tasca i lliurar-la. Tu veus els lliuraments, els corregeixes i els hi retornes.|Esteka irekitzen duen ikasle bakoitzak (sartu ondoren) partitura honen kopia propioa jasotzen du zeregina egin eta entregatzeko. Zuk entregak ikusi, zuzendu eta itzultzen dizkiezu.
+Instrucciones|Instrucións|Instruccions|Jarraibideak
+Completa los compases 5–8…|Completa os compases 5–8…|Completa els compassos 5–8…|Osatu 5–8 konpasak…
+Crear tarea|Crear tarefa|Crear tasca|Sortu zeregina
+Enlace de la tarea copiado: envíalo a la clase|Ligazón da tarefa copiada: envíaa á clase|Enllaç de la tasca copiat: envia'l a la classe|Zereginaren esteka kopiatuta: bidali ikasgelari
+Copiar enlace de la tarea|Copiar a ligazón da tarefa|Copiar l'enllaç de la tasca|Kopiatu zereginaren esteka
+Abrir el original|Abrir o orixinal|Obrir l'original|Ireki jatorrizkoa
+Solución|Solución|Solució|Soluzioa
+El original|O orixinal|L'original|Jatorrizkoa
+Nueva solución: copia del original|Nova solución: copia do orixinal|Nova solució: còpia de l'original|Soluzio berria: jatorrizkoaren kopia
+Abrir la solución|Abrir a solución|Obrir la solució|Ireki soluzioa
+Las entregas se comparan (≠) con la solución.|As entregas compáranse (≠) coa solución.|Els lliuraments es comparen (≠) amb la solució.|Entregak (≠) soluzioarekin alderatzen dira.
+Solución guardada: las entregas se comparan con ella|Solución gardada: as entregas compáranse con ela|Solució desada: els lliuraments es comparen amb ella|Soluzioa gordeta: entregak harekin alderatzen dira
+Las entregas se comparan con el original|As entregas compáranse co orixinal|Els lliuraments es comparen amb l'original|Entregak jatorrizkoarekin alderatzen dira
+No se pudo leer la solución|Non se puido ler a solución|No s'ha pogut llegir la solució|Ezin izan da soluzioa irakurri
+Escribe aquí la solución: las entregas se compararán con ella|Escribe aquí a solución: as entregas compararanse con ela|Escriu aquí la solució: els lliuraments es compararan amb ella|Idatzi hemen soluzioa: entregak harekin alderatuko dira
+Igual que la solución|Igual ca a solución|Igual que la solució|Soluzioaren berdina
+Notas distintas de la solución en violeta|Notas distintas da solución en violeta|Notes diferents de la solució en violeta|Soluzioaz bestelako notak morez
+Comparar con la solución|Comparar coa solución|Comparar amb la solució|Soluzioarekin alderatu
+Abierta: pueden unirse alumnos nuevos|Aberta: poden unirse alumnos novos|Oberta: s'hi poden afegir alumnes nous|Irekita: ikasle berriak sar daitezke
+Aún no ha entrado nadie con el enlace.|Aínda non entrou ninguén coa ligazón.|Encara no hi ha entrat ningú amb l'enllaç.|Oraindik ez da inor sartu estekarekin.
+Tu nombre (lo verá tu profesor/a):|O teu nome (verao o teu profesor/a):|El teu nom (el veurà el teu professor/a):|Zure izena (irakasleak ikusiko du):
+Ya la entregaste: retira la entrega para cambiarla|Xa a entregaches: retira a entrega para cambiala|Ja l'has lliurada: retira el lliurament per canviar-la|Entregatu duzu jada: kendu entrega aldatzeko
+Esta tarea ya está cerrada|Esta tarefa xa está pechada|Aquesta tasca ja està tancada|Zeregin hau itxita dago jada
+Enlace de tarea no válido|Ligazón de tarefa non válida|Enllaç de tasca no vàlid|Zeregin-esteka baliogabea
+No es una tarea tuya|Non é unha tarefa túa|No és una tasca teva|Ez da zure zeregina
+Has llegado al máximo de 100 tareas|Chegaches ao máximo de 100 tarefas|Has arribat al màxim de 100 tasques|100 zereginen gehienezkora iritsi zara
+Modo aula: tareas con copia por alumno, entrega y corrección (nube)|Modo aula: tarefas con copia por alumno, entrega e corrección (nube)|Mode aula: tasques amb còpia per alumne, lliurament i correcció (núvol)|Ikasgela modua: ikasle bakoitzeko kopia, entrega eta zuzenketa (hodeia)
+Comentarios|Comentarios|Comentaris|Iruzkinak
+Comentarios en los compases (nube)|Comentarios nos compases (nube)|Comentaris als compassos (núvol)|Konpasetako iruzkinak (hodeia)
+Comentarios…|Comentarios…|Comentaris…|Iruzkinak…
+Marcar como resuelto|Marcar como resolto|Marcar com a resolt|Ebatzitzat markatu
+Reabrir|Reabrir|Reobrir|Berriz ireki
+Borrar comentario|Borrar comentario|Esborrar el comentari|Iruzkina ezabatu
+¿Borrar este comentario?|Borrar este comentario?|Vols esborrar aquest comentari?|Iruzkin hau ezabatu?
+Aún no hay comentarios.|Aínda non hai comentarios.|Encara no hi ha comentaris.|Oraindik ez dago iruzkinik.
+Ver resueltos|Ver resoltos|Veure els resolts|Ebatzitakoak ikusi
+Ocultar resueltos|Ocultar resoltos|Amagar els resolts|Ebatzitakoak ezkutatu
+Comentario en el compás|Comentario no compás|Comentari al compàs|Iruzkina konpasean
+Escribe un comentario…|Escribe un comentario…|Escriu un comentari…|Idatzi iruzkin bat…
+Enviar|Enviar|Envia|Bidali
+Comentario enviado|Comentario enviado|Comentari enviat|Iruzkina bidalita
+Toca un compás de la partitura para comentarlo.|Toca un compás da partitura para comentalo.|Toca un compàs de la partitura per comentar-lo.|Ukitu partiturako konpas bat iruzkintzeko.
+Los comentarios se guardan en la nube: sube la partitura (o ábrela desde la nube) para comentar compases con el coro o la clase.|Os comentarios gárdanse na nube: sube a partitura (ou ábrea desde a nube) para comentar compases co coro ou coa aula.|Els comentaris es desen al núvol: puja la partitura (o obre-la des del núvol) per comentar compassos amb el cor o la classe.|Iruzkinak hodeian gordetzen dira: igo partitura (edo ireki hodeitik) abesbatzarekin edo ikasgelarekin konpasak iruzkintzeko.
+Nube…|Nube…|Núvol…|Hodeia…
+No se pudieron leer los comentarios:|Non se puideron ler os comentarios:|No s'han pogut llegir els comentaris:|Ezin izan dira iruzkinak irakurri:
+Esta partitura ya tiene 500 comentarios|Esta partitura xa ten 500 comentarios|Aquesta partitura ja té 500 comentaris|Partitura honek 500 iruzkin ditu jada
+Sin título|Sen título|Sense títol|Izenbururik gabe
 Tempo|Tempo|Tempo|Tempoa
 Detectada|Detectada|Detectada|Detektatua
 Voces blancas (2)|Voces brancas (2)|Veus blanques (2)|Ahots zuriak (2)
@@ -3133,6 +3901,13 @@ Oboe|Óboe|Oboè|Oboea
 Clarinete|Clarinete|Clarinet|Klarinetea
 Fagot|Fagot|Fagot|Fagota
 Saxofón|Saxofón|Saxòfon|Saxofoia
+Saxofón tenor|Saxofón tenor|Saxòfon tenor|Saxofoi tenorra
+Corno inglés|Corno inglés|Corn anglès|Korno ingelesa
+Partitura transportada / en Do|Partitura transportada / en Do|Partitura transportada / en Do|Partitura transposatua / Do-n
+Partitura transportada|Partitura transportada|Partitura transportada|Partitura transposatua
+Partitura en Do (sonido real)|Partitura en Do (son real)|Partitura en Do (so real)|Partitura Do-n (benetako soinua)
+Transposición (cómo se escribe)|Transposición (como se escribe)|Transposició (com s'escriu)|Transposizioa (nola idazten den)
+En Do|En Do|En Do|Do-n
 Trompeta|Trompeta|Trompeta|Tronpeta
 Trompa|Trompa|Trompa|Tronpa
 Trombón|Trombón|Trombó|Tronboia
@@ -3671,6 +4446,18 @@ Versión|Versión|Versió|Bertsioa
 Micrófono|Micrófono|Micròfon|Mikrofonoa
 Escribir|Escribir|Escriure|Idatzi
 Afinador|Afinador|Afinador|Afinagailua
+Con ritmo|Con ritmo|Amb ritme|Erritmoarekin
+Cantar con ritmo|Cantar con ritmo|Cantar amb ritme|Erritmoarekin kantatu
+Figura más corta|Figura máis curta|Figura més curta|Figura laburrena
+♪ corchea|♪ corchea|♪ corxera|♪ kortxea
+𝅘𝅥𝅯 semicorchea|𝅘𝅥𝅯 semicorchea|𝅘𝅥𝅯 semicorxera|𝅘𝅥𝅯 semikortxea
+● Grabar con metrónomo|● Gravar co metrónomo|● Enregistrar amb metrònom|● Grabatu metronomoarekin
+■ Parar y escribir|■ Parar e escribir|■ Aturar i escriure|■ Gelditu eta idatzi
+▶ Escuchar lo cantado|▶ Escoitar o cantado|▶ Escoltar el que s'ha cantat|▶ Kantatutakoa entzun
+Compás de entrada…|Compás de entrada…|Compàs d'entrada…|Sarrera-konpasa…
+No se ha oído ninguna nota|Non se oíu ningunha nota|No s'ha sentit cap nota|Ez da notarik entzun
+No se pudo reproducir la grabación|Non se puido reproducir a gravación|No s'ha pogut reproduir l'enregistrament|Ezin izan da grabazioa erreproduzitu
+Canta con la sílaba «da» siguiendo el metrónomo (antes suena un compás de entrada). Al parar, se escriben las notas con su ritmo desde el compás seleccionado o el primero libre.|Canta coa sílaba «da» seguindo o metrónomo (antes soa un compás de entrada). Ao parar, escríbense as notas co seu ritmo desde o compás seleccionado ou o primeiro libre.|Canta amb la síl·laba «da» seguint el metrònom (abans sona un compàs d'entrada). En aturar, s'escriuen les notes amb el seu ritme des del compàs seleccionat o el primer lliure.|Kantatu «da» silabarekin metronomoari jarraituz (lehenago sarrera-konpas bat entzuten da). Gelditzean, notak beren erritmoarekin idazten dira hautatutako konpasetik edo lehen libretik.
 Sensibilidad|Sensibilidade|Sensibilitat|Sentikortasuna
 Escuchando…|Escoitando…|Escoltant…|Entzuten…
 Calibrando el ruido de la sala…|Calibrando o ruído da sala…|Calibrant el soroll de la sala…|Gelako zarata kalibratzen…
@@ -3688,6 +4475,28 @@ Texto de expresión (dolce, rit., a tempo…). Vacío para quitar:|Texto de expr
 fuera de tesitura|fóra de tesitura|fora de tessitura|tesituratik kanpo
 Violín I|Violín I|Violí I|I. biolina
 Violín II|Violín II|Violí II|II. biolina
+Ensayo de coro|Ensaio de coro|Assaig de cor|Abesbatza-entsegua
+Ensayo de coro: tu voz destacada y afinación nota a nota|Ensaio de coro: a túa voz destacada e afinación nota a nota|Assaig de cor: la teva veu destacada i afinació nota a nota|Abesbatza-entsegua: zure ahotsa nabarmenduta eta afinazioa notaz nota
+Mi voz|A miña voz|La meva veu|Nire ahotsa
+Destacada|Destacada|Destacada|Nabarmenduta
+Callada|Calada|Callada|Isilik
+Mi voz más fuerte y el resto suave|A miña voz máis forte e o resto suave|La meva veu més forta i la resta suau|Nire ahotsa ozenago eta gainerakoa leun
+Mi voz no suena: la canto yo|A miña voz non soa: cántoa eu|La meva veu no sona: la canto jo|Nire ahotsa ez da entzuten: nik abesten dut
+▶ Escuchar|▶ Escoitar|▶ Escoltar|▶ Entzun
+🎤 Cantar y evaluar|🎤 Cantar e avaliar|🎤 Cantar i avaluar|🎤 Abestu eta ebaluatu
+■ Parar|■ Parar|■ Aturar|■ Gelditu
+afinadas|afinadas|afinades|afinatuta
+casi|case|gairebé|ia
+desafinadas|desafinadas|desafinades|desafinatuta
+Borrar colores|Borrar cores|Esborrar colors|Koloreak ezabatu
+a tiempo|a tempo|a temps|garaiz
+adelantadas|adiantadas|avançades|aurreratuta
+atrasadas|atrasadas|endarrerides|atzeratuta
+antes|antes|abans|lehenago
+tarde|tarde|tard|berandu
+Sombra violeta a la izquierda: entraste antes; a la derecha: tarde|Sombra violeta á esquerda: entraches antes; á dereita: tarde|Ombra violeta a l'esquerra: has entrat abans; a la dreta: tard|Itzal morea ezkerrean: lehenago sartu zara; eskuinean: berandu
+Canta|Canta|Canta|Abestu
+Mejor con auriculares: el micrófono solo debe oír tu voz. Empieza en el compás seleccionado.|Mellor con auriculares: o micrófono só debe oír a túa voz. Empeza no compás seleccionado.|Millor amb auriculars: el micròfon només ha de sentir la teva veu. Comença al compàs seleccionat.|Hobe entzungailuekin: mikrofonoak zure ahotsa bakarrik entzun behar du. Hautatutako konpasean hasten da.
 `;
 const I18N = {}; I18N_SRC.trim().split('\n').forEach(l=>{ const a=l.split('|'); if(a.length===4) I18N[a[0]]={gl:a[1],ca:a[2],eu:a[3]}; });
 /* textos con partes variables */
@@ -3712,6 +4521,9 @@ const I18N_PAT = [
   [/^(Solo lectura · )?Abierta desde la nube$/, {gl:r=>`${r?'Só lectura · ':''}Aberta desde a nube`, ca:r=>`${r?'Només lectura · ':''}Oberta des del núvol`, eu:r=>`${r?'Irakurtzeko soilik · ':''}Hodeitik irekita`}],
   [/^Compás completo: no cabe una (.+)$/, {gl:s=>`Compás completo: non cabe unha ${tr(s)}`, ca:s=>`Compàs complet: no hi cap una ${tr(s)}`, eu:s=>`Konpasa beteta: ${tr(s)} ez da sartzen`}],
   [/^(.+) · c\. (\d+) · voz (\d)$/, {gl:(a,m,v)=>`${tr(a)} · c. ${m} · voz ${v}`, ca:(a,m,v)=>`${tr(a)} · c. ${m} · veu ${v}`, eu:(a,m,v)=>`${tr(a)} · ${m}. k. · ${v}. ahotsa`}],
+  [/^Escritas (\d+) notas · c\. (\d+)–(\d+)$/, {gl:(n,a,b)=>`Escritas ${n} notas · c. ${a}–${b}`, ca:(n,a,b)=>`Escrites ${n} notes · c. ${a}–${b}`, eu:(n,a,b)=>`${n} nota idatzita · ${a}–${b}. k.`}],
+  [/^Nueva entrega: (.+)$/, {gl:s=>`Nova entrega: ${s}`, ca:s=>`Nou lliurament: ${s}`, eu:s=>`Entrega berria: ${s}`}],
+  [/^Entregas nuevas: (\d+)$/, {gl:n=>`Entregas novas: ${n}`, ca:n=>`Lliuraments nous: ${n}`, eu:n=>`Entrega berriak: ${n}`}],
   [/^Selección · c\. (\d+)–(\d+)$/, {gl:(a,b)=>`Selección · c. ${a}–${b}`, ca:(a,b)=>`Selecció · c. ${a}–${b}`, eu:(a,b)=>`Hautapena · ${a}–${b}. k.`}],
 ];
 function tr(s){
@@ -3723,7 +4535,7 @@ function tr(s){
   return s;
 }
 /* traductor de la interfaz: guarda el original en castellano para poder cambiar de idioma */
-const I18N_SKIP = '#pages, #printArea, #measure, #metaHold, .lyr-in, .vinfo b, script, style, svg.mus';
+const I18N_SKIP = '#pages, #printArea, #measure, #metaHold, .lyr-in, .vinfo b, .cm-body, .cm-who, .cm-part, .tk-name, .tk-txt, script, style, svg.mus';
 const ATTRS = ['title','placeholder','aria-label'];
 function trNode(n){
   if(n.nodeType===3){ const p=n.parentElement; if(!p || p.closest(I18N_SKIP)) return;
@@ -3744,8 +4556,11 @@ function initI18n(){
     i18nObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS}); });
   i18nObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
   document.title = tr('Particol — partitura colaborativa');
+  syncUntitled();
 }
-function setLang(l){ settings.lang=l; saveSettings(); document.documentElement.lang=l; trNode(document.body); document.title=tr('Particol — partitura colaborativa'); refreshTools(); if(P) status(); }
+/* 1.09: o título por defecto da nova partitura (valor dun input, que o tradutor non toca) no idioma da interface */
+function syncUntitled(){ const nt=document.getElementById('nTitle'); if(nt && ['Sin título','Sen título','Sense títol','Izenbururik gabe'].includes(nt.value)) nt.value=tr('Sin título'); }
+function setLang(l){ settings.lang=l; saveSettings(); document.documentElement.lang=l; trNode(document.body); document.title=tr('Particol — partitura colaborativa'); refreshTools(); syncUntitled(); if(P) status(); }
 function openLangDlg(){
   const box=dlg('Idioma de la aplicación', `<div class="stylelist">${Object.entries(LANGS).map(([k,n])=>`<button class="stylecard ${settings.lang===k?'on':''}" data-lang="${k}"><span>${n}</span></button>`).join('')}</div>`, null);
   box.addEventListener('click', e=>{ const b=e.target.closest('[data-lang]'); if(!b) return; setLang(b.dataset.lang); box.querySelectorAll('[data-lang]').forEach(x=>x.classList.toggle('on',x===b)); });
@@ -3822,6 +4637,9 @@ tl('fing',{i:'i-fing',t:'Digitación',cat:'Articulación',run:setFing,on:()=>!!(
 tl('arp',{i:'i-arp',t:'Arpegio (acordes)',cat:'Articulación',run:toggleArp,on:()=>!!(SN()&&SN().arp)});
 tl('trem',{i:'i-trem',t:'Trémolo (1, 2 o 3 barras)',cat:'Articulación',run:cycleTrem,on:()=>!!(SN()&&SN().trem)});
 tl('mic',{i:'i-mic',t:'Dictado por micrófono (canta o toca nota a nota)',cat:'Sonido',run:toggleMic,on:()=>!!mic});
+tl('rehearse',{i:'i-choir',t:'Ensayo de coro: tu voz destacada y afinación nota a nota',cat:'Sonido',run:openRehearse,on:()=>!!REH});
+tl('aula',{i:'i-task',t:'Modo aula: tareas con copia por alumno, entrega y corrección (nube)',cat:'Archivo',run:()=>{ if(!CLOUD.id) return openCloudDlg(); if(TASK.sub && ME && TASK.sub.student===ME.id) return taskInfo(); if(TASK.sub) return taskFixDlg(); taskDlg(); },on:()=>!!(TASK.sub||TASK.teach)});
+tl('comments',{i:'i-comment',t:'Comentarios en los compases (nube)',cat:'Archivo',run:openComments,on:()=>!!document.getElementById('cmPanel')||(typeof CM!=='undefined'&&cmOpen().length>0)});
 tl('rehearsal',{i:'i-headphones',t:'Pistas de ensayo en audio (WAV) por voz',cat:'Archivo',modal:1,run:()=>openRehearsal()});
 tl('rangeChk',{i:'i-range',t:'Marcar notas fuera de tesitura',cat:'Vista',run:toggleRange,on:()=>settings.range});
 tl('darkPaper',{i:'i-contrast',t:'Partitura en modo oscuro (lectura)',cat:'Vista',run:toggleDarkPaper,on:()=>settings.darkPaper});
@@ -3852,6 +4670,7 @@ tl('errors',{i:'i-help',t:'Informe de errores',cat:'Archivo',modal:1,palOnly:1,r
 tl('atril',{i:'i-atril',t:'Atril: leer, pasar página y anotar (partitura o PDF)',cat:'Vista',modal:1,run:()=>openAtril()});
 tl('instr',{i:'i-instr',t:'Instrumentos y pentagramas',k:'Ctrl+I',cat:'Partitura',modal:1,run:()=>openInstruments()});
 tl('transp',{i:'i-transpose',t:'Transportar',cat:'Partitura',modal:1,run:()=>openTranspose()});
+tl('trview',{txt:'♭↕',t:'Partitura transportada / en Do',cat:'Vista',run:toggleTrView,on:()=>!!settings.trView});
 tl('page',{i:'i-page',t:'Vista de páginas / continua',cat:'Vista',run:togglePageView,on:()=>view.page});
 tl('palette',{i:'i-search',t:'Buscar comando',k:'Ctrl+K',cat:'Vista',modal:1,run:()=>openPalette()});
 tl('zin',{i:'i-zoom-in',t:'Acercar',k:'Ctrl++',cat:'Vista',run:()=>setZoom(Z+.1)});
@@ -3883,7 +4702,7 @@ const GROUPS=[
 const DOCK=[['w','h','q','8','16','dot','rest','sharp','flat','natural','chord','tie','tup','v1','v2','v3','v4'],['play','up','down','left','right','del','undo','redo','lyric','piano','mic','more']];
 const SHEET=[['Escritura',['v1','v2','v3','v4','explode','implode','ott8va','ott8vb','grace','32','tup2','tup4','tup5','tup6','dsharp','dflat','copy','cut','paste','selAll']],['Articulación y ornamentos',['stacc','stacciss','accent','marcato','tenuto','fermata','breath','breathV','caesura','bowUp','bowDown','harmo','stopped','snap','trill','mordent','turn','arp','trem','fing']],
   ['Expresión',['ppp','pp','p','mp','mf','f','ff','fff','sf','sfz','fp','cresc','dim','slur','gliss','ped','text','harm','verse']],['Barras',['bAuto','bNone','bStart','bJoin','regroup','autoGroup']],['Compás',['addM','insM','delM','measProps','mrep','repS','repE']],
-  ['Partitura y sonido',['instr','transp','page','mixer','loop','metro','metroSub','countIn','mic','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','new','scan','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
+  ['Partitura y sonido',['instr','transp','trview','page','mixer','loop','metro','metroSub','countIn','mic','rehearse','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','comments','aula','new','scan','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
 function btnHTML(id){ const d=T[id]; if(!d) return '';
   const inner = d.g ? `<span class="glyph" data-glyph="${d.g}"></span>` : d.i ? `<svg class="ic"><use href="#${d.i}"/></svg>` : `<span class="tx">${d.txt}</span>`;
   const kb = d.k && d.k.length<=2 ? `<kbd>${d.k}</kbd>` : '';
@@ -3907,7 +4726,7 @@ function setTheme(t){ document.documentElement.dataset.theme=t; document.querySe
 function status(){ if(!P) return; let t; const n=selNote();
   if(range) t=`<b>${tr('Selección')}</b> · c. ${range.m0+1}–${range.m1+1} · ${range.p1-range.p0+1} ${tr('pentagrama(s)')}`;
   else if(n){ const part=P.parts[sel.p], a=n.rest?[]:altsFor(sel.p,sel.v,sel.m)[sel.n];
-    t=`<b>c. ${sel.m+1}</b> · ${part.name||tr('Pentagrama')+' '+(sel.p+1)}${extraVoices(part)||sel.v?' · '+tr('voz')+' '+(sel.v+1):''} · <b>${n.rest?tr('silencio'):pitchesOf(n).map((q,j)=>pname(q,a[j])).join(' ')}</b> · ${tr(DUR_NAMES[n.dur])}${n.dots?' '+tr('con puntillo'):''}${n.tup?' '+tr('(tresillo)'):''}`; }
+    t=`<b>c. ${sel.m+1}</b> · ${part.name||tr('Pentagrama')+' '+(sel.p+1)}${extraVoices(part)||sel.v?' · '+tr('voz')+' '+(sel.v+1):''} · <b>${n.rest?tr('silencio'):pitchesOf(n).map((q,j)=>{ const w=toWritten(sel.p,sel.m,q,a[j]); return pname(w,w.alt); }).join(' ')}</b> · ${tr(DUR_NAMES[n.dur])}${n.dots?' '+tr('con puntillo'):''}${n.tup?' '+tr('(tresillo)'):''}${REH&&REH.res.has(n)?` · 🎤 ${REH.res.get(n)>0?'+':''}${REH.res.get(n)} cents`:''}${REH&&REH.tim.has(n)?` · ⏱ ${REH.tim.get(n).ms>0?'+':''}${REH.tim.get(n).ms} ms${REH.tim.get(n).c?' ('+tr(REH.tim.get(n).c==='rh-early'?'antes':'tarde')+')':''}`:''}`; }
   else { const k=KEYS.find(x=>x[0]===P.keySig); t=`${nM()} ${tr('compases')} · ${tsTxt(P.timeSig)} · ${k?k[1]:P.keySig} · ${tr('voz')} ${tool.voice+1}${tool.chord?' · <b>'+tr('modo acorde')+'</b>':''}`; }
   $('status').innerHTML=t; $('mstatus').innerHTML=t; }
 
@@ -3983,20 +4802,21 @@ function openTranspose(){
   box.querySelectorAll('input[name=tm]').forEach(r=>r.onchange=()=>{ const k=box.querySelector('input[name=tm]:checked').value==='key'; box.querySelector('#tInt').style.display=k?'none':''; box.querySelector('#tKey').style.display=k?'':'none'; });
 }
 function openInstruments(){
-  let draft=P.parts.map((p,i)=>({src:i, name:p.name, short:p.short, clef:p.clef, prog:p.prog, inst:p.inst, oct:p.oct, brace:p.brace, link:linkOf(i), staff:p.staff||''}));
+  let draft=P.parts.map((p,i)=>({src:i, name:p.name, short:p.short, clef:p.clef, prog:p.prog, inst:p.inst, oct:p.oct, brace:p.brace, link:linkOf(i), staff:p.staff||'', tr:p.tr||''}));
   const box=dlg('Instrumentos', `<div id="insList" class="inslist"></div>
     <div class="frow addrow"><select id="insAdd">${INSTR.map(i=>opt(i.id,i.name+(i.pair?' (2 pentagramas)':''))).join('')}</select><button class="btn" id="insAddBtn">Añadir</button></div>
     <p class="hint">La última lista de cada fila une ese pentagrama con el siguiente: llave (piano), corchete (coro, familia de instrumentos), subcorchete o línea. Los cambios de clave a mitad de obra se ponen en las propiedades del compás.</p>`,
   ()=>{ snapshot(); const n=nM();
     P.parts = draft.map(d=>{ let base;
       if(d.src!==null){ base=P.parts[d.src]; } else { base=mkParts(d.inst,null,n)[0]; }
-      return Object.assign(base,{name:d.name, short:d.short, clef:d.clef, prog:d.prog, inst:d.inst, oct:d.oct, brace:d.link==='brace', link:d.link==='brace'?'':(d.link||''), staff:d.staff||undefined}); });
+      return Object.assign(base,{name:d.name, short:d.short, clef:d.clef, prog:d.prog, inst:d.inst, oct:d.oct, brace:d.link==='brace', link:d.link==='brace'?'':(d.link||''), staff:d.staff||undefined, tr:TRANS[d.tr]?d.tr:undefined}); });
     if(!P.parts.length){ P.parts=mkParts('voz',null,n); }
     sel=null; range=null; view.part=-1; render(); refreshViewSel(); });
   const draw=()=>{ box.querySelector('#insList').innerHTML = draft.map((d,i)=>`<div class="insrow" data-i="${i}">
       <input type="text" value="${(d.name||'').replace(/"/g,'&quot;')}" placeholder="(sin nombre)" data-f="name" title="Nombre">
       <input type="text" value="${(d.short||'').replace(/"/g,'&quot;')}" placeholder="abr." data-f="short" class="sh" title="Abreviatura">
       <select data-f="inst" title="Sonido">${INSTR.map(x=>opt(x.id,x.name,x.id===d.inst||(!d.inst&&x.prog===d.prog))).join('')}</select>
+      <select data-f="tr" title="Transposición (cómo se escribe)" class="trs">${opt('','En Do',!d.tr)}${Object.entries(TRANS).map(([k,t])=>opt(k,t[2],k===d.tr)).join('')}</select>
       <select data-f="clef" title="Clave">${Object.entries(CLEFS).map(([k,c])=>opt(k,c.name,k===d.clef)).join('')}</select>
       <select data-f="staff" title="Tipo de pentagrama">${opt('','5 líneas',!d.staff)}${opt('1','1 línea (ritmo)',d.staff==='1')}${opt('perc','percusión',d.staff==='perc')}</select>
       <select data-f="link" title="Unión con el siguiente pentagrama" class="lk">${opt('','—',!d.link)}${opt('brace','{ Llave',d.link==='brace')}${opt('bracket','[ Corchete',d.link==='bracket')}${opt('square','⌐ Subcorchete',d.link==='square')}${opt('line','Línea vertical',d.link==='line')}</select>
@@ -4005,7 +4825,7 @@ function openInstruments(){
       <button class="iconbtn" data-a="rm" title="Quitar"><svg class="ic"><use href="#i-trash"/></svg></button></div>`).join(''); };
   draw();
   box.querySelector('#insList').addEventListener('input', e=>{ const r=e.target.closest('.insrow'); if(!r) return; const d=draft[+r.dataset.i], f=e.target.dataset.f;
-    if(f==='inst'){ const ins=INSTR_BY[e.target.value]; d.inst=ins.id; d.prog=ins.prog; d.oct=ins.oct||0; } else d[f]=e.target.value; });
+    if(f==='inst'){ const ins=INSTR_BY[e.target.value]; d.inst=ins.id; d.prog=ins.prog; d.oct=ins.oct||0; d.tr=ins.tr||''; const ts=r.querySelector('[data-f=tr]'); if(ts) ts.value=d.tr; } else d[f]=e.target.value; });
   box.querySelector('#insList').addEventListener('click', e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const i=+b.closest('.insrow').dataset.i;
     if(b.dataset.a==='up'&&i>0) [draft[i-1],draft[i]]=[draft[i],draft[i-1]];
     if(b.dataset.a==='down'&&i<draft.length-1) [draft[i+1],draft[i]]=[draft[i],draft[i+1]];
@@ -4013,7 +4833,7 @@ function openInstruments(){
     draw(); });
   box.querySelector('#insAddBtn').onclick=()=>{ const ins=INSTR_BY[box.querySelector('#insAdd').value];
     const pl=draft[draft.length-1]; if(pl && !pl.link && !ins.pair && pl.inst && INSTR_BY[pl.inst] && !INSTR_BY[pl.inst].pair) pl.link='bracket';
-    draft.push({src:null, name:tr(ins.name), short:ins.short, clef:ins.clef, prog:ins.prog, inst:ins.id, oct:ins.oct||0, brace:!!ins.pair, link:ins.pair?'brace':'', staff:ins.staff||''});
+    draft.push({src:null, name:tr(ins.name), short:ins.short, clef:ins.clef, prog:ins.prog, inst:ins.id, oct:ins.oct||0, brace:!!ins.pair, link:ins.pair?'brace':'', staff:ins.staff||'', tr:ins.tr||''});
     if(ins.pair) draft.push({src:null, name:'', short:'', clef:ins.pair, prog:ins.prog, inst:ins.id, oct:0, brace:false, link:''});
     draw(); };
 }
@@ -4142,7 +4962,7 @@ function initUI(){
     if(!P && !['scan','scanRev','atril','lang','cloud','new','open','theme','palette','more','piano','samples','preview','metro','loop','darkPaper','rangeChk','names','colors','versions'].includes(b.dataset.tool)) return; d.run(); });
   $('nCancel').onclick=()=>{ if(P) $('newModal').hidden=true; };
   tsSymWire(document,'nNum','nDen','nSym');
-  $('nCreate').onclick=()=>{ newProject({title:$('nTitle').value.trim()||'Sin título', template:$('nTemplate').value, num:+$('nNum').value||4, den:+$('nDen').value, sym:$('nSym').value, key:$('nKey').value, measures:Math.max(1,+$('nMeasures').value||8), tempo:+$('nTempo').value||100, pickup:+$('nPick').value||0, shortenLast:$('nShort').checked}); $('newModal').hidden=true; };
+  $('nCreate').onclick=()=>{ newProject({title:$('nTitle').value.trim()||tr('Sin título'), template:$('nTemplate').value, num:+$('nNum').value||4, den:+$('nDen').value, sym:$('nSym').value, key:$('nKey').value, measures:Math.max(1,+$('nMeasures').value||8), tempo:+$('nTempo').value||100, pickup:+$('nPick').value||0, shortenLast:$('nShort').checked}); $('newModal').hidden=true; };
   $('fileOpen').onchange=e=>{ if(e.target.files[0]) openFile(e.target.files[0]); e.target.value=''; $('newModal').hidden=true; };
   $('btnExport').onclick=e=>{ e.stopPropagation(); $('exportMenu').classList.toggle('open'); };
   document.addEventListener('click',e=>{ if(!$('exportMenu').contains(e.target)) $('exportMenu').classList.remove('open'); });
@@ -4381,7 +5201,7 @@ async function openLibrary(){
   box.querySelector('#libFile').onchange=async e=>{ for(const f of e.target.files) await IDB.put('items',{id:uid(), type:'pdf', name:f.name.replace(/\.pdf$/i,''), blob:f, added:Date.now()}); openLibrary(); };
   box.addEventListener('click', async e=>{ const b=e.target.closest('[data-l]'); if(!b) return; const l=b.dataset.l, id=(b.closest('[data-id]')||{}).dataset?.id, lid=(b.closest('[data-list]')||{}).dataset?.list;
     if(l==='addpdf') box.querySelector('#libFile').click();
-    if(l==='addscore'){ await IDB.put('items',{id:uid(), type:'ptc', name:P.title||'Sin título', data:deep(P), added:Date.now()}); toast('Añadida a la biblioteca'); openLibrary(); }
+    if(l==='addscore'){ await IDB.put('items',{id:uid(), type:'ptc', name:P.title||tr('Sin título'), data:deep(P), added:Date.now()}); toast('Añadida a la biblioteca'); openLibrary(); }
     if(l==='open'){ AT.queue=null; closeDlg(); if(!AT.open) openAtril(); atOpenItem(await IDB.get('items',id)); }
     if(l==='del'){ if(!confirm('¿Quitar esta obra de la biblioteca?')) return; await IDB.del('items',id); openLibrary(); }
     if(l==='play'){ closeDlg(); atPlayList(await IDB.get('lists',lid)); }
