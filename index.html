@@ -184,6 +184,7 @@ footer label{color:var(--muted);font-size:13px;display:flex;align-items:center;g
 .modal .row label,.frow>label{color:var(--muted)}
 .pair{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .chk{display:inline-flex;align-items:center;gap:5px;color:var(--text)!important}
+.au-info{margin:8px 0 10px;font-size:13px;color:var(--muted);min-height:1.2em;overflow-wrap:anywhere}.au-info b{color:var(--text)}.au-where{margin:8px 0}#auBoth{width:100%;margin-top:4px}#auPlay{min-width:44px}
 .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .hint{font-size:12px;color:var(--muted)}
 .logo-slot{display:inline-block;line-height:0}
@@ -489,6 +490,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
   <symbol id="i-explode" viewBox="0 0 24 24"><path d="M3 12h6M9 12l11-7M9 12h11M9 12l11 7"/><circle cx="20" cy="5" r="1.4" fill="currentColor"/><circle cx="20" cy="12" r="1.4" fill="currentColor"/><circle cx="20" cy="19" r="1.4" fill="currentColor"/></symbol>
   <symbol id="i-implode" viewBox="0 0 24 24"><path d="M4 5l11 7M4 12h11M4 19l11-7M15 12h6"/><circle cx="4" cy="5" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="19" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/><path d="M21 4v5l-2.5-1"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></symbol>
   <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></symbol>
   <symbol id="i-arp" viewBox="0 0 24 24"><path d="M12 2c2 1.5-2 3 0 4.5s-2 3 0 4.5-2 3 0 4.5-2 3 0 4.5"/></symbol>
@@ -542,7 +544,7 @@ header .brand > span:not(.logo-slot){font-weight:800;letter-spacing:-.02em}
       <div class="menu-list"><button data-tool="save"></button><button data-tool="saveVer"></button><button data-tool="versions"></button><button data-tool="camera"></button><button data-tool="xml"></button><button data-tool="mid"></button><button data-tool="pdf"></button><button data-tool="pdfParts"></button><button data-tool="rehearsal"></button></div>
     </div>
     <span class="only-mob" style="display:contents"><button data-tool="open"></button></span><button data-tool="more" class="only-t"></button>
-    <input type="file" id="fileOpen" accept=".ptc,.noa,.musicxml,.xml,.mxl,.mscz,.mscx,application/json" hidden>
+    <input type="file" id="fileOpen" accept=".ptc,.noa,.musicxml,.xml,.mxl,.mscz,.mscx,application/json,audio/*,.mp3,.m4a,.wav,.ogg,.opus,.aac,.flac" hidden>
   </header>
 
   <aside id="aside">
@@ -1338,7 +1340,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.26 · 2027-01-01';
+const APP_VERSION = '1.27 · 2027-01-01';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -2062,6 +2064,7 @@ async function play(){
   const pre = settings.countIn ? fullCap(cm)*TL0.spb[0] : 0;
   const t0=AC.currentTime+.15+pre, ev0=buildEvents(order), ev=REH? rehMix(ev0, t0) : ev0;
   if(pre) pulsesAt(cm).forEach(p=>{ if(p.l<3 || settings.metroSub) click(t0-pre+p.b*TL0.spb[0], p.l); });
+  if(playT0Hook){ const h=playT0Hook; playT0Hook=null; h(t0); }   /* 1.27: audio á vez (audPlay) */
   ev.forEach(e=>sound(pls[e.prog], e.midi, t0+e.t, e.d, e.gain, e.prog));
   if(settings.metro) metroEvents(order).forEach(c=>click(t0+c.t, c.lvl));
   const TL=timeline(order), base=(t0-AC.currentTime)*1000;
@@ -2325,6 +2328,11 @@ function importXML(txt){
 function clefAt0(l, m){ for(let i=m-1;i>=0;i--) if(l.clefs[i]) return l.clefs[i]; return l.clef; }
 /* ---------- abrir archivos: .ptc, MusicXML (.musicxml/.xml/.mxl) y MuseScore (.mscz/.mscx) ---------- */
 function openFile(file){
+  const ext0=(file.name.split('.').pop()||'').toLowerCase();
+  if(/^audio\//.test(file.type||'') || ['mp3','m4a','wav','ogg','oga','opus','aac','flac','weba'].includes(ext0)){   /* 1.27: audio → partitura (na partitura aberta ou nunha nova) */
+    AUD={file, fresh:!P};
+    if(!P) newProject({title:file.name.replace(/\.[^.]+$/,'')||tr('Sin título'), template:'solo', num:4, den:4, key:'C', measures:8, tempo:100, pickup:0});
+    openAudio(); return; }
   if(typeof leaveCloud==='function') leaveCloud();
   const ext=(file.name.split('.').pop()||'').toLowerCase(), r=new FileReader();
   if(ext==='mxl'||ext==='mscz'){
@@ -2575,7 +2583,7 @@ function buildMicPanel(){
     <div class="mp-level"><div id="mpLevel"></div></div>
     <div class="pair mp-modes"><button class="btn" data-m="write">Escribir</button><button class="btn" data-m="tune">Afinador</button><button class="btn" data-m="rhythm" title="Cantar con ritmo">Con ritmo</button></div>
     <div class="mp-rhy" id="mpRhy"><label class="mp-sens">Figura más corta <select id="mpGrid"><option value="0.5">♪ corchea</option><option value="0.25">𝅘𝅥𝅯 semicorchea</option></select></label>
-      <button class="btn primary" id="mpRec" data-m="rec">● Grabar con metrónomo</button><button class="btn" id="mpHear" data-m="hear" hidden>▶ Escuchar lo cantado</button></div>
+      <button class="btn primary" id="mpRec" data-m="rec">● Grabar con metrónomo</button><button class="btn" id="mpHear" data-m="hear" hidden>▶ Escuchar lo cantado</button><button class="btn" data-m="file" title="Audio → partitura">📂 <span>Desde un audio…</span></button></div>
     <label class="mp-sens">Sensibilidad <input type="range" min="1.5" max="6" step=".5" value="${mic.sens}" id="mpSens"></label>
     <p class="hint" id="mpHint"></p>`;
   document.body.appendChild(p);
@@ -2583,7 +2591,7 @@ function buildMicPanel(){
     $('mpRhy').hidden = mic.mode!=='rhythm';
     $('mpHint').textContent = mic.mode==='write' ? tr('Canta o toca: cada nota estable se escribe con la figura elegida. Para repetir la misma nota, haz una pequeña pausa o un nuevo ataque.') : mic.mode==='rhythm' ? tr('Canta con la sílaba «da» siguiendo el metrónomo (antes suena un compás de entrada). Al parar, se escriben las notas con su ritmo desde el compás seleccionado o el primero libre.') : tr('Afinador: muestra la nota y cuántos cents se aparta, sin escribir nada.'); };
   p.addEventListener('click', e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const k=b.dataset.m; if(k==='close') return stopMic();
-    if(k==='rec') return rhythmRec(); if(k==='hear') return rhythmHear();
+    if(k==='rec') return rhythmRec(); if(k==='hear') return rhythmHear(); if(k==='file') return openAudio();
     if(mic.rec) rhythmStop(false); mic.mode=k; settings.micMode=mic.mode; saveSettings(); sync(); });
   mic.grid=settings.micGrid||.5; $('mpGrid').value=String(mic.grid); $('mpGrid').onchange=e=>{ mic.grid=+e.target.value; settings.micGrid=mic.grid; saveSettings(); };
   $('mpSens').oninput=e=>{ mic.sens=+e.target.value; settings.micSens=mic.sens; saveSettings(); };
@@ -2723,6 +2731,126 @@ function rhythmUI(){
   if(!mic.rec){ const c=$('mpCents'); if(c) c.textContent=tr('Escuchando…'); }
 }
 function rhythmHear(){ if(!mic||!mic.recUrl) return; const a=new Audio(mic.recUrl); a.play().catch(()=>toast('No se pudo reproducir la grabación')); }
+/* ---------- 1.27: audio a partitura ----------
+   Un ficheiro de audio cunha melodía analízase no propio dispositivo (o audio non sae del nin se garda):
+   audMono + audDecim (filtro Butterworth de 4.º orde e diezmado a ~11 kHz) → audFrames (lecturas YIN cada 20 ms, coma no micrófono)
+   → rhythmSegs → audTempo (tempo polos inicios: a grade que mellor cadra, e entre as parecidas a máis próxima ao da partitura)
+   → audWarp (segue o tempo nota a nota: quen canta sen metrónomo acelera e retarda) → rhythmQuant/rhythmWrite coma «Con ritmo».
+   A primeira nota cae na parte 1 do compás de inicio. */
+function audMono(buf){ const n=buf.numberOfChannels, L=buf.length, out=new Float32Array(L);
+  for(let c=0;c<n;c++){ const d=buf.getChannelData(c); for(let i=0;i<L;i++) out[i]+=d[i]/n; } return out; }
+function audDecim(x, sr){ const k=Math.max(1, Math.floor(sr/11025)); if(k===1) return {x, sr};
+  const K=Math.tan(Math.PI*.45*sr/k/2/sr), Q=Math.SQRT1_2, nn=1/(1+K/Q+K*K), b0=K*K*nn, b1=2*b0, a1=2*(K*K-1)*nn, a2=(1-K/Q+K*K)*nn;
+  let y=x; for(let pass=0;pass<2;pass++){ const o=new Float32Array(y.length); let x1=0,x2=0,y1=0,y2=0;
+    for(let i=0;i<y.length;i++){ const v=y[i], r=b0*v+b1*x1+b0*x2-a1*y1-a2*y2; x2=x1; x1=v; y2=y1; y1=r; o[i]=r; } y=o; }
+  const out=new Float32Array(Math.floor(y.length/k)); for(let i=0;i<out.length;i++) out[i]=y[i*k];
+  return {x:out, sr:sr/k}; }
+function audFrames(x, sr, from, to, out){ /* lecturas desde a mostra `from` ata `to` (para ir a anacos sen bloquear) */
+  const N=sr>13000?1024:512, hop=Math.round(sr*.02), b=new Float32Array(N);
+  for(let i=from;i<to && i+N<=x.length;i+=hop){ for(let j=0;j<N;j++) b[j]=x[i+j];
+    const y=yinPitch(b, sr); out.push({t:(i+N/2)/sr, midi: y.f && y.clar>.8 ? 69+12*Math.log2(y.f/440) : null, rms:y.rms}); }
+  return out; }
+function audThr(fr){ const r=fr.map(f=>f.rms).sort((a,b)=>a-b); if(!r.length) return .01;
+  const q=p=>r[Math.min(r.length-1, Math.floor(p*r.length))]; return Math.max(.002, q(.1)*3, q(.9)*.12); }
+function audTempo(on, prior, g){ /* on: inicios (s); prior: negras por minuto da partitura; g: grade en negras */
+  if(on.length<3) return prior;
+  const o0=on[0], fit=b=>{ const u=60/b*g; let e=0; on.forEach(t=>{ const d=(t-o0)/u; e+=Math.abs(d-Math.round(d)); }); return e/on.length; };  /* erro medio en unidades da grade */
+  const C=[]; for(let b=40;b<=220;b++) C.push({b, e:fit(b)});
+  const mn=Math.min(...C.map(c=>c.e));
+  const ok=C.filter((c,i)=>c.e<=mn+.03 && C.slice(Math.max(0,i-3),i+4).every(d=>d.e>=c.e));   /* mínimos locais que cadran case tan ben coma o mellor */
+  const best=ok.reduce((a,c)=>Math.abs(Math.log2(c.b/prior))<Math.abs(Math.log2(a.b/prior))? c : a);
+  let bb=best.b, be=best.e; for(let b=best.b-1.5;b<=best.b+1.5+1e-9;b+=.1){ const e=fit(b); if(e<be-1e-9){ be=e; bb=b; } }
+  return Math.round(bb); }
+function audWarp(segs, spq, g){ /* segundos → negras seguindo o tempo: cada inicio vai á grade desde o anterior e o tempo local axústase cos últimos */
+  if(!segs.length) return [];
+  const out=[], pts=[]; let cur=spq, lt=segs[0].s, lb=0;
+  segs.forEach((sg,i)=>{ let b=0;
+    if(i){ const pred=lb+(sg.s-lt)/cur; b=Math.max(lb+g, Math.round(pred/g)*g);
+      if(sg.s-lt < .6*g*cur) b=Math.round(pred/g)*g;            /* moi preto da anterior: rhythmQuant xúntaas */ }
+    pts.push([sg.s,b]); if(pts.length>8) pts.shift();
+    if(pts.length>=3){ const n=pts.length, mt=pts.reduce((a,p)=>a+p[0],0)/n, mb=pts.reduce((a,p)=>a+p[1],0)/n;
+      let sxy=0, sxx=0; pts.forEach(p=>{ sxy+=(p[1]-mb)*(p[0]-mt); sxx+=(p[1]-mb)**2; });
+      if(sxx>1e-9){ const k=sxy/sxx; cur=Math.min(spq*1.2, Math.max(spq/1.2, .5*cur+.5*k)); } }
+    out.push({s:b, e:b+(sg.e-sg.s)/cur, midi:sg.midi}); lt=sg.s; lb=b; });
+  return out; }
+let AUD=null, playT0Hook=null;   /* {buf, fr, segs, name, dur, wrote, src} — só en memoria */
+function openAudio(){
+  if(!P) return; if(mic) stopMic();
+  const box=dlg('Audio → partitura', `<p class="hint">Una grabación de una sola melodía (voz o instrumento), mejor a tempo estable. Se analiza en este dispositivo: el audio no se sube a ninguna parte.</p>
+    <div class="pair au-top"><button class="btn" id="auPick">📂 <span>Elegir audio…</span></button><button class="btn" id="auPlay" title="Escuchar el audio" aria-label="Escuchar el audio" disabled>▶</button></div>
+    <p class="au-info" id="auInfo"></p>
+    <div class="frow"><label><span>Tempo</span> (♩)</label><div class="pair"><input type="number" id="auBpm" min="30" max="260" inputmode="numeric" style="width:70px"><button class="btn" id="auHalf" title="Mitad de tempo (figuras más cortas)">÷2</button><button class="btn" id="auDbl" title="Doble de tempo (figuras más largas)">×2</button><button class="btn" id="auEst" title="Estimar el tempo" aria-label="Estimar el tempo">≈</button></div></div>
+    <div class="frow"><label>Figura más corta</label><select id="auGrid"><option value="0.5">♪ corchea</option><option value="0.25">𝅘𝅥𝅯 semicorchea</option></select></div>
+    <label class="chk"><input type="checkbox" id="auSetT"> <span>Poner este tempo en la partitura</span></label>
+    <p class="hint au-where" id="auWhere"></p>
+    <button class="btn" id="auBoth" hidden>▶ <span>Audio + partitura</span></button>
+    <input type="file" id="auIn" accept="audio/*,.mp3,.m4a,.wav,.ogg,.oga,.opus,.webm,.aac,.flac" hidden>`, ()=>{ audWrite(); return false; }, 'Escribir');
+  const ok=box.querySelector('[data-dlg=ok]'); ok.disabled=true; ok.id='auOk';
+  box.querySelector('[data-dlg=cancel]').onclick=()=>{ audStop(); closeDlg(); };
+  const p=curPart(), v=sel?sel.v:tool.voice; AUD=Object.assign(AUD||{}, {p, v, m0:rhythmStart(p,v), wrote:false, fresh:!!(AUD&&AUD.file&&AUD.fresh)});
+  $('auBpm').value=Math.round(tempoAt(Math.min(AUD.m0,nM()-1))); $('auGrid').value=String(settings.micGrid||.5);
+  $('auSetT').checked = AUD.m0===0;
+  const nm=P.parts[p].name||tr('Pentagrama')+' '+(p+1);
+  $('auWhere').innerHTML=`<span>Se escribe en</span> <b>${escH(nm)}</b>${v>1?` · <span>Voz</span> ${v}`:''} · <span>c.</span> ${numOf(Math.min(AUD.m0,nM()))}`;
+  $('auPick').onclick=()=>$('auIn').click();
+  $('auIn').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) audLoad(f); };
+  $('auPlay').onclick=()=>audPlay(false); $('auBoth').onclick=()=>audPlay(true);
+  $('auEst').onclick=()=>{ if(AUD.segs) $('auBpm').value=audTempo(AUD.segs.map(s=>s.s), tempoAt(Math.min(AUD.m0,nM()-1)), +$('auGrid').value); };
+  $('auHalf').onclick=()=>{ $('auBpm').value=Math.max(30,Math.round(+$('auBpm').value/2)); };
+  $('auDbl').onclick=()=>{ $('auBpm').value=Math.min(260,Math.round(+$('auBpm').value*2)); };
+  $('auGrid').onchange=e=>{ settings.micGrid=+e.target.value; saveSettings(); };
+  if(AUD.buf) audShow(); else if(AUD.file) audLoad(AUD.file);
+}
+async function audLoad(file){
+  const info=$('auInfo'); audStop(); AUD.buf=null; AUD.segs=null; AUD.name=file.name; AUD.file=null;
+  const ok=$('auOk'); if(ok) ok.disabled=true; $('auPlay').disabled=true; $('auBoth').hidden=true;
+  info.innerHTML=`<span>Analizando…</span> <b id="auPct">0 %</b>`;
+  try{
+    const cx=ac(), ab=await file.arrayBuffer();
+    const buf=await new Promise((res,rej)=>{ const pr=cx.decodeAudioData(ab, res, rej); if(pr && pr.then) pr.then(res,rej); });
+    if(buf.duration>300) throw new Error('long');
+    const d=audDecim(audMono(buf), buf.sampleRate), fr=[], step=Math.round(d.sr*4);
+    for(let i=0;i<d.x.length;i+=step){ audFrames(d.x, d.sr, i, Math.min(d.x.length,i+step), fr);
+      const pc=$('auPct'); if(pc) pc.textContent=Math.min(99,Math.round(i/d.x.length*100))+' %'; await new Promise(r=>setTimeout(r,0)); if(!$('auInfo')) return; }
+    AUD.buf=buf; AUD.fr=fr; AUD.thr=audThr(fr); AUD.segs=rhythmSegs(fr,{thr:AUD.thr}); AUD.dur=buf.duration;
+    if(AUD.segs.length>=3) $('auBpm').value=audTempo(AUD.segs.map(s=>s.s), tempoAt(Math.min(AUD.m0,nM()-1)), +$('auGrid').value);
+    audShow();
+  }catch(e){ console.warn(e); info.innerHTML = `<span>${e&&e.message==='long'?tr('El audio es demasiado largo (máximo 5 minutos)'):tr('No se pudo leer ese audio')}</span>`; }
+}
+function audShow(){ const info=$('auInfo'); if(!info||!AUD||!AUD.buf) return;
+  const n=AUD.segs.length, mm=Math.floor(AUD.dur/60), ss=String(Math.round(AUD.dur%60)).padStart(2,'0');
+  info.innerHTML=`🎵 <b>${escH(AUD.name||'')}</b> · ${mm}:${ss} · <b>${n}</b> <span>${n===1?'nota':'notas'}</span>`+(n?'':` · <span>No se ha oído ninguna nota</span>`);
+  $('auPlay').disabled=false; const ok=$('auOk'); if(ok) ok.disabled=!n; $('auBoth').hidden=!AUD.wrote; }
+function audWrite(){
+  if(!AUD||!AUD.segs||!AUD.segs.length) return;
+  const bpm=Math.min(260,Math.max(30,+$('auBpm').value||tempoAt(0))), g=+$('auGrid').value;
+  const ev=rhythmQuant(audWarp(AUD.segs, 60/bpm, g), {spq:1, g, lat:0});
+  if(!ev.length){ toast('No se ha oído ninguna nota'); return; }
+  audStop();
+  if(AUD.wrote && history.length){ P=JSON.parse(history.pop()); if(CLOUD.id) rebase(P); }   /* volver escribir: desfai a escritura anterior */
+  try{ snapshot(); }catch(e){ return; }
+  if($('auSetT').checked){ const tm=Math.min(AUD.m0,nM()-1);
+    if(tm===0) P.tempo=Math.round(bpm/tempoMark(0).beat); else { const X=mt(tm); X.tempo=Math.round(bpm/pulseLen(tm)); delete X.tempoBeat; } }
+  if(AUD.fresh){ const mids=AUD.segs.map(x=>x.midi); if(median(mids)<55){ P.parts[AUD.p].clef='bass'; } }
+  const span=rhythmWrite(ev, AUD.p, AUD.v, AUD.m0); AUD.wrote=true; AUD.bpm=bpm;
+  const arr=voiceArr(P.parts[AUD.p],AUD.v), i=arr[span[0]].findIndex(n=>!n.rest);
+  sel={p:AUD.p, v:AUD.v, m:span[0], n:Math.max(0,i)}; range=null; render(); scrollToMeasure(span[0]);
+  const ok=$('auOk'); if(ok) ok.textContent=tr('Volver a escribir');
+  $('auBoth').hidden=false; audShow();
+  toast(`Escritas ${ev.length} notas · c. ${numOf(span[0])}–${numOf(span[1])}`);
+}
+function audStop(){ playT0Hook=null; if(AUD&&AUD.src){ try{ AUD.src.stop(); }catch(e){} AUD.src=null; } if(playing) stop(); const b=$('auPlay'); if(b) b.textContent='▶'; }
+function audPlay(withScore){
+  if(!AUD||!AUD.buf) return; const was=!!AUD.src||playing; audStop(); if(was && !withScore) return;
+  const cx=ac(), src=cx.createBufferSource(); src.buffer=AUD.buf; src.connect(cx.destination); AUD.src=src;
+  src.onended=()=>{ if(AUD&&AUD.src===src){ AUD.src=null; const b=$('auPlay'); if(b) b.textContent='▶'; } };
+  if(!withScore){ src.start(); const b=$('auPlay'); if(b) b.textContent='■'; return; }
+  /* audio e partitura á vez: a primeira nota do audio cae no primeiro pulso do compás de inicio */
+  const a0=AUD.segs.length? AUD.segs[0].s : 0;
+  sel={p:AUD.p, v:AUD.v, m:AUD.m0, n:0}; range=null;
+  playT0Hook=t0=>{ const lead=Math.min(a0, Math.max(0,t0-cx.currentTime)); src.start(t0-lead, a0-lead); live.push(src); };
+  play();
+}
 /* ---------- 1.16: ensaio de coro ----------
    REH = {p (a miña parte), mine 'up'|'mute', res: Map(nota → desvío en cents)}. A parte propia destácase (o resto en gris no editor),
    na reprodución soa forte (ou calada) e o resto baixo. «Cantar e avaliar»: o micrófono le a altura cada 30 ms durante a reprodución
@@ -4447,6 +4575,24 @@ Micrófono|Micrófono|Micròfon|Mikrofonoa
 Escribir|Escribir|Escriure|Idatzi
 Afinador|Afinador|Afinador|Afinagailua
 Con ritmo|Con ritmo|Amb ritme|Erritmoarekin
+Audio → partitura|Audio → partitura|Àudio → partitura|Audioa → partitura
+Audio → partitura: abrir una grabación de una melodía|Audio → partitura: abrir unha gravación dunha melodía|Àudio → partitura: obrir un enregistrament d'una melodia|Audioa → partitura: melodia baten grabazioa ireki
+Una grabación de una sola melodía (voz o instrumento), mejor a tempo estable. Se analiza en este dispositivo: el audio no se sube a ninguna parte.|Unha gravación dunha soa melodía (voz ou instrumento), mellor a tempo estable. Analízase neste dispositivo: o audio non se sobe a ningures.|Un enregistrament d'una sola melodia (veu o instrument), millor a tempo estable. S'analitza en aquest dispositiu: l'àudio no es puja enlloc.|Melodia bakar baten grabazioa (ahotsa edo instrumentua), hobe tempo egonkorrean. Gailu honetan aztertzen da: audioa ez da inora igotzen.
+Elegir audio…|Escoller audio…|Triar àudio…|Audioa aukeratu…
+Escuchar el audio|Escoitar o audio|Escoltar l'àudio|Audioa entzun
+Mitad de tempo (figuras más cortas)|Metade de tempo (figuras máis curtas)|Meitat de tempo (figures més curtes)|Tempo erdia (figura laburragoak)
+Doble de tempo (figuras más largas)|Dobre de tempo (figuras máis longas)|Doble de tempo (figures més llargues)|Tempo bikoitza (figura luzeagoak)
+Estimar el tempo|Estimar o tempo|Estimar el tempo|Tempoa kalkulatu
+Poner este tempo en la partitura|Poñer este tempo na partitura|Posar aquest tempo a la partitura|Tempo hau partituran jarri
+Se escribe en|Escríbese en|S'escriu a|Hemen idazten da:
+Audio + partitura|Audio + partitura|Àudio + partitura|Audioa + partitura
+Analizando…|Analizando…|Analitzant…|Aztertzen…
+El audio es demasiado largo (máximo 5 minutos)|O audio é longo de máis (máximo 5 minutos)|L'àudio és massa llarg (màxim 5 minuts)|Audioa luzeegia da (gehienez 5 minutu)
+No se pudo leer ese audio|Non se puido ler ese audio|No s'ha pogut llegir aquest àudio|Ezin izan da audio hori irakurri
+nota|nota|nota|nota
+notas|notas|notes|nota
+Volver a escribir|Volver escribir|Tornar a escriure|Berriro idatzi
+Desde un audio…|Desde un audio…|Des d'un àudio…|Audio batetik…
 Cantar con ritmo|Cantar con ritmo|Cantar amb ritme|Erritmoarekin kantatu
 Figura más corta|Figura máis curta|Figura més curta|Figura laburrena
 ♪ corchea|♪ corchea|♪ corxera|♪ kortxea
@@ -4636,6 +4782,7 @@ tl('preview',{i:'i-ear',t:'Oír las notas al escribir',cat:'Sonido',run:()=>{ se
 tl('fing',{i:'i-fing',t:'Digitación',cat:'Articulación',run:setFing,on:()=>!!(SN()&&SN().fing)});
 tl('arp',{i:'i-arp',t:'Arpegio (acordes)',cat:'Articulación',run:toggleArp,on:()=>!!(SN()&&SN().arp)});
 tl('trem',{i:'i-trem',t:'Trémolo (1, 2 o 3 barras)',cat:'Articulación',run:cycleTrem,on:()=>!!(SN()&&SN().trem)});
+tl('audio',{i:'i-audio',t:'Audio → partitura: abrir una grabación de una melodía',cat:'Sonido',modal:1,run:()=>openAudio()});
 tl('mic',{i:'i-mic',t:'Dictado por micrófono (canta o toca nota a nota)',cat:'Sonido',run:toggleMic,on:()=>!!mic});
 tl('rehearse',{i:'i-choir',t:'Ensayo de coro: tu voz destacada y afinación nota a nota',cat:'Sonido',run:openRehearse,on:()=>!!REH});
 tl('aula',{i:'i-task',t:'Modo aula: tareas con copia por alumno, entrega y corrección (nube)',cat:'Archivo',run:()=>{ if(!CLOUD.id) return openCloudDlg(); if(TASK.sub && ME && TASK.sub.student===ME.id) return taskInfo(); if(TASK.sub) return taskFixDlg(); taskDlg(); },on:()=>!!(TASK.sub||TASK.teach)});
@@ -4702,7 +4849,7 @@ const GROUPS=[
 const DOCK=[['w','h','q','8','16','dot','rest','sharp','flat','natural','chord','tie','tup','v1','v2','v3','v4'],['play','up','down','left','right','del','undo','redo','lyric','piano','mic','more']];
 const SHEET=[['Escritura',['v1','v2','v3','v4','explode','implode','ott8va','ott8vb','grace','32','tup2','tup4','tup5','tup6','dsharp','dflat','copy','cut','paste','selAll']],['Articulación y ornamentos',['stacc','stacciss','accent','marcato','tenuto','fermata','breath','breathV','caesura','bowUp','bowDown','harmo','stopped','snap','trill','mordent','turn','arp','trem','fing']],
   ['Expresión',['ppp','pp','p','mp','mf','f','ff','fff','sf','sfz','fp','cresc','dim','slur','gliss','ped','text','harm','verse']],['Barras',['bAuto','bNone','bStart','bJoin','regroup','autoGroup']],['Compás',['addM','insM','delM','measProps','mrep','repS','repE']],
-  ['Partitura y sonido',['instr','transp','trview','page','mixer','loop','metro','metroSub','countIn','mic','rehearse','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','comments','aula','new','scan','open','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
+  ['Partitura y sonido',['instr','transp','trview','page','mixer','loop','metro','metroSub','countIn','mic','audio','rehearse','samples','preview','palette']],['Vista',['atril','zout','zfit','zin','lang','styles','inspector','layout','names','colors','theme','darkPaper','rangeChk','goto']],['Archivo',['cloud','comments','aula','new','scan','open','audio','save','saveVer','versions','camera','xml','mid','pdf','pdfParts','rehearsal']]];
 function btnHTML(id){ const d=T[id]; if(!d) return '';
   const inner = d.g ? `<span class="glyph" data-glyph="${d.g}"></span>` : d.i ? `<svg class="ic"><use href="#${d.i}"/></svg>` : `<span class="tx">${d.txt}</span>`;
   const kb = d.k && d.k.length<=2 ? `<kbd>${d.k}</kbd>` : '';
