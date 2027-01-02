@@ -166,6 +166,11 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - 1.23 solución: `pc_tasks.sol_id` (uuid → pc_scores, on delete set null; supabase/aula-sol.sql). `taskCmp` compara con `sol_id` se existe, se non co orixinal (`score_id`). Lista de entregas: select coas partituras da profesora (`owner`=ME, sen o orixinal; `tkSolFill`), «＋» `taskNewSol` copia o orixinal (insert sen returning) e fixa `sol_id`, 🎯 ábrea. `tkQ` fai as consultas con `,due,sol_id` e repite sen a columna que falte.
 - Subir á nube: `uploadCurrent` xera o uuid no cliente e fai o insert sen `.select()`: cun `insert … returning`, a política de lectura de pc_scores (`pc_role(id)`, función stable) non ve a fila nova no mesmo comando e PostgREST devolvía erro de RLS (comprobado en SQL; antes de 1.20 subir partituras fallaba). Non usar `.insert().select()` en táboas cuxa política de lectura consulte a propia táboa.
 
+## Persoas con acceso (1.30)
+- `pc_members.name` (≤ 40) e `joined_at` (supabase/members.sql, xa aplicado). O nome pono cada persoa con `pc_member_hello(sid, nm)` (security definer, só a súa fila e só o nome: nunca unha política de update para membros, porque podería cambiar o seu `role`), chamado en `openCloud` e ao cambiar «O teu nome» (`memberHello`). Sen columnas, `shareDlg` volve á consulta sen nomes.
+- `shareDlg`: permiso e quitar por persoa (política «gestionar» da dona) + broadcast `acl` {uid|'*'} → `onAcl` volve ler o rol: sen fila → `leaveCloud` (a partitura queda no equipo); outro rol → `CLOUD.role` (`cloudReadOnly` é dinámico). A presenza leva `uid` (● na lista).
+- `cloudDup(id)`: copia `data` nun uuid novo (`newUuid`, insert sen returning) co título `dupTitle` («X (copia)», «X (copia 2)»…). «Deixar» = delete da propia fila (política «salir»).
+
 ## Probas
 - Os CDN poden estar bloqueados no contorno de probas: instalar as mesmas versións con npm e servilas con `page.route`; servir a app por http (non file://) e lanzar node con `LANG=C.UTF-8` (sen iso as descargas con acentos chámanse «download»).
 

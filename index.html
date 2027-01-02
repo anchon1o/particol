@@ -272,6 +272,7 @@ footer label{color:var(--muted);font-size:13px;display:flex;align-items:center;g
 .verrow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .verrow .vinfo{flex:1;display:flex;flex-direction:column;min-width:0}
 .verrow .vinfo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shm select{max-width:46%;min-height:36px}.shon{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2e9e4f;margin-right:6px;vertical-align:middle}
 
 /* modo lectura oscuro: toda la partitura invertida, con símbolos claros garantizados */
 #pages.dark .paper{filter:invert(1) hue-rotate(180deg)}
@@ -1372,7 +1373,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.29 · 2027-01-02';
+const APP_VERSION = '1.30 · 2027-01-02';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -3329,12 +3330,14 @@ async function openCloud(id){
   if(pd && pd.id===id && pd.data && pd.base && role!=='viewer'){ const theirs=deep(CLOUD.syn), rev=CLOUD.rev; CLOUD.applying=true;
     try{ P=normalize(pd.data); CLOUD.syn=pd.base; CLOUD.dirty=true; adopt(theirs, rev); } finally{ CLOUD.applying=false; }
     if(CLOUD.dirty){ CLOUD.dn=(CLOUD.dn||0)+1; toast('Recuperados los cambios que no se habían subido'); persist().then(ok=>{ if(ok) cast({reload:true}); }); } render(); }
-  CLOUD.base=hashes(); joinChannel(); setUrl(id); cloudBadge(CLOUD.dirty?'dirty':'ok'); closeDlg(); loadComments(); await loadTask();
+  CLOUD.base=hashes(); joinChannel(); setUrl(id); cloudBadge(CLOUD.dirty?'dirty':'ok'); closeDlg(); loadComments(); memberHello(); await loadTask();
 }
+/* 1.30: o nome desta persoa na lista «Persoas con acceso» da dona (sen a función RPC, nada) */
+function memberHello(){ if(CLOUD.id && ME && CLOUD.role!=='owner') try{ Promise.resolve(SB.rpc('pc_member_hello',{sid:CLOUD.id, nm:myName()})).catch(()=>{}); }catch(e){} }
 async function uploadCurrent(){
   if(!P) return; const body=JSON.stringify(P); if(body.length>MAX_BYTES){ toast('La partitura es demasiado grande para la nube'); return; }
   /* 1.20: o id xérase aquí e insértase sen «returning»: a política de lectura (pc_role) non ve a fila nova no mesmo comando e o insert…select fallaba por RLS */
-  const id=(crypto.randomUUID? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+  const id=newUuid();
   const {error}=await SB.from('pc_scores').insert({id, title:P.title||'Sin título', data:P});
   if(error){ toast('No se pudo subir: '+error.message); return; } toast('Partitura en la nube'); openCloud(id);
 }
@@ -3480,13 +3483,14 @@ function joinChannel(){
   const ch=SB.channel('pc:'+CLOUD.id, {config:{broadcast:{self:false}, presence:{key:CLOUD.me}}});
   ch.on('broadcast', {event:'ed'}, ({payload})=>onRemote(payload));
   ch.on('broadcast', {event:'cm'}, ()=>loadComments());
+  ch.on('broadcast', {event:'acl'}, ({payload})=>onAcl(payload));
   ch.on('broadcast', {event:'tk'}, ({payload})=>{ if(payload && payload.sent && TASK.teach) toast('Nueva entrega: '+payload.sent); loadTask(); });
   ch.on('presence', {event:'sync'}, ()=>{ CLOUD.peers=ch.presenceState(); drawPeers(); cloudBadge(); });
   ch.subscribe(st=>{ if(st==='SUBSCRIBED'){ trackMe(); resync(); } });
   CLOUD.chan=ch;
 }
 function trackMe(){ if(!CLOUD.chan) return; const s = sel? {p:sel.p,m:sel.m} : range? {p:range.p0,m:range.m0,m1:range.m1} : null;
-  CLOUD.chan.track({name:myName(), color:myColor(), sel:s, ro:cloudReadOnly()||undefined}).catch(()=>{}); }
+  CLOUD.chan.track({name:myName(), color:myColor(), uid:ME&&ME.id||undefined, sel:s, ro:cloudReadOnly()||undefined}).catch(()=>{}); }
 function peerList(){ return Object.entries(CLOUD.peers||{}).filter(([k])=>k!==CLOUD.me).map(([k,a])=>a[a.length-1]).filter(Boolean).map(u=>({...u, name:String(u.name||'?').slice(0,24), color:/^#[0-9a-f]{3,8}$/i.test(u.color||'')?u.color:'#888888'})); }
 function drawPeers(){
   pageEls.forEach(pe=>{ if(pe.rg) pe.rg.querySelectorAll('.peer').forEach(e=>e.remove()); });
@@ -3518,17 +3522,20 @@ async function openCloudDlg(shared){
     bx.querySelector('#cSend').onclick=send; bx.querySelector('#cMail').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); send(); } }); return; }
   const {data:list, error}=await SB.from('pc_scores').select('id,title,updated_at,owner').order('updated_at',{ascending:false}).limit(300);
   const cur = CLOUD.id ? `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">${taskLocked()?'Entregada':cloudReadOnly()?'Solo lectura':CLOUD.role==='owner'?'Es tuya':'Puedes editarla'}</span>${peerList().length?`<div class="peers"><span class="hint">Ahora mismo aquí:</span>${peerList().map(u=>`<button class="peerchip" style="--pc:${/^#[0-9a-f]{3,8}$/i.test(u.color||'')?u.color:'#888'}" data-peer="${u.sel?+u.sel.m||0:0}" title="Ir a donde está"><i></i>${escH(u.name)}${u.sel?` · c. ${(+u.sel.m||0)+1}`:''}</button>`).join('')}</div>`:''}
-      <div class="pair">${CLOUD.role==='owner'?'<button class="btn primary" data-c="share">Compartir…</button>':''}${cloudReadOnly()?'':'<button class="btn" data-c="ver">Guardar versión en la nube</button>'}<button class="btn" data-c="vers">Versiones…</button><button class="btn" data-c="cmts">Comentarios…</button>${CLOUD.role==='owner'&&!TASK.sub||TASK.sub&&!(ME&&TASK.sub.student===ME.id)?'<button class="btn" data-c="task">Tarea para la clase…</button>':''}<button class="btn" data-c="leave">Trabajar sin nube</button></div></div>`
+      <div class="pair">${CLOUD.role==='owner'?'<button class="btn primary" data-c="share">Compartir…</button>':''}${cloudReadOnly()?'':'<button class="btn" data-c="ver">Guardar versión en la nube</button>'}<button class="btn" data-c="vers">Versiones…</button><button class="btn" data-c="dupcur">Hacer una copia</button><button class="btn" data-c="cmts">Comentarios…</button>${CLOUD.role==='owner'&&!TASK.sub||TASK.sub&&!(ME&&TASK.sub.student===ME.id)?'<button class="btn" data-c="task">Tarea para la clase…</button>':''}<button class="btn" data-c="leave">Trabajar sin nube</button></div></div>`
     : `<div class="ins-sec"><b>Partitura abierta</b><span class="hint">Ahora mismo solo está en este equipo.</span><div class="pair"><button class="btn primary" data-c="up">Subir a la nube</button></div></div>`;
   const rows=(list||[]).map(s=>`<div class="verrow" data-id="${s.id}"><div class="vinfo"><b>${escH(s.title)}</b><span class="hint">${tr(s.owner===ME.id?'tuya':'compartida contigo')} · ${new Date(s.updated_at).toLocaleString()}</span></div>
-      <button class="btn" data-c="open">Abrir</button>${s.owner===ME.id?'<button class="iconbtn" data-c="del" title="Borrar de la nube"><svg class="ic"><use href="#i-trash"/></svg></button>':''}</div>`).join('');
+      <button class="btn" data-c="open">Abrir</button><button class="iconbtn" data-c="dup" title="Hacer una copia en tu nube"><svg class="ic"><use href="#i-copy"/></svg></button>${s.owner===ME.id?'<button class="iconbtn" data-c="del" title="Borrar de la nube"><svg class="ic"><use href="#i-trash"/></svg></button>':'<button class="iconbtn" data-c="quit" title="Dejar esta partitura (quitarla de tu lista)"><svg class="ic"><use href="#i-minus"/></svg></button>'}</div>`).join('');
   const box=dlg('Particol en la nube', `<div class="scrow mailrow"><label for="cName">Tu nombre</label><input type="text" id="cName" maxlength="24" value="${escH(myName())}" title="Así te ven las demás personas en la partitura"><button class="btn" data-c="out">Salir</button></div>
     <p class="hint">Cuenta: ${escH(cagNome(ME.email))}</p>${cur}
     <div class="ins-sec"><b>Tus partituras</b>${(list||[]).length>6?'<input type="search" id="cFind" placeholder="Buscar por título">':''}${error?`<span class="hint">${escH(error.message)}</span>`:rows||'<span class="hint">Aún no tienes partituras en la nube.</span>'}</div>`, null);
-  box.querySelector('#cName').onchange=e=>{ settings.cloudName=e.target.value.trim(); saveSettings(); trackMe(); };
+  box.querySelector('#cName').onchange=e=>{ settings.cloudName=e.target.value.trim(); saveSettings(); trackMe(); memberHello(); };
   const cf=box.querySelector('#cFind'); if(cf) cf.oninput=()=>{ const q=nrm(cf.value); box.querySelectorAll('.verrow').forEach(r=>{ r.hidden=!!q && !nrm(r.querySelector('b').textContent).includes(q); }); };
   box.addEventListener('click', async e=>{ const pr=e.target.closest('[data-peer]'); if(pr){ closeDlg(); scrollToMeasure(+pr.dataset.peer); return; } const b=e.target.closest('[data-c]'); if(!b) return; e.preventDefault(); const c=b.dataset.c, id=(b.closest('[data-id]')||{}).dataset?.id;
     if(c==='open') openCloud(id);
+    if(c==='dup') cloudDup(id);
+    if(c==='dupcur'){ if(CLOUD.dirty && !cloudReadOnly()) await persist(); cloudDup(CLOUD.id); }
+    if(c==='quit'){ if(!confirm(tr('¿Dejar esta partitura? Desaparece de tu lista; para volver necesitas otro enlace.'))) return; const {error}=await SB.from('pc_members').delete().eq('score_id',id).eq('user_id',ME.id); if(error) toast(error.message); else { if(CLOUD.id===id){ leaveCloud(); setUrl(null); } openCloudDlg(); } }
     if(c==='up'){ closeDlg(); uploadCurrent(); }
     if(c==='del'){ if(!confirm('¿Borrar esta partitura de la nube para todas las personas?')) return; const {error}=await SB.from('pc_scores').delete().eq('id',id); if(error) toast(error.message); else { if(CLOUD.id===id) leaveCloud(); openCloudDlg(); } }
     if(c==='cmts'){ closeDlg(); if(!$('cmPanel')) openComments(); } if(c==='share') shareDlg(); if(c==='task') taskDlg(); if(c==='ver') cloudVersion(); if(c==='vers') cloudVersions();
@@ -3538,16 +3545,44 @@ async function openCloudDlg(shared){
 async function shareDlg(){
   const mk=async role=>{ const {data,error}=await SB.from('pc_links').insert({score_id:CLOUD.id, role}).select('token').single(); if(error){ toast(error.message); return; }
     const url=location.origin+location.pathname+'?join='+data.token; try{ await navigator.clipboard.writeText(url); toast('Enlace copiado: envíalo a quien quieras'); }catch(e){ prompt('Copia este enlace:', url); } };
-  const mem=await SB.from('pc_members').select('user_id,role').eq('score_id',CLOUD.id);
-  const ne=(mem.data||[]).filter(x=>x.role==='editor').length, nv=(mem.data||[]).filter(x=>x.role==='viewer').length;
+  /* 1.30: persoas con nome (supabase/members.sql); sen as columnas novas, a lista sae igual sen nomes */
+  let mem=await SB.from('pc_members').select('user_id,role,name,joined_at').eq('score_id',CLOUD.id);
+  if(mem.error) mem=await SB.from('pc_members').select('user_id,role').eq('score_id',CLOUD.id);
+  const list=shareSort(mem.data||[]), here=new Set(peerList().map(u=>u.uid).filter(Boolean));
+  const rows=list.map(x=>`<div class="verrow shm" data-u="${escH(x.user_id)}"><div class="vinfo"><b>${here.has(x.user_id)?'<i class="shon" title="Ahora mismo aquí"></i>':''}${escH(x.name||'')}</b>${x.name?'':`<span class="hint">${tr('Persona sin nombre')}</span>`}${x.joined_at?`<span class="hint">${tr('desde')} ${new Date(x.joined_at).toLocaleDateString()}</span>`:''}</div>
+      <select data-s="role" aria-label="Permiso">${opt('editor','✏️ Editar',x.role==='editor')}${opt('viewer','👁 Solo lectura',x.role==='viewer')}</select><button class="iconbtn" data-s="rm" title="Quitar el acceso"><svg class="ic"><use href="#i-trash"/></svg></button></div>`).join('');
   const box=dlg('Compartir partitura', `<p class="hint">Quien abra el enlace, después de entrar con su correo, queda añadido a la partitura.</p>
     <div class="pair"><button class="btn primary" id="shE">Copiar enlace para editar</button><button class="btn" id="shV">Copiar enlace de solo lectura</button></div>
-    <p class="hint" style="margin-top:12px">Con acceso ahora: ${ne} para editar · ${nv} de solo lectura.</p>
-    <div class="pair"><button class="btn" id="shR">Anular enlaces enviados</button><button class="btn" id="shX">Quitar el acceso a todas las personas</button></div>`, null);
+    <div class="ins-sec"><b>${tr('Personas con acceso')} (${list.length})</b>${rows?`<div class="verlist">${rows}</div>`:'<span class="hint">Aún no has compartido esta partitura con nadie.</span>'}</div>
+    <div class="pair"><button class="btn" id="shR">Anular enlaces enviados</button>${list.length>1?'<button class="btn" id="shX">Quitar el acceso a todas las personas</button>':''}</div>`, null);
   box.querySelector('#shE').onclick=()=>mk('editor'); box.querySelector('#shV').onclick=()=>mk('viewer');
   box.querySelector('#shR').onclick=async()=>{ const {error}=await SB.from('pc_links').delete().eq('score_id',CLOUD.id); toast(error?error.message:'Los enlaces anteriores ya no sirven'); };
-  box.querySelector('#shX').onclick=async()=>{ if(!confirm('¿Quitar el acceso a todas las personas con las que compartiste esta partitura?')) return; const {error}=await SB.from('pc_members').delete().eq('score_id',CLOUD.id); toast(error?error.message:'Acceso retirado'); closeDlg(); };
+  const shX=box.querySelector('#shX'); if(shX) shX.onclick=async()=>{ if(!confirm(tr('¿Quitar el acceso a todas las personas con las que compartiste esta partitura?'))) return; const {error}=await SB.from('pc_members').delete().eq('score_id',CLOUD.id); toast(error?error.message:'Acceso retirado'); if(!error) aclNotify('*'); closeDlg(); };
+  box.querySelectorAll('.shm').forEach(r=>{ const u=r.dataset.u, nm=(list.find(x=>x.user_id===u)||{}).name||tr('Persona sin nombre');
+    r.querySelector('[data-s=role]').onchange=async e=>{ const role=e.target.value; const {error}=await SB.from('pc_members').update({role}).eq('score_id',CLOUD.id).eq('user_id',u);
+      if(error){ toast(error.message); shareDlg(); return; } aclNotify(u); toast(role==='editor'?'Ahora puede editar':'Ahora solo puede leer'); };
+    r.querySelector('[data-s=rm]').onclick=async()=>{ if(!confirm(tr('¿Quitar el acceso a esta persona?')+'\n'+nm)) return; const {error}=await SB.from('pc_members').delete().eq('score_id',CLOUD.id).eq('user_id',u);
+      if(error){ toast(error.message); return; } aclNotify(u); toast('Acceso retirado'); shareDlg(); }; });
 }
+/* orde da lista: primeiro quen edita, despois por nome (sen nome ao final) e pola data de entrada */
+function shareSort(a){ return a.slice().sort((x,y)=>(x.role===y.role?0:x.role==='editor'?-1:1) || (!x.name-!y.name) || String(x.name||'').localeCompare(String(y.name||'')) || String(x.joined_at||'').localeCompare(String(y.joined_at||''))); }
+/* avisa en directo á persoa á que se lle cambiou o permiso ('*' = todas) */
+function aclNotify(uid){ if(CLOUD.chan) try{ CLOUD.chan.send({type:'broadcast', event:'acl', payload:{from:CLOUD.me, uid}}); }catch(e){} }
+async function onAcl(p){ if(!p || !ME || !CLOUD.id || CLOUD.role==='owner' || (p.uid!=='*' && p.uid!==ME.id)) return;
+  const id=CLOUD.id, r=await SB.from('pc_members').select('role').eq('score_id',id).eq('user_id',ME.id).maybeSingle(); if(CLOUD.id!==id || r.error) return;
+  if(!r.data){ leaveCloud(); setUrl(null); cloudBadge(); toast('Ya no tienes acceso a esta partitura en la nube: sigue en este equipo'); return; }
+  if(r.data.role===CLOUD.role) return; CLOUD.role=r.data.role; trackMe(); cloudBadge(CLOUD.dirty?'dirty':'ok'); render();
+  toast(CLOUD.role==='editor'?'Ahora puedes editar esta partitura':'Ahora esta partitura es de solo lectura para ti'); }
+/* 1.30: copia dunha partitura da nube (túa ou compartida) na túa nube */
+async function cloudDup(id){
+  const {data,error}=await SB.from('pc_scores').select('title,data').eq('id',id).single(); if(error){ toast(error.message); return; }
+  const title=dupTitle(data.title), d={...data.data, title};
+  const nid=newUuid(); const r=await SB.from('pc_scores').insert({id:nid, title, data:d});
+  if(r.error){ toast(tr('No se pudo copiar')+': '+r.error.message); return; } toast('Copia creada en tu nube'); openCloud(nid);
+}
+function dupTitle(t){ t=String(t||'').trim()||tr('Sin título'); const c=tr('copia'); const m=t.match(new RegExp('^(.*) \\('+c+'(?: (\\d+))?\\)$'));
+  return m? `${m[1]} (${c} ${(+m[2]||1)+1})` : `${t} (${c})`; }
+const newUuid=()=>(crypto.randomUUID? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 async function cloudVersion(){ const name=prompt('Nombre de la versión:', (P.title||'Partitura')+' · '+new Date().toLocaleString()); if(name===null) return;
   const {error}=await SB.from('pc_versions').insert({score_id:CLOUD.id, name:name.trim()||'Sin nombre', data:P}); toast(error? error.message : 'Versión guardada en la nube (se conservan las 20 últimas)'); }
 async function cloudVersions(){
@@ -4790,6 +4825,28 @@ tarde|tarde|tard|berandu
 Sombra violeta a la izquierda: entraste antes; a la derecha: tarde|Sombra violeta á esquerda: entraches antes; á dereita: tarde|Ombra violeta a l'esquerra: has entrat abans; a la dreta: tard|Itzal morea ezkerrean: lehenago sartu zara; eskuinean: berandu
 Canta|Canta|Canta|Abestu
 Mejor con auriculares: el micrófono solo debe oír tu voz. Empieza en el compás seleccionado.|Mellor con auriculares: o micrófono só debe oír a túa voz. Empeza no compás seleccionado.|Millor amb auriculars: el micròfon només ha de sentir la teva veu. Comença al compàs seleccionat.|Hobe entzungailuekin: mikrofonoak zure ahotsa bakarrik entzun behar du. Hautatutako konpasean hasten da.
+Persona sin nombre|Persoa sen nome|Persona sense nom|Izenik gabeko pertsona
+desde|desde|des del|noiztik:
+Ahora mismo aquí|Agora mesmo aquí|Ara mateix aquí|Orain hemen
+Permiso|Permiso|Permís|Baimena
+✏️ Editar|✏️ Editar|✏️ Editar|✏️ Editatu
+👁 Solo lectura|👁 Só lectura|👁 Només lectura|👁 Irakurtzeko soilik
+Quitar el acceso|Quitar o acceso|Treure l'accés|Kendu sarbidea
+Personas con acceso|Persoas con acceso|Persones amb accés|Sarbidea duten pertsonak
+Aún no has compartido esta partitura con nadie.|Aínda non compartiches esta partitura con ninguén.|Encara no has compartit aquesta partitura amb ningú.|Oraindik ez duzu partitura hau inorekin partekatu.
+Ahora puede editar|Agora pode editar|Ara pot editar|Orain edita dezake
+Ahora solo puede leer|Agora só pode ler|Ara només pot llegir|Orain irakurri baino ezin du egin
+¿Quitar el acceso a esta persona?|Quitar o acceso a esta persoa?|Treure l'accés a aquesta persona?|Pertsona honi sarbidea kendu?
+Ya no tienes acceso a esta partitura en la nube: sigue en este equipo|Xa non tes acceso a esta partitura na nube: segue neste equipo|Ja no tens accés a aquesta partitura al núvol: continua en aquest equip|Ez duzu jada partitura honetarako sarbiderik hodeian: gailu honetan jarraitzen du
+Ahora puedes editar esta partitura|Agora podes editar esta partitura|Ara pots editar aquesta partitura|Orain partitura hau edita dezakezu
+Ahora esta partitura es de solo lectura para ti|Agora esta partitura é de só lectura para ti|Ara aquesta partitura és només de lectura per a tu|Orain partitura hau irakurtzeko soilik da zuretzat
+Copia creada en tu nube|Copia creada na túa nube|Còpia creada al teu núvol|Kopia zure hodeian sortu da
+copia|copia|còpia|kopia
+No se pudo copiar|Non se puido copiar|No s'ha pogut copiar|Ezin izan da kopiatu
+Hacer una copia|Facer unha copia|Fer una còpia|Egin kopia bat
+Hacer una copia en tu nube|Facer unha copia na túa nube|Fer una còpia al teu núvol|Egin kopia bat zure hodeian
+Dejar esta partitura (quitarla de tu lista)|Deixar esta partitura (quitala da túa lista)|Deixar aquesta partitura (treure-la de la teva llista)|Utzi partitura hau (kendu zure zerrendatik)
+¿Dejar esta partitura? Desaparece de tu lista; para volver necesitas otro enlace.|Deixar esta partitura? Desaparece da túa lista; para volver necesitas outra ligazón.|Deixar aquesta partitura? Desapareix de la teva llista; per tornar-hi necessites un altre enllaç.|Partitura hau utzi? Zure zerrendatik desagertuko da; itzultzeko beste esteka bat beharko duzu.
 `;
 const I18N = {}; I18N_SRC.trim().split('\n').forEach(l=>{ const a=l.split('|'); if(a.length===4) I18N[a[0]]={gl:a[1],ca:a[2],eu:a[3]}; });
 /* textos con partes variables */
