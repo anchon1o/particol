@@ -21,6 +21,7 @@ Editor de partituras colaborativo no navegador, de Antonio ("by ancho"), docente
 - Cambios pequenos e probables; o usuario proba no móbil e manda o «informe de erros» (aviso vermello ⚠).
 
 ## Decisións de notación e edición
+- Gravado (1.29): as dinámicas non as debuxa VexFlow (a Annotation só reserva o ancho) senón `belowPlan`/`drawBelow` en `drawSpans`, cos glifos SMuFL (`dynamicPiano`…) a 36 pt. Dinámicas, reguladores e cresc./dim. con liña agrúpanse por pentagrama e sistema en tramos (o que está a menos de 14 px), e cada tramo vai nunha liña: abaixo a máx(liña 5 + 28, fondo das notas do anaco + altura do glifo); con letra, enriba. Os reguladores tamén se debuxan alí (xa non `StaveHairpin`) e continúan nos sistemas seguintes. `belowMeas` marca os compases con algo debaixo/enriba para separar os pentagramas (`blwDn`, `abvUp`).
 - Compás C e ¢: `timeSig`/`meas[m].time` levan `sym:'C'` (só con 4/4) ou `sym:'C|'` (só con 2/2); `tsSym`, `tsVF` (texto para VexFlow), `tsTxt` (C/¢ na interface). Cambiar as cifras quita o símbolo. MusicXML `<time symbol="common|cut">`; MuseScore `TimeSig/subtype` 1 = C, 2 = ¢.
 - Os compases a medio escribir amósanse completados con silencios (grises no editor, `_ph`, negros ao imprimir); non se gardan nin soan. Cada silencio empeza nunha parte do seu tamaño; en 6/8, 9/8… negra con puntillo; en 3/4 sen silencio de branca.
 - Letra como MuseScore: espazo ou guión avanza; Escape e tocar fóra gardan a sílaba e saen.

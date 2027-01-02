@@ -1372,7 +1372,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.28 · 2027-01-01';
+const APP_VERSION = '1.29 · 2027-01-02';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
@@ -1492,7 +1492,10 @@ function buildNote(n, clef, both, v, lyrPart, alts){
   const AJ=VF.Annotation.VerticalJustify;
   if(n.fing && !n.rest) sn.addModifier(new VF.Annotation(n.fing).setFont(font('IBM Plex Sans, Arial',11,'bold')).setVerticalJustify(AJ.TOP),0);
   if(n.text) sn.addModifier(new VF.Annotation(n.text).setFont(font('Georgia',12,'normal','italic')).setVerticalJustify(AJ.TOP),0);
-  if(n.dyn) sn.addModifier(new VF.Annotation(n.dyn).setFont(font('Times New Roman',15,'bold','italic')).setVerticalJustify(lyrPart?AJ.TOP:AJ.BOTTOM),0);
+  if(n.dyn){ const da=new VF.Annotation(n.dyn).setFont(font('Times New Roman',21,'bold','italic')).setVerticalJustify(lyrPart?AJ.TOP:AJ.BOTTOM);
+    /* 1.29: a dinámica debúxase despois (belowPlan) cos glifos de música e aliñada co resto do tramo; aquí só reserva o ancho */
+    if(DYN_RX.test(n.dyn)) da.draw=function(){ this.setRendered&&this.setRendered(); };
+    sn.addModifier(da,0); }
   if(n.harm) sn.addModifier(new VF.Annotation(n.harm).setFont(font('IBM Plex Sans, Arial',14,'bold')).setVerticalJustify(AJ.TOP),0);
   if(settings.noteNames && settings.noteNames!=='off' && !n.rest && alts) [...ord].reverse().forEach(j=>sn.addModifier(new VF.Annotation(noteLabel(pit[j],alts[j])).setFont(font('IBM Plex Sans, Arial',10,'bold')).setVerticalJustify(AJ.BOTTOM),0));
   /* la letra se dibuja aparte (guiones, melismas y sinalefas) */
@@ -1559,17 +1562,20 @@ function layout0(o){
   /* geometría vertical */
   const lyr=parts.map(p=>{ let k=0; VOICES(P.parts[p]).forEach(a=>a.forEach(m=>m.forEach(n=>{ k=Math.max(k,lyrCount(n)); }))); return k; });
   const blw=parts.map(p=>VOICES(P.parts[p]).some(a=>a.some(m=>m.some(n=>(n.dyn&&!lyr[parts.indexOf(p)])||n.hair||n.ped))));
+  const BM=parts.map((p,k)=>lyr[k]? null : belowMeas(p)), blwDn=(k,m,dn)=> BM[k]&&BM[k].has(m) ? Math.max(dn+22, 33) : dn;
+  /* con letra, dinámicas e reguladores van enriba: o pentagrama de arriba apártase */
+  const AM=parts.map((p,k)=>lyr[k]? belowMeas(p) : null), abvUp=(k,m,up)=> AM[k]&&AM[k].has(m) ? Math.max(up+26, 32) : up;
   const LG=(P.layout&&P.layout.gap)||1, TOP = mob? 40 : 50, GAP = Math.round((mob? 74 : 84)*LG), offs=[0];
   for(let k=1;k<parts.length;k++){ const pr=P.parts[parts[k-1]]; offs[k]=offs[k-1]+(pr.brace?GAP-14:GAP)+lyr[k-1]*24+(blw[k-1]?16:0)+(hasHarm(parts[k])?18:0); }
   /* por sistema: se as notas dun pentagrama e as do seguinte se achegan no mesmo compás, sepáranse só alí o que faga falta */
   const L=parts.length-1, tail=40+34+lyr[L]*24+(blw[L]?16:0), topX=TOP+(hasHarm(parts[0])?18:0);
   systems.forEach(sy=>{ const ex=parts.map(()=>0); let t0=0, b1=0;
     sy.units.forEach(u=>{ for(let m=u.m0;m<=u.m1;m++){ let below=null; parts.forEach((p,k)=>{ const e=extents(p,m,OTT);
-        if(k===0) t0=Math.max(t0,e.up); if(k===L) b1=Math.max(b1,e.dn);
-        if(k>0){ const room=offs[k]-offs[k-1]-40-(lyr[k-1]?lyr[k-1]*24:0); ex[k]=Math.max(ex[k], below+e.up+8-room); } below=e.dn; }); } });
+        if(k===0) t0=Math.max(t0,abvUp(k,m,e.up)); if(k===L) b1=Math.max(b1,blwDn(k,m,e.dn));
+        if(k>0){ const room=offs[k]-offs[k-1]-40-(lyr[k-1]?lyr[k-1]*24:0); ex[k]=Math.max(ex[k], below+abvUp(k,m,e.up)+8-room); } below=blwDn(k,m,e.dn); }); } });
     /* letra: baixa se hai notas graves no sistema, e o pentagrama seguinte apártase o que toque */
     sy.ld=parts.map((p,k)=>{ if(!lyr[k]) return 0; let d=0; sy.units.forEach(u=>{ for(let m=u.m0;m<=u.m1;m++) d=Math.max(d,extents(p,m,OTT).dn); }); return Math.max(0,Math.min(60,Math.round(d-15))); });
-    parts.forEach((p,k)=>{ if(k>0 && lyr[k-1]){ let up=0; sy.units.forEach(u=>{ for(let m=u.m0;m<=u.m1;m++) up=Math.max(up,extents(p,m,OTT).up); }); ex[k]=Math.max(0, 36+sy.ld[k-1]+(lyr[k-1]-1)*22+up+8-(offs[k]-offs[k-1]-40)); } });
+    parts.forEach((p,k)=>{ if(k>0 && lyr[k-1]){ let up=0; sy.units.forEach(u=>{ for(let m=u.m0;m<=u.m1;m++) up=Math.max(up,abvUp(k,m,extents(p,m,OTT).up)); }); ex[k]=Math.max(0, 36+sy.ld[k-1]+(lyr[k-1]-1)*22+up+8-(offs[k]-offs[k-1]-40)); } });
     let acc=0; sy.top=Math.max(0,Math.round(t0+14-topX)); sy.offs=offs.map((v,k)=>{ acc+=Math.max(0,Math.round(ex[k])); return v+acc; });
     sy.h=topX+sy.top+sy.offs[L]+tail+Math.max(lyr[L]?sy.ld[L]:0, Math.round(b1+8-34), 0); });
   const SG = Math.round((mob? 10 : 20)*(noBrk? 1 : (P.layout&&P.layout.sgap)||1));
@@ -1766,17 +1772,86 @@ function drawLyrics(ctx, X, sn, n, state, kk, i){
     ctx.fillText(t, cx-w/2, y); e.ly[k]={x0:cx-w/2, x1:cx+w/2, y, hy:raw.endsWith('-'), mel:raw.endsWith('_')}; }
   ctx.restore();
 }
+/* 1.29 gravado: o que vai debaixo do pentagrama (dinámicas, reguladores e cresc./dim. con liña) colócase por tramos,
+   coma en MuseScore: cada tramo seguido (p. ex. «p < f») nunha mesma liña, por baixo das notas graves, plicas e nomes
+   das notas dese anaco (nunca enriba delas); o regulador empeza despois da dinámica e remata antes da seguinte;
+   os reguladores que pasan ao sistema seguinte continúan alí. Dinámicas cos glifos de música (Bravura). */
+const DYN_RX=/^[pmfszr]+$/, DYN_GL={p:'dynamicPiano',m:'dynamicMezzo',f:'dynamicForte',s:'dynamicSforzando',z:'dynamicZ',r:'dynamicRinforzando'}, DYN_PT=36;
+/* métrica de cada glifo: a = avance (ata o seu borde dereito), l = o que sae cara á esquerda da orixe (o gancho da f) */
+const _dgw={}; function dynGM(ch){ if(!_dgw[ch]){ try{ const code=DYN_GL[ch], g=VF.getMusicFontStack()[0].getGlyphs()[code], k=VF.Glyph.getWidth(code, DYN_PT)/(g.x_max-g.x_min);
+      _dgw[ch]={a:g.x_max*k+.6, l:g.x_min*k, h:g.ha*k}; }catch(e){ _dgw[ch]={a:11, l:0, h:16}; } } return _dgw[ch]; }
+const dynAsc = d => Math.max(...[...d].map(ch=>dynGM(ch).h));
+/* x de cada glifo partindo de 0, e os bordes da tinta */
+function dynLay(d){ let x=0; const xs=[...d].map((ch,i)=>{ const m=dynGM(ch), r=x; x+=m.a-(d[i+1]==='f'?2.5:0)-(ch==='f'&&d[i+1]?2:0); return r; }); return {xs, l:Math.min(0,dynGM(d[0]).l), r:x-.6}; }
+const dynW = d => { const L=dynLay(d); return L.r-L.l; };
+function drawDyn(c, d, x, y){ const L=dynLay(d); x-=L.l; c.save(); c.setFillStyle('#000'); [...d].forEach((ch,i)=>VF.Glyph.renderGlyph(c, x+L.xs[i], y, DYN_PT, DYN_GL[ch])); c.restore(); }
+/* compases dun pentagrama con algo debaixo (para separar o pentagrama seguinte) */
+function belowMeas(p){ const s=new Set(); VOICES(P.parts[p]).forEach(a=>{ let open=0; (a||[]).forEach((meas,m)=>(meas||[]).forEach(n=>{
+    const tl=TLN_DYN(n.tln); if(n.hair) open++; if(tl) open++; if(n.dyn||open>0) s.add(m);
+    if(n.hairEnd) open=Math.max(0,open-1); if(n.tlnEnd && lnEndList(n).some(t=>t===1||TLN_DYN(t))) open=Math.max(0,open-1); })); }); return s; }
+/* anacos por sistema dun trazo que vai da entrada i0 á i1 */
+function sysSegs(list, i0, i1){ const r=[]; let a=i0; while(a<=i1){ let b=a; while(b+1<=i1 && list[b+1].sys===list[a].sys) b++; r.push([a,b]); a=b+1; } return r; }
+const hX = e => e.sn.getAbsoluteX(), hW = e => { try{ return e.sn.getGlyphWidth()||11; }catch(_){ return 11; } };
+function hairEndIdx(list, idx){ let j=idx+1; while(j<list.length && !list[j].n.hairEnd) j++; if(j>=list.length) j=Math.min(idx+1, list.length-1); return j; }
+function belowPlan(state, parts, lyr, has){
+  const plan={dyn:new Map(), tl:new Map(), items:[]}, G={}, nn=settings.noteNames&&settings.noteNames!=='off';
+  const below = p => !lyr[parts.indexOf(p)];   /* con letra van enriba */
+  const grp=(e)=>{ const k=e.p+'|'+e.sys; return G[k]=G[k]||{p:e.p, sys:e.sys, st:e.sn.getStave(), ctx:e.ctx, up:!below(e.p), items:[]}; };
+  /* 1) dinámicas */
+  Object.values(state.seq).forEach(list=>list.forEach(e=>{ if(!e.n.dyn || !DYN_RX.test(e.n.dyn) || !e.sn || !e.ctx || !has(e.sys)) return;
+    const w=dynW(e.n.dyn), cx=hX(e)+hW(e)/2, it={k:'d', e, x0:cx-w/2, x1:cx+w/2}; plan.dyn.set(e,it); grp(e).items.push(it); }));
+  /* 2) reguladores e cresc./dim. con liña, anaco a anaco */
+  Object.values(state.seq).forEach(list=>list.forEach((e,idx)=>{
+    const mk=(kind, j, txt)=>{ if(j<=idx && kind==='h') return; const sg=sysSegs(list, idx, j);
+      sg.forEach(([a,b],si)=>{ const A=list[a], B=list[b]; if(!has(A.sys) || !A.sn || !B.sn || !A.ctx) return;
+        const st=A.sn.getStave(), stB=B.sn.getStave(), first=si===0, last=si===sg.length-1, nx=list[b+1], same=nx&&nx.sn&&nx.sys===B.sys;
+        let x0 = first ? hX(A)-2 : st.getNoteStartX()-4;
+        let x1 = last ? (same ? nx.sn.getAbsoluteX()-6 : stB.getX()+stB.getWidth()-6) : stB.getX()+stB.getWidth()-6;
+        if(kind==='t' && last && !same) x1=stB.getX()+stB.getWidth()-4;
+        const it={k:kind, e:A, A, B, nx:same?nx:null, first, last, si, n:sg.length, hair:e.n.hair, txt, x0, x1};
+        if(first){ const d=plan.dyn.get(A); if(d) it.x0=Math.max(it.x0, d.x1+4); }
+        if(kind==='h' && last){ const d=plan.dyn.get(B)||(same&&plan.dyn.get(nx)); if(d && d.x0>it.x0+10) it.x1=d.x0-4; else if(!same) it.x1=Math.max(it.x1, it.x0+12); }
+        if(kind==='t' && last){ const d=(same&&plan.dyn.get(nx))||plan.dyn.get(B); if(d && d!==plan.dyn.get(A) && d.x0>it.x0+20) it.x1=Math.min(it.x1, d.x0-5); }
+        if(kind==='t' && first){ try{ A.ctx.save(); A.ctx.setFont('Georgia',12,'normal','italic'); it.tw=A.ctx.measureText(txt).width; A.ctx.restore(); }catch(_){ it.tw=txt.length*6; } }
+        if(it.x1<it.x0+12) it.x1=it.x0+12;
+        grp(A).items.push(it); if(kind==='t') plan.tl.set(A,it); }); };
+    if(e.n.hair) mk('h', hairEndIdx(list, idx));
+    if(TLN_DYN(e.n.tln) && below(e.p)){ let j=idx; while(j<list.length && !lnEnds(list[j].n,e.n.tln)) j++; if(j>=list.length) j=idx; mk('t', j, e.n.tln); }
+  }));
+  /* 3) tramos: o que se toca ou case vai nunha liña, por baixo de todo o que hai enriba nese anaco */
+  const BYS={}; Object.values(state.seq).forEach(list=>list.forEach(e=>{ const k=e.p+'|'+e.sys; if(G[k]) (BYS[k]=BYS[k]||[]).push(e); }));
+  Object.values(G).forEach(g=>{ const its=g.items.sort((a,b)=>a.x0-b.x0); if(!its.length) return;
+    /* dúas dinámicas que se pisan: a segunda córrese á dereita */
+    let pd=null; its.forEach(it=>{ if(it.k!=='d') return; if(pd && it.x0<pd.x1+4){ const d=pd.x1+4-it.x0; it.x0+=d; it.x1+=d; } pd=it; });
+    its.forEach(it=>{ if(it.k==='d') return; const d0=plan.dyn.get(it.A); if(it.first && d0) it.x0=Math.max(it.x0, d0.x1+4); if(it.x1<it.x0+12) it.x1=it.x0+12; });
+    const notes=[]; (BYS[g.p+'|'+g.sys]||[]).forEach(e=>{ if(!e.sn) return; {
+      try{ const bb=e.sn.getBoundingBox(), n=e.n; if(bb) notes.push({x0:hX(e)-7, x1:hX(e)+hW(e)+7, bot:bb.getY()+bb.getH()+(nn&&!n.rest?14:0),
+        top:bb.getY()-(n.rest?0:(n.fing?14:0)+(n.text?16:0)+(n.harm?18:0)+(n.orn||(n.arts&&n.arts.length)?8:0))}); }catch(_){} } });
+    const base= g.up ? g.st.getYForLine(0)-12 : g.st.getYForLine(4)+28; let ch=[its[0]], cx1=its[0].x1;
+    const flush=()=>{ let y=base;
+      ch.forEach(i=>{ const asc=(i.k==='d'? dynAsc(i.e.n.dyn) : 11)+4, r=i.k==='t'&&i.first? Math.max(i.x1,i.x0+(i.tw||0)) : i.x1;
+        notes.forEach(q=>{ if(q.x1>=i.x0-3 && q.x0<=r+3) y= g.up ? Math.min(y, q.top-8) : Math.max(y, q.bot+asc); }); });
+      ch.forEach(i=>{ i.y=y; i.ctx=g.ctx; plan.items.push(i); }); };
+    for(let i=1;i<its.length;i++){ const it=its[i]; if(it.x0<=cx1+14){ ch.push(it); cx1=Math.max(cx1,it.x1); } else { flush(); ch=[it]; cx1=it.x1; } }
+    flush(); });
+  return plan; }
+function drawBelow(plan){ plan.items.forEach(it=>{ const c=it.ctx; if(!c) return; try{
+    if(it.k==='d') drawDyn(c, it.e.n.dyn, it.x0, it.y);
+    else if(it.k==='h'){ const H=5.5, yc=it.y-5, f0=it.si/it.n, f1=(it.si+1)/it.n, cr=it.hair==='<', o0=H*(cr?f0:1-f0), o1=H*(cr?f1:1-f1);
+      c.save(); c.setStrokeStyle('#000'); c.setLineWidth(1.1); c.beginPath(); c.moveTo(it.x0,yc-o0); c.lineTo(it.x1,yc-o1); c.moveTo(it.x0,yc+o0); c.lineTo(it.x1,yc+o1); c.stroke(); c.restore(); }
+  }catch(err){ console.warn(err); } }); }
 /* 1.28 liña con texto: «rit. - - - -» / «cresc. - - -» (abaixo se non hai letra) / «tr〰〰»; segue nos sistemas seguintes */
-function drawTLine(list, i0, i1, has, lyN){ const e0=list[i0], txt=e0.n.tln, trl=txt==='tr', below=!!TLN_DYN(txt) && !lyN;
+function drawTLine(list, i0, i1, has, lyN, plan){ const e0=list[i0], txt=e0.n.tln, trl=txt==='tr', below=!!TLN_DYN(txt) && !lyN;
   let a=i0; while(a<=i1){ let b=a; while(b+1<=i1 && list[b+1].sys===list[a].sys) b++;
     const A=list[a], B=list[b];
     if(has(A.sys) && A.sn && B.sn && A.ctx) try{
       const st=A.sn.getStave(), stB=B.sn.getStave(), c=A.ctx, first=a===i0, last=b===i1, nx=list[b+1];
       let x0 = first ? A.sn.getAbsoluteX()-3 : st.getNoteStartX()-6;
       if(first && below && A.n.dyn) x0+=24;
-      const x1 = last && nx && nx.sn && nx.sys===B.sys ? nx.sn.getAbsoluteX()-8 : stB.getX()+stB.getWidth()-4;
+      let x1 = last && nx && nx.sn && nx.sys===B.sys ? nx.sn.getAbsoluteX()-8 : stB.getX()+stB.getWidth()-4;
       let y = below ? st.getYForLine(4)+28 : st.getYForLine(0)-14;
       for(let k=a;k<=b;k++){ const E=list[k]; if(!E.sn || E.n.rest) continue; try{ const bb=E.sn.getBoundingBox(); if(bb) y = below ? Math.max(y, bb.getY()+bb.getH()+18) : Math.min(y, bb.getY()-10); }catch(err){} }
+      const pl = below && plan && plan.tl.get(A); if(pl && pl.y!=null){ y=pl.y-1; x0=pl.x0; x1=pl.x1; }
       if(!below && first && (A.n.text||A.n.harm)) y-=16;
       c.save(); c.setFillStyle('#000'); c.setStrokeStyle('#000');
       let xs=x0; const yl=y-4;
@@ -1791,6 +1866,7 @@ function drawTLine(list, i0, i1, has, lyN){ const e0=list[i0], txt=e0.n.tln, trl
     a=b+1; } }
 function drawSpans(state, parts, lyr, only){
   const has = si => !only || only.has(si);
+  let BP=null; try{ BP=belowPlan(state, parts, lyr, has); drawBelow(BP); }catch(err){ console.warn(err); }
   Object.values(state.seq).forEach(list=>list.forEach((e,idx)=>{ if(!e.ly || !e.sn || !has(e.sys)) return; Object.entries(e.ly).forEach(([k,L])=>{
     if(L.hy){ let j=idx+1; while(j<list.length && !(list[j].ly&&list[j].ly[k])) j++; const nx=list[j];
       e.ctx.save(); e.ctx.setFont('Georgia',13);
@@ -1805,7 +1881,7 @@ function drawSpans(state, parts, lyr, only){
       const C={cps:[{x:0,y:12},{x:0,y:12}]};
       try{ if(e.sys===l.sys){ if(has(e.sys) && e.sn && l.sn) new VF.Curve(e.sn,l.sn,C).setContext(e.ctx).draw(); }
         else { if(has(e.sys) && e.sn) new VF.Curve(e.sn,undefined,C).setContext(e.ctx).draw(); if(has(l.sys) && l.sn) new VF.Curve(undefined,l.sn,C).setContext(l.ctx).draw(); } }catch(err){} }
-    if(e.n.tln){ let j=idx; while(j<list.length && !lnEnds(list[j].n,e.n.tln)) j++; if(j>=list.length) j=idx; drawTLine(list, idx, j, has, lyr[parts.indexOf(e.p)]||0); }
+    if(e.n.tln){ let j=idx; while(j<list.length && !lnEnds(list[j].n,e.n.tln)) j++; if(j>=list.length) j=idx; drawTLine(list, idx, j, has, lyr[parts.indexOf(e.p)]||0, BP); }
     if(!e.sn || !has(e.sys)) return;
     if(e.n.brth || e.n.gliss || e.n.ped || e.n.pedEnd) try{ const st=e.sn.getStave(), nx=list[idx+1], same=nx&&nx.sn&&nx.sys===e.sys, barX=st.getX()+st.getWidth(), xN=e.sn.getAbsoluteX(), c=e.ctx;
       if(e.n.brth){ const gx= same&&nx.m===e.m ? Math.max(xN+13,nx.sn.getAbsoluteX()-12-(nx.n.acc?9:0)) : barX-11, y0=st.getYForLine(0);
@@ -1818,11 +1894,7 @@ function drawSpans(state, parts, lyr, only){
     if(e.n.ott){ let j=idx; while(j<list.length && !list[j].n.ottEnd) j++; if(j>=list.length) j=idx; let l=list[j];
       if(l.sys!==e.sys){ let k=idx; while(k+1<list.length && list[k+1].sys===e.sys) k++; l=list[k]; }
       const lo=e.n.ott.endsWith('b'); try{ new VF.TextBracket({start:e.sn, stop:l.sn, text:e.n.ott.startsWith('15')?'15':'8', superscript:{'8va':'va','8vb':'vb','15ma':'ma','15mb':'mb'}[e.n.ott], position:lo?VF.TextBracket.Position.BOTTOM:VF.TextBracket.Position.TOP}).setContext(e.ctx).draw(); }catch(err){} }
-    if(e.n.hair){ let j=idx+1; while(j<list.length && !list[j].n.hairEnd) j++; if(j>=list.length) j=idx+1; let l=list[j]; if(!l) return;
-      if(l.sys!==e.sys){ let k=idx; while(k+1<list.length && list[k+1].sys===e.sys) k++; l=list[k]; if(l===e) return; }
-      const ly=lyr[parts.indexOf(e.p)];
-      try{ new VF.StaveHairpin({first_note:e.sn,last_note:l.sn}, e.n.hair==='<'?1:2).setContext(e.ctx).setPosition(ly?VF.Modifier.Position.ABOVE:VF.Modifier.Position.BELOW)
-          .setRenderOptions({height:9,y_shift:ly?-8:6,left_shift_px:0,right_shift_px:0,left_shift_ticks:0,right_shift_ticks:0}).draw(); }catch(err){} }
+    /* 1.29: os reguladores debúxanse en belowPlan/drawBelow */
   }));
 }
 
