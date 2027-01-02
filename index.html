@@ -189,6 +189,7 @@ footer label{color:var(--muted);font-size:13px;display:flex;align-items:center;g
 .chk{display:inline-flex;align-items:center;gap:5px;color:var(--text)!important}
 .au-info{margin:8px 0 10px;font-size:13px;color:var(--muted);min-height:1.2em;overflow-wrap:anywhere}.au-info b{color:var(--text)}.au-where{margin:8px 0}#auBoth{width:100%;margin-top:4px}#auPlay{min-width:44px}
 .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.modal>.actions{position:sticky;bottom:-25px;z-index:2;background:var(--rail-2);padding:10px 0 14px;margin:8px 0 -14px;flex-wrap:wrap}  /* botóns sempre á vista cando o diálogo se despraza */
 .hint{font-size:12px;color:var(--muted)}
 .logo-slot{display:inline-block;line-height:0}
 .logo-slot svg{display:block;width:100%;height:100%}
@@ -251,11 +252,30 @@ footer label{color:var(--muted);font-size:13px;display:flex;align-items:center;g
   #dock{display:block;border-top:1px solid var(--line);background:var(--rail);padding:4px 4px calc(6px + env(safe-area-inset-bottom))}
   #pianoBar{height:104px}
   .modal{padding:18px 16px}
-  .frow,.modal .row{grid-template-columns:1fr}
-  .insrow{grid-template-columns:1fr 1fr;}
-  .modal .logo{width:64px;height:64px}
+  .frow,.modal .row{grid-template-columns:minmax(76px,32%) minmax(0,1fr);gap:6px 10px;margin-bottom:8px}
+  .frow>label,.modal .row>label{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+  .frow.addrow{grid-template-columns:minmax(0,1fr) auto}
+  .modal h2{font-size:21px;margin-bottom:8px}
+  .modal>.actions{bottom:-19px}
+  #newModal .modal>p{display:none}
+  #newModal .logo{width:40px;height:40px;margin-bottom:2px}
+  #newModal h2{margin-bottom:10px}
+  #newModal .pair{gap:6px}
+  #newModal .actions .btn{padding-left:10px;padding-right:10px}
 }
 @media (min-width:641px){ .only-mob{display:none!important} }
+/* Instrumentos: tres liñas por pentagrama ata 1100 px; máis ancho no ordenador */
+@media (max-width:1100px){
+  .insrow{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:8px 0 2px;border-top:1px solid var(--line)}
+  .insrow:first-child{border-top:0;padding-top:0}
+  .insrow [data-f=name]{grid-column:span 3}
+  .insrow [data-f=inst]{grid-column:span 3}
+  .insrow [data-f=tr],.insrow [data-f=clef],.insrow [data-f=staff],.insrow [data-f=link]{grid-column:span 2}
+  .insrow .iconbtn{justify-self:center;width:36px;height:36px}
+  .insrow [data-a]{grid-row:1}
+  .insrow [data-a=up]{grid-column:4}.insrow [data-a=down]{grid-column:5}.insrow [data-a=rm]{grid-column:6}
+}
+@media (min-width:1101px){ #dlgBox:has(.inslist){width:min(1020px,100%)} }
 /* impresión: siempre por páginas A4 */
 @media print{
   @page{size:A4;margin:0}
@@ -1373,7 +1393,7 @@ function deleteSel(){
   keepSound(sel.p,sel.v,sel.m,()=>meas.splice(sel.n,1));
   if(sel.n>0) sel.n--; else if(!meas.length) sel=null; render(); }
 /* ---------- informe de errores: para probar poco a poco ---------- */
-const APP_VERSION = '1.30 · 2027-01-02';
+const APP_VERSION = '1.31 · 2027-01-02';
 const ERRS = [];
 function logErr(msg, stack){
   if(/solo lectura/.test(msg||'')) return;                    // aviso intencionado, no es un fallo
